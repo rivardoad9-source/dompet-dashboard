@@ -18,9 +18,13 @@ mengerjakan perubahan UI berikutnya.
 
 ## Selera pemilik
 
-- Putih dengan biru lembut keabuan yang memudar (#3f6fa9 → putih dalam
-  ±380 px), tekstur titik halus, kaca ala iPhone. Biru terlalu pekat atau
-  saturasi tinggi ditolak. Tidak ada blok hitam besar.
+- Warna utama BIRU MUDA: langit #8cc4f5 memudar ke putih dalam ±380 px,
+  tekstur titik halus, kaca ala iPhone. Aksen tombol #2f76c8 (biru yang
+  lebih muda membuat teks putih gagal kontras). Biru pekat (#3f6fa9) sempat
+  dicoba dan ditolak karena "terlalu gelap". Tidak ada blok hitam besar.
+- Bahasa Inggris bawaan, Indonesia opsional (Pengaturan > Appearance).
+  Teks baru ditulis dalam bahasa Indonesia di dalam `tr("...")` lalu
+  terjemahannya ditambahkan ke `src/lib/i18n-en.ts`.
 - Referensi yang disukai: Imran Jakir "AI Finance Companion", layar detail
   transaksi dengan header biru dan ribuan dipudarkan (Rp 95.000).
 - Font jangan terlalu besar atau terlalu tebal. Skala: 12, 13, 15, 17, 22,
@@ -48,6 +52,21 @@ mengerjakan perubahan UI berikutnya.
 - Spasi di nominal adalah ` `; normalkan sebelum membandingkan teks di tes.
 - Aturan CSS dengan spesifisitas lebih tinggi bisa menimpa transform yang
   diinginkan (ikon × di tombol +). Uji keadaan, bukan hanya keberadaan elemen.
+
+- Animasi yang lolos di prototype belum tentu jalan di aplikasi asli. Ukur
+  di build sungguhan (posisi/lebar per frame), jangan hanya cek elemen ada.
+  Contoh: pill navbar melompat karena callback pertama ResizeObserver
+  menimpa transisinya.
+- Penanda "sekali per sesi" di sessionStorage membuat animasi tidak pernah
+  terlihat lagi setelah muat ulang di tab yang sama. Simpan di memori saja.
+- `inline-block` di dalam blok teks menambah ruang kosong di atas elemen
+  (baseline). Untuk angka besar pakai pembungkus `flex`/blok.
+- Tombol HTML memusatkan isinya secara vertikal; kartu pilihan dengan tinggi
+  berbeda jadi tidak sejajar. Pakai `flex flex-col justify-start`.
+- Kaca putih di topbar menimpa latar tombol aktif (teks putih hilang).
+  Kecualikan `[aria-current]` dari aturan kaca.
+- Saat menawarkan warna, hitung kontrasnya dulu sebelum menulis angka di
+  opsi. Pernah salah tulis 4,6:1 padahal 3,9:1.
 
 ## Batas yang perlu jujur disampaikan
 
