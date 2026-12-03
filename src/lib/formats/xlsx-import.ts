@@ -1,4 +1,5 @@
 import type { ParsedSheet } from "./csv-import";
+import { tr } from "../i18n";
 
 /**
  * Membaca file .xlsx dari aplikasi pencatat keuangan lain.
@@ -308,22 +309,22 @@ export async function parseXlsx(source: ArrayBuffer): Promise<XlsxImportResult> 
   if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) {
     return fail(
       "not-zip",
-      "File ini bukan .xlsx yang utuh. Kalau ekstensinya .xls (format lama), buka di Excel atau Google Sheets lalu simpan ulang sebagai .xlsx atau CSV.",
+      tr("File ini bukan .xlsx yang utuh. Kalau ekstensinya .xls (format lama), buka di Excel atau Google Sheets lalu simpan ulang sebagai .xlsx atau CSV."),
     );
   }
 
   if (typeof DecompressionStream === "undefined") {
     return fail(
       "unsupported",
-      "Browser ini belum bisa membuka file Excel. Coba Chrome, Edge, atau Safari versi terbaru.",
+      tr("Browser ini belum bisa membuka file Excel. Coba Chrome, Edge, atau Safari versi terbaru."),
     );
   }
 
   const files = await readZip(bytes);
-  if (!files?.size) return fail("corrupt", "Isi file Excel tidak bisa dibaca.");
+  if (!files?.size) return fail("corrupt", tr("Isi file Excel tidak bisa dibaca."));
 
   const target = findFirstSheet(files);
-  if (!target) return fail("no-sheet", "Tidak ada lembar kerja yang bisa dibaca di file ini.");
+  if (!target) return fail("no-sheet", tr("Tidak ada lembar kerja yang bisa dibaca di file ini."));
 
   const shared = parseSharedStrings(utf8(files.get("xl/sharedStrings.xml")));
   const dateStyles = parseDateStyles(utf8(files.get("xl/styles.xml")));
@@ -331,13 +332,13 @@ export async function parseXlsx(source: ArrayBuffer): Promise<XlsxImportResult> 
 
   // Baris judul = baris pertama yang benar-benar berisi sesuatu.
   const start = grid.findIndex((r) => r.some((c) => c.length > 0));
-  if (start < 0) return fail("empty", "Lembar kerja pertama kosong.");
+  if (start < 0) return fail("empty", tr("Lembar kerja pertama kosong."));
 
   const headers = grid[start];
   const rows = grid.slice(start + 1).filter((r) => r.some((c) => c.length > 0));
 
   if (!rows.length) {
-    return fail("empty", "File ini hanya berisi baris judul, tanpa data transaksi.");
+    return fail("empty", tr("File ini hanya berisi baris judul, tanpa data transaksi."));
   }
 
   return {

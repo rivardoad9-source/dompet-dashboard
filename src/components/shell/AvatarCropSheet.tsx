@@ -14,6 +14,7 @@ import {
 } from "@/lib/avatar";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
+import { tr } from "@/lib/i18n";
 
 /** Sisi kotak pratinjau. Cukup besar untuk digeser dengan ibu jari di 320px. */
 const VIEWPORT = 240;
@@ -104,12 +105,12 @@ export function AvatarCropSheet({
     <Sheet
       open={!!file}
       onClose={onClose}
-      title="Atur foto profil"
-      description="Geser untuk memindahkan, atur zoom di bawahnya."
+      title={tr("Atur foto profil")}
+      description={tr("Geser untuk memindahkan, atur zoom di bawahnya.")}
       footer={
         <div className="flex gap-3">
           <Button variant="secondary" size="lg" onClick={onClose}>
-            Batal
+            {tr("Batal")}
           </Button>
           <Button
             size="lg"
@@ -119,7 +120,7 @@ export function AvatarCropSheet({
               if (!image) return;
               const result = renderAvatar(image, view);
               if (!result) {
-                onError("Browser ini tidak bisa memproses gambar.");
+                onError(tr("Browser ini tidak bisa memproses gambar."));
                 return;
               }
               onSave(result.dataUrl, result.bytes);
@@ -155,7 +156,7 @@ export function AvatarCropSheet({
               /* eslint-disable-next-line @next/next/no-img-element -- object URL lokal */
               <img
                 src={url}
-                alt="Pratinjau foto profil"
+                alt={tr("Pratinjau foto profil")}
                 draggable={false}
                 className="max-w-none cursor-grab select-none active:cursor-grabbing"
                 style={{
@@ -181,7 +182,7 @@ export function AvatarCropSheet({
         </div>
 
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" aria-label="Perkecil" onClick={() => changeZoom(zoom - 0.25)}>
+          <Button variant="ghost" size="sm" aria-label={tr("Perkecil")} onClick={() => changeZoom(zoom - 0.25)}>
             <Minus className="size-4" />
           </Button>
           <input
@@ -190,18 +191,18 @@ export function AvatarCropSheet({
             max={ZOOM_MAX}
             step={0.01}
             value={zoom}
-            aria-label="Tingkat zoom"
+            aria-label={tr("Tingkat zoom")}
             onChange={(e) => changeZoom(Number(e.target.value))}
             className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-surface-3 accent-[var(--brand)]"
           />
-          <Button variant="ghost" size="sm" aria-label="Perbesar" onClick={() => changeZoom(zoom + 0.25)}>
+          <Button variant="ghost" size="sm" aria-label={tr("Perbesar")} onClick={() => changeZoom(zoom + 0.25)}>
             <Plus className="size-4" />
           </Button>
         </div>
 
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs leading-relaxed text-ink-muted">
-            Disimpan sebagai persegi 128px, sekitar 8 KB — tidak menggerus kuota penyimpanan.
+            {tr("Disimpan sebagai persegi 128px, sekitar 8 KB — tidak menggerus kuota penyimpanan.")}
           </p>
           <Button
             variant="ghost"
@@ -217,7 +218,7 @@ export function AvatarCropSheet({
             }}
           >
             <RotateCcw className="size-4" />
-            Reset
+            {tr("Reset")}
           </Button>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { History, LayoutGrid, PiggyBank, Settings, Wallet, type LucideIcon } from "lucide-react";
+import { tr } from "./i18n";
 
 export interface NavItem {
   href: string;
@@ -8,12 +9,20 @@ export interface NavItem {
   primary: boolean;
 }
 
+/** Label diterjemahkan setiap kali dibaca — lihat `i18n.ts`. */
+function item(href: string, label: string, icon: LucideIcon, primary: boolean): NavItem {
+  return Object.defineProperty({ href, icon, primary }, "label", {
+    get: () => tr(label),
+    enumerable: true,
+  }) as NavItem;
+}
+
 export const NAV_ITEMS: NavItem[] = [
-  { href: "/", label: "Beranda", icon: LayoutGrid, primary: true },
-  { href: "/anggaran", label: "Anggaran", icon: Wallet, primary: true },
-  { href: "/tabungan", label: "Tabungan", icon: PiggyBank, primary: true },
-  { href: "/riwayat", label: "Riwayat", icon: History, primary: true },
-  { href: "/pengaturan", label: "Pengaturan", icon: Settings, primary: false },
+  item("/", "Beranda", LayoutGrid, true),
+  item("/anggaran", "Anggaran", Wallet, true),
+  item("/tabungan", "Tabungan", PiggyBank, true),
+  item("/riwayat", "Riwayat", History, true),
+  item("/pengaturan", "Pengaturan", Settings, false),
 ];
 
 export const PRIMARY_NAV = NAV_ITEMS.filter((i) => i.primary);

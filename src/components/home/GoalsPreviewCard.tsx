@@ -8,6 +8,7 @@ import type { Goal } from "@/lib/types";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/Feedback";
 import { ProgressBar } from "@/components/ui/Progress";
+import { tr } from "@/lib/i18n";
 
 /** Condensed savings-goal list for the home screen. */
 export function GoalsPreviewCard({ goals, privacy }: { goals: Goal[]; privacy: boolean }) {
@@ -16,8 +17,8 @@ export function GoalsPreviewCard({ goals, privacy }: { goals: Goal[]; privacy: b
   return (
     <Card className="dp-rise flex h-full flex-col">
       <CardHeader
-        title="Target Tabungan"
-        subtitle={`${goals.length} target berjalan`}
+        title={tr("Target Tabungan")}
+        subtitle={tr("{v0} target berjalan", { v0: goals.length })}
         action={
           <Link
             href="/tabungan"
@@ -57,13 +58,15 @@ export function GoalsPreviewCard({ goals, privacy }: { goals: Goal[]; privacy: b
                       value={p.pct}
                       colorVar={goal.colorVar}
                       className="mt-2"
-                      label={`Progres ${goal.name}`}
+                      label={tr("Progres {v0}", { v0: goal.name })}
                     />
 
                     <p className="mt-1.5 text-xs text-ink-faint">
-                      {privacy ? "••••" : formatCompact(p.saved)} dari{" "}
-                      {privacy ? "••••" : formatCompact(goal.target)}
-                      {p.done ? " · tercapai 🎉" : p.monthsLeft ? ` · sisa ${p.monthsLeft} bln` : ""}
+                      {tr("{v0} dari {v1}", {
+                        v0: privacy ? "••••" : formatCompact(p.saved),
+                        v1: privacy ? "••••" : formatCompact(goal.target),
+                      })}
+                      {p.done ? ` · ${tr("tercapai")}` : p.monthsLeft ? ` · ${tr("sisa {v0} bln", { v0: p.monthsLeft })}` : ""}
                     </p>
                   </Link>
                 </li>
@@ -73,8 +76,8 @@ export function GoalsPreviewCard({ goals, privacy }: { goals: Goal[]; privacy: b
         ) : (
           <EmptyState
             icon={Target}
-            title="Belum ada target"
-            description="Bikin target seperti Dana Darurat atau Liburan, lalu pantau progresnya di sini."
+            title={tr("Belum ada target")}
+            description={tr("Bikin target seperti Dana Darurat atau Liburan, lalu pantau progresnya di sini.")}
             action={
               <Link
                 href="/tabungan"

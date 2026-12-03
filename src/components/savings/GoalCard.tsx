@@ -8,6 +8,7 @@ import { Button, IconButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Money } from "@/components/ui/Money";
 import { ProgressBar } from "@/components/ui/Progress";
+import { tr } from "@/lib/i18n";
 
 /**
  * One savings target: progress, the calculator's monthly recommendation
@@ -39,10 +40,10 @@ export function GoalCard({
           <h3 className="truncate text-[15px] font-bold tracking-tight text-ink">{goal.name}</h3>
         </div>
         <div className="-mr-2 -mt-2 flex shrink-0">
-          <IconButton label={`Riwayat ${goal.name}`} onClick={onHistory}>
+          <IconButton label={tr("Riwayat {v0}", { v0: goal.name })} onClick={onHistory}>
             <History className="size-[17px]" />
           </IconButton>
-          <IconButton label={`Edit ${goal.name}`} onClick={onEdit}>
+          <IconButton label={tr("Edit {v0}", { v0: goal.name })} onClick={onEdit}>
             <Pencil className="size-[17px]" />
           </IconButton>
         </div>
@@ -64,7 +65,7 @@ export function GoalCard({
         colorVar={goal.colorVar}
         height={10}
         className="mt-3"
-        label={`Progres ${goal.name}`}
+        label={tr("Progres {v0}", { v0: goal.name })}
       />
 
       <div className="mt-2 flex items-center justify-between gap-2 text-xs">
@@ -72,7 +73,7 @@ export function GoalCard({
           {Math.round(p.pct)}% tercapai
         </span>
         <span className="truncate text-ink-faint">
-          {p.done ? "Target tercapai" : `Kurang ${privacy ? "••••" : formatCompact(p.remaining)}`}
+          {p.done ? tr("Target tercapai") : tr("Kurang {v0}", { v0: privacy ? "••••" : formatCompact(p.remaining) })}
         </span>
       </div>
 
@@ -84,22 +85,22 @@ export function GoalCard({
             style={{ color: "var(--success)" }}
           >
             <Check className="size-4" />
-            Selamat, target ini sudah lunas!
+            {tr("Selamat, target ini sudah lunas!")}
           </p>
         ) : (
           <>
             <p className="text-xs font-bold text-ink-muted">
-              Rekomendasi setoran
+              {tr("Rekomendasi setoran")}
             </p>
             <p className="mt-0.5 text-sm font-bold tabular-nums text-ink">
               {privacy ? "••••••" : formatIDR(p.suggested)}
-              <span className="text-xs font-medium text-ink-faint"> / bulan</span>
+              <span className="text-xs font-medium text-ink-faint"> {tr("/ bulan")}</span>
             </p>
             <p className="mt-1.5 flex items-center gap-1.5 text-xs text-ink-faint">
               <CalendarClock className="size-3.5 shrink-0" />
               {goal.deadline
-                ? `${p.monthsLeft} bulan lagi · target ${formatDate(goal.deadline)}`
-                : "Belum ada tenggat"}
+                ? tr("{v0} bulan lagi · target {v1}", { v0: p.monthsLeft, v1: formatDate(goal.deadline) })
+                : tr("Belum ada tenggat")}
             </p>
           </>
         )}
@@ -107,7 +108,7 @@ export function GoalCard({
 
       <Button className="mt-4 w-full" onClick={onDeposit}>
         <Plus className="size-4" />
-        Setor Dana
+        {tr("Setor Dana")}
       </Button>
     </Card>
   );

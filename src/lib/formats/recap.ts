@@ -1,6 +1,7 @@
 import { getCategory } from "../categories";
 import { formatCompact, formatIDR, monthLabel, STATUS_META } from "../format";
 import type { BudgetSummary, CategorySlice, MonthTotals } from "../stats";
+import { tr } from "../i18n";
 
 /**
  * Kartu rekap bulanan sebagai gambar PNG, digambar langsung ke canvas.
@@ -76,7 +77,7 @@ export async function buildRecapImage(input: RecapInput): Promise<Blob> {
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas tidak didukung di browser ini.");
+  if (!ctx) throw new Error(tr("Canvas tidak didukung di browser ini."));
 
   const font = fontStack();
   const bg = panelVar("bg", "#1a1a1c");
@@ -132,7 +133,7 @@ export async function buildRecapImage(input: RecapInput): Promise<Blob> {
 
   ctx.globalAlpha = 0.75;
   text(
-    `Masuk ${formatCompact(input.totals.income)}   ·   Sisa ${formatCompact(input.totals.net)}`,
+    `${tr("Masuk")} ${formatCompact(input.totals.income)}   ·   ${tr("Sisa")} ${formatCompact(input.totals.net)}`,
     112,
     390,
     26,
@@ -194,7 +195,7 @@ export async function buildRecapImage(input: RecapInput): Promise<Blob> {
     ctx.fill();
 
     text(getCategory(slice.categoryId).label, 140, y + 38, 30, 700, ink);
-    text(`${Math.round(slice.share)}% dari total`, 140, y + 65, 22, 500, inkFaint);
+    text(tr("{v0}% dari total", { v0: Math.round(slice.share) }), 140, y + 65, 22, 500, inkFaint);
     text(formatIDR(slice.amount), W - 104, y + 50, 32, 800, ink, "right");
 
     y += ROW_H;
@@ -221,7 +222,7 @@ export async function buildRecapImage(input: RecapInput): Promise<Blob> {
 
   text(input.name ? `Dompet · ${input.name}` : "Dompet", 96, footerText, 28, 800, brand);
   text(
-    `${input.summary.rows.reduce((s, r) => s + r.txCount, 0)} transaksi tercatat`,
+    tr("{n} transaksi tercatat", { n: input.summary.rows.reduce((s, r) => s + r.txCount, 0) }),
     W - 96,
     footerText,
     24,
@@ -232,7 +233,7 @@ export async function buildRecapImage(input: RecapInput): Promise<Blob> {
 
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error("Gagal membuat gambar."))),
+      (blob) => (blob ? resolve(blob) : reject(new Error(tr("Gagal membuat gambar.")))),
       "image/png",
     );
   });

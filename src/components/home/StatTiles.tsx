@@ -7,6 +7,7 @@ import type { BudgetSummary } from "@/lib/stats";
 import { DeltaBadge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { OverflowBar } from "@/components/ui/Progress";
+import { tr } from "@/lib/i18n";
 
 /**
  * Tiap kartu metrik adalah pintu ke halaman yang bisa menindaklanjutinya.
@@ -36,7 +37,7 @@ function Tile({
   goesTo: string;
 }) {
   return (
-    <Card className="dp-rise p-0">
+    <Card className="dp-rise p-0 [--i:5]">
       <Link
         href={href}
         aria-label={`${label} ${value}. ${goesTo}`}
@@ -99,10 +100,10 @@ export function StatTiles({
         yang harus dibandingkan sendiri di kepala. Satu bar menyampaikan
         hubungan keduanya tanpa pembacanya perlu berhitung.
       */}
-      <Card className="dp-rise p-0">
+      <Card className="dp-rise p-0 [--i:5]">
         <Link
           href="/anggaran"
-          aria-label={`Terpakai ${mask(summary.spent)} dari plafon ${mask(summary.limit)}, ${Math.round(summary.pct)} persen. Buka Anggaran untuk mengubah plafon.`}
+          aria-label={tr("Terpakai {v0} dari plafon {v1}, {v2} persen. Buka Anggaran untuk mengubah plafon.", { v0: mask(summary.spent), v1: mask(summary.limit), v2: Math.round(summary.pct) })}
           className="group block rounded-card p-4 transition-colors duration-200 hover:bg-surface-2"
         >
           <div className="flex items-center justify-between gap-2">
@@ -117,7 +118,7 @@ export function StatTiles({
                 <Flame className="size-[18px]" />
               </span>
               <span className="text-xs font-bold text-ink-muted">
-                Anggaran bulan ini
+                {tr("Anggaran bulan ini")}
               </span>
             </span>
             <DeltaBadge value={expenseDelta} invert />
@@ -148,7 +149,7 @@ export function StatTiles({
           />
 
           <p className="mt-2 flex items-center gap-1 text-xs text-ink-faint">
-            {txCount} transaksi · {summary.rows.length} kategori aktif
+            {tr("{v0} transaksi · {v1} kategori aktif", { v0: txCount, v1: summary.rows.length })}
             <ChevronRight
               aria-hidden
               className="ml-auto size-4 transition-transform duration-200 group-hover:translate-x-0.5"
@@ -160,21 +161,21 @@ export function StatTiles({
       <div className="grid grid-cols-2 gap-3">
         <Tile
           icon={ShieldCheck}
-          label="Sisa aman"
+          label={tr("Sisa aman")}
           value={mask(safeRemaining)}
-          hint={summary.remaining < 0 ? `Lewat ${mask(-summary.remaining)}` : "Masih dalam batas"}
+          hint={summary.remaining < 0 ? tr("Lewat {v0}", { v0: mask(-summary.remaining) }) : tr("Masih dalam batas")}
           colorVar={summary.remaining < 0 ? "--danger" : "--success"}
           href="/anggaran"
-          goesTo="Buka Anggaran untuk melihat rinciannya"
+          goesTo={tr("Buka Anggaran untuk melihat rinciannya")}
         />
         <Tile
           icon={CalendarDays}
-          label="Jatah harian"
+          label={tr("Jatah harian")}
           value={mask(perDay)}
-          hint={daysLeft > 0 ? `Sisa ${daysLeft} hari bulan ini` : "Bulan sudah selesai"}
+          hint={daysLeft > 0 ? tr("Sisa {v0} hari bulan ini", { v0: daysLeft }) : tr("Bulan sudah selesai")}
           colorVar="--cat-6"
           href="/anggaran"
-          goesTo="Buka Anggaran untuk menyesuaikan plafon"
+          goesTo={tr("Buka Anggaran untuk menyesuaikan plafon")}
         />
       </div>
     </div>

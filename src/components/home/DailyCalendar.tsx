@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/cn";
-import { formatCompact, monthLabel, todayISO } from "@/lib/format";
+import { formatCompact, monthLabel, todayISO, weekdayShorts } from "@/lib/format";
 import type { DaySummary } from "@/lib/stats";
 import type { Transaction } from "@/lib/types";
 import { DayDetailSheet } from "./DayDetailSheet";
+import { tr } from "@/lib/i18n";
 
 /**
  * Kalender pengeluaran harian.
@@ -18,7 +19,6 @@ import { DayDetailSheet } from "./DayDetailSheet";
  * Senin jadi kolom pertama, mengikuti konvensi kalender Indonesia.
  */
 
-const HEADS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 
 export function DailyCalendar({
   days,
@@ -45,7 +45,7 @@ export function DailyCalendar({
   return (
     <div>
       <div className="grid grid-cols-7 gap-1">
-        {HEADS.map((h) => (
+        {weekdayShorts().map((h) => (
           <div
             key={h}
             className="pb-1 text-center text-xs font-bold text-ink-faint"
@@ -70,9 +70,11 @@ export function DailyCalendar({
               key={d.iso}
               type="button"
               onClick={() => setOpenIso(d.iso)}
-              aria-label={`${d.day} ${monthLabel(key)}, keluar ${
-                privacy ? "disembunyikan" : formatCompact(d.expense)
-              }`}
+              aria-label={tr("{v0} {v1}, keluar {v2}", {
+                v0: d.day,
+                v1: monthLabel(key),
+                v2: privacy ? tr("disembunyikan") : formatCompact(d.expense),
+              })}
               className={cn(
                 "relative flex aspect-square cursor-pointer flex-col items-center justify-center gap-0.5",
                 "overflow-hidden rounded-lg px-0.5 transition-transform duration-200 active:scale-95",

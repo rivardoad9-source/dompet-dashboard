@@ -72,6 +72,8 @@ export interface Settings {
    * (lihat `migrateTheme`), setelah itu pilihan pengguna dihormati.
    */
   uiVersion?: number;
+  /** Bahasa antarmuka. Inggris bawaan; data lama tanpa field ini ikut Inggris. */
+  language: "en" | "id";
 }
 
 export interface AppState {

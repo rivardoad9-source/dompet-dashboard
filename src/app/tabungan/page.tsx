@@ -14,6 +14,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { EmptyState, Skeleton } from "@/components/ui/Feedback";
 import { Money } from "@/components/ui/Money";
 import { ProgressBar } from "@/components/ui/Progress";
+import { tr } from "@/lib/i18n";
 
 type Mode =
   | { kind: "none" }
@@ -61,7 +62,7 @@ export default function TabunganPage() {
 
   return (
     <div className="space-y-4 lg:space-y-5">
-      <PageIntro title="Tabungan" description="Target dana dan progresnya" />
+      <PageIntro title={tr("Tabungan")} description={tr("Target dana dan progresnya")} />
 
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-semibold text-ink-muted">
@@ -69,13 +70,13 @@ export default function TabunganPage() {
         </p>
         <Button size="sm" onClick={() => setMode({ kind: "create" })}>
           <Plus className="size-4" />
-          Target baru
+          {tr("Target baru")}
         </Button>
       </div>
 
       {/* --- Ringkasan --- */}
       <Card className="dp-rise">
-        <CardHeader title="Total Tabungan" subtitle="Gabungan semua target" />
+        <CardHeader title={tr("Total Tabungan")} subtitle={tr("Gabungan semua target")} />
         <CardBody className="pt-2">
           <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr] lg:items-center">
             <div>
@@ -94,26 +95,26 @@ export default function TabunganPage() {
                 colorVar="--brand"
                 height={12}
                 className="mt-3"
-                label="Total progres tabungan"
+                label={tr("Total progres tabungan")}
               />
               <p className="mt-2 text-xs font-semibold text-ink-faint">
-                {Math.round(totals.pct)}% dari total target terkumpul
+                {tr("{v0}% dari total target terkumpul", { v0: Math.round(totals.pct) })}
               </p>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <SummaryTile
                 icon={<TrendingUp className="size-4" />}
-                label="Setoran / bulan"
+                label={tr("Setoran / bulan")}
                 value={privacy ? "••••" : formatCompact(totals.monthly)}
-                hint="Agar semua target tepat waktu"
+                hint={tr("Agar semua target tepat waktu")}
                 colorVar="--cat-3"
               />
               <SummaryTile
                 icon={<Target className="size-4" />}
-                label="Sisa dibutuhkan"
+                label={tr("Sisa dibutuhkan")}
                 value={privacy ? "••••" : formatCompact(Math.max(0, totals.target - totals.saved))}
-                hint={`${state.goals.length - totals.done} target berjalan`}
+                hint={tr("{v0} target berjalan", { v0: state.goals.length - totals.done })}
                 colorVar="--cat-5"
               />
             </div>
@@ -139,12 +140,12 @@ export default function TabunganPage() {
         <Card>
           <EmptyState
             icon={PiggyBank}
-            title="Belum punya target tabungan"
-            description="Mulai dari Dana Darurat 3× pengeluaran bulanan — target paling berguna untuk pemula."
+            title={tr("Belum punya target tabungan")}
+            description={tr("Mulai dari Dana Darurat 3× pengeluaran bulanan — target paling berguna untuk pemula.")}
             action={
               <Button onClick={() => setMode({ kind: "create" })}>
                 <Plus className="size-4" />
-                Buat target pertama
+                {tr("Buat target pertama")}
               </Button>
             }
           />

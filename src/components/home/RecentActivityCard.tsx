@@ -7,6 +7,7 @@ import type { Transaction } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/Feedback";
 import { TransactionRow } from "@/components/transaction/TransactionList";
+import { tr } from "@/lib/i18n";
 
 /**
  * Transaksi terakhir, dikelompokkan per hari ("Hari ini", "Kemarin", …).
@@ -33,9 +34,9 @@ export function RecentActivityCard({
   }
 
   return (
-    <section className="dp-rise" style={{ ["--i" as string]: 3 }}>
+    <section className="dp-rise" style={{ ["--i" as string]: 4 }}>
       <div className="mb-2 flex items-center justify-between gap-3 px-1">
-        <h2 className="text-[17px] font-semibold tracking-tight text-ink">Transaksi terakhir</h2>
+        <h2 className="text-[17px] font-semibold tracking-tight text-ink">{tr("Transaksi terakhir")}</h2>
         <Link
           href="/riwayat"
           className="-mr-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-[13px] font-semibold text-brand transition-colors duration-200 hover:bg-brand-soft"
@@ -66,8 +67,8 @@ export function RecentActivityCard({
         <Card as="div">
           <EmptyState
             icon={Receipt}
-            title="Belum ada transaksi"
-            description="Catat pengeluaran pertamamu lewat tombol + di bawah."
+            title={tr("Belum ada transaksi")}
+            description={tr("Catat pengeluaran pertamamu lewat tombol + di bawah.")}
           />
         </Card>
       )}

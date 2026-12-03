@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { AmountInput, Field, QuickAmounts } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
+import { tr } from "@/lib/i18n";
 
 const QUICK = [100_000, 250_000, 500_000, 1_000_000];
 
@@ -37,14 +38,14 @@ export function BudgetEditorSheet({
   function save() {
     if (!categoryId) return;
     actions.setBudget(categoryId, limit);
-    toast.success(`Plafon ${cat.label} disetel ke ${formatIDR(limit)}`);
+    toast.success(tr("Plafon {v0} disetel ke {v1}", { v0: cat.label, v1: formatIDR(limit) }));
     onClose();
   }
 
   function remove() {
     if (!categoryId) return;
     actions.removeBudget(categoryId);
-    toast.success(`Anggaran ${cat.label} dihapus`);
+    toast.success(tr("Anggaran {v0} dihapus", { v0: cat.label }));
     onClose();
   }
 
@@ -52,15 +53,15 @@ export function BudgetEditorSheet({
     <Sheet
       open
       onClose={onClose}
-      title={`Plafon ${cat.label}`}
-      description={`Terpakai bulan ini: ${formatIDR(spent)}`}
+      title={tr("Plafon {v0}", { v0: cat.label })}
+      description={tr("Terpakai bulan ini: {v0}", { v0: formatIDR(spent) })}
       footer={
         <div className="flex gap-3">
           {allowRemove ? (
             <Button
               variant="secondary"
               size="lg"
-              aria-label="Hapus anggaran kategori"
+              aria-label={tr("Hapus anggaran kategori")}
               onClick={remove}
               className="w-12 shrink-0 px-0 text-danger"
             >
@@ -68,18 +69,18 @@ export function BudgetEditorSheet({
             </Button>
           ) : null}
           <Button size="lg" className="flex-1" onClick={save} disabled={limit <= 0}>
-            Simpan Plafon
+            {tr("Simpan Plafon")}
           </Button>
         </div>
       }
     >
       <div className="space-y-5 pb-4">
         <Field
-          label="Batas pengeluaran per bulan"
+          label={tr("Batas pengeluaran per bulan")}
           hint={
             spent > 0 && limit > 0
-              ? `Dengan plafon ini, realisasi saat ini = ${Math.round((spent / limit) * 100)}%`
-              : "Sisakan ruang untuk pengeluaran tak terduga."
+              ? tr("Dengan plafon ini, realisasi saat ini = {v0}%", { v0: Math.round((spent / limit) * 100) })
+              : tr("Sisakan ruang untuk pengeluaran tak terduga.")
           }
         >
           <AmountInput value={limit} onValueChange={setLimit} autoFocus />

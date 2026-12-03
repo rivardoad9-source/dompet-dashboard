@@ -18,6 +18,7 @@ import { MonthPicker } from "@/components/ui/MonthPicker";
 import { Money } from "@/components/ui/Money";
 import { OverflowBar, ProgressBar } from "@/components/ui/Progress";
 import { Sheet } from "@/components/ui/Sheet";
+import { tr } from "@/lib/i18n";
 
 export default function AnggaranPage() {
   const { state, hydrated } = useStore();
@@ -51,7 +52,7 @@ export default function AnggaranPage() {
 
   return (
     <div className="space-y-4 lg:space-y-5">
-      <PageIntro title="Anggaran" description="Plafon dan realisasi per kategori" />
+      <PageIntro title={tr("Anggaran")} description={tr("Plafon dan realisasi per kategori")} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <MonthPicker value={key} onChange={setKey} compact />
@@ -62,19 +63,19 @@ export default function AnggaranPage() {
           onClick={() => setPicking(true)}
         >
           <Plus className="size-4" />
-          Tambah kategori
+          {tr("Tambah kategori")}
         </Button>
       </div>
 
       <div className="grid grid-cols-12 gap-4 lg:gap-5">
         {/* --- Total --- */}
         <Card className="dp-rise col-span-12 xl:col-span-5">
-          <CardHeader title="Total Anggaran" subtitle={monthLabel(key)} action={<StatusBadge status={summary.status} />} />
+          <CardHeader title={tr("Total Anggaran")} subtitle={monthLabel(key)} action={<StatusBadge status={summary.status} />} />
           <CardBody className="pt-2">
             <div className="flex items-end justify-between gap-3">
               <div>
                 <p className="text-xs font-bold text-ink-muted">
-                  Realisasi
+                  {tr("Realisasi")}
                 </p>
                 <Money
                   value={summary.spent}
@@ -96,13 +97,13 @@ export default function AnggaranPage() {
 
             <dl className="mt-5 grid grid-cols-2 gap-3">
               <Metric
-                label={summary.remaining >= 0 ? "Sisa aman" : "Kelebihan"}
+                label={summary.remaining >= 0 ? tr("Sisa aman") : tr("Kelebihan")}
                 value={formatIDR(Math.abs(summary.remaining))}
                 privacy={privacy}
                 colorVar={summary.remaining >= 0 ? "--success" : "--danger"}
               />
               <Metric
-                label="Di luar plafon"
+                label={tr("Di luar plafon")}
                 value={formatIDR(Math.max(0, summary.spentAll - summary.spent))}
                 privacy={privacy}
                 colorVar="--ink-muted"
@@ -120,17 +121,17 @@ export default function AnggaranPage() {
                   style={{ color: "var(--warning)" }}
                 >
                   <AlertTriangle className="size-4" />
-                  {alerts.length} kategori perlu perhatian
+                  {tr("{v0} kategori perlu perhatian", { v0: alerts.length })}
                 </p>
                 <ul className="mt-2 space-y-1 pl-6 text-xs" style={{ color: "var(--warning)" }}>
                   {alerts.slice(0, 3).map((r) => (
                     <li key={r.categoryId} className="list-disc">
-                      {r.label} — {Math.round(r.pct)}% terpakai
+                      {tr("{v0} — {v1}% terpakai", { v0: r.label, v1: Math.round(r.pct) })}
                     </li>
                   ))}
                   {alerts.length > 3 ? (
                     <li className="list-disc opacity-80">
-                      dan {alerts.length - 3} kategori lainnya
+                      {tr("dan {v0} kategori lainnya", { v0: alerts.length - 3 })}
                     </li>
                   ) : null}
                 </ul>
@@ -140,7 +141,7 @@ export default function AnggaranPage() {
             {summary.limit > 0 ? (
               <div className="mt-6 border-t border-line pt-5">
                 <p className="mb-1 text-center text-xs font-bold text-ink-muted">
-                  Sebaran realisasi
+                  {tr("Sebaran realisasi")}
                 </p>
                 <BudgetRing summary={summary} privacy={privacy} size={210} thickness={18} />
               </div>
@@ -151,8 +152,8 @@ export default function AnggaranPage() {
         {/* --- Rincian per kategori --- */}
         <Card className="dp-rise col-span-12 xl:col-span-7">
           <CardHeader
-            title="Alokasi per Kategori"
-            subtitle="Ketuk baris mana pun untuk mengubah plafonnya"
+            title={tr("Alokasi per Kategori")}
+            subtitle={tr("Ketuk baris mana pun untuk mengubah plafonnya")}
             action={<SlidersHorizontal className="size-4 text-ink-faint" />}
           />
           <CardBody className="pt-2">
@@ -202,10 +203,11 @@ export default function AnggaranPage() {
 
                             <span className="mt-1.5 flex items-center justify-between gap-2 text-xs">
                               <span className="text-ink-faint">
-                                {row.txCount} transaksi
+                                {tr("{v0} transaksi", { v0: row.txCount })}
+                                {" · "}
                                 {row.remaining >= 0
-                                  ? ` · sisa ${privacy ? "••••" : formatCompact(row.remaining)}`
-                                  : ` · lewat ${privacy ? "••••" : formatCompact(-row.remaining)}`}
+                                  ? tr("sisa {v0}", { v0: privacy ? "••••" : formatCompact(row.remaining) })
+                                  : tr("lewat {v0}", { v0: privacy ? "••••" : formatCompact(-row.remaining) })}
                               </span>
                               <span
                                 className="font-bold tabular-nums"
@@ -234,12 +236,12 @@ export default function AnggaranPage() {
             ) : (
               <EmptyState
                 icon={PieChart}
-                title="Belum ada kategori dianggarkan"
-                description="Tambahkan minimal satu kategori supaya ring di Beranda punya acuan."
+                title={tr("Belum ada kategori dianggarkan")}
+                description={tr("Tambahkan minimal satu kategori supaya ring di Beranda punya acuan.")}
                 action={
                   <Button onClick={() => setPicking(true)}>
                     <Plus className="size-4" />
-                    Tambah kategori
+                    {tr("Tambah kategori")}
                   </Button>
                 }
               />
@@ -251,8 +253,8 @@ export default function AnggaranPage() {
       {/* --- Komposisi pengeluaran --- */}
       <Card className="dp-rise">
         <CardHeader
-          title="Komposisi Pengeluaran"
-          subtitle={`Semua pengeluaran ${monthLabel(key)}, termasuk kategori tanpa plafon`}
+          title={tr("Komposisi Pengeluaran")}
+          subtitle={tr("Semua pengeluaran {v0}, termasuk kategori tanpa plafon", { v0: monthLabel(key) })}
         />
         <CardBody className="pt-2">
           {breakdown.length ? (
@@ -278,7 +280,7 @@ export default function AnggaranPage() {
                       colorVar={slice.colorVar}
                       className="mt-1.5 sm:mt-0 sm:flex-1"
                       height={7}
-                      label={`${slice.label} ${Math.round(slice.share)} persen`}
+                      label={tr("{v0} {v1} persen", { v0: slice.label, v1: Math.round(slice.share) })}
                     />
 
                     <span className="hidden w-24 shrink-0 text-right text-xs font-bold tabular-nums text-ink sm:block">
@@ -295,8 +297,8 @@ export default function AnggaranPage() {
           ) : (
             <EmptyState
               icon={PieChart}
-              title="Belum ada pengeluaran"
-              description={`Tidak ada transaksi keluar pada ${monthLabel(key)}.`}
+              title={tr("Belum ada pengeluaran")}
+              description={tr("Tidak ada transaksi keluar pada {v0}.", { v0: monthLabel(key) })}
             />
           )}
         </CardBody>
@@ -360,8 +362,8 @@ function CategoryPickerSheet({
     <Sheet
       open
       onClose={onClose}
-      title="Pilih kategori"
-      description="Kategori yang belum punya plafon bulanan."
+      title={tr("Pilih kategori")}
+      description={tr("Kategori yang belum punya plafon bulanan.")}
     >
       <div className="grid grid-cols-2 gap-2 pb-4 sm:grid-cols-3">
         {categories.map((cat) => {

@@ -1,6 +1,7 @@
 import { toISO } from "./format";
 import { newId } from "./ids";
 import type { AppState, Budget, Goal, Transaction } from "./types";
+import { tr } from "./i18n";
 
 /** Deterministic PRNG so the demo dataset looks identical on every machine. */
 function mulberry32(seed: number) {
@@ -25,16 +26,17 @@ export const DEFAULT_BUDGETS: Budget[] = [
   { categoryId: "lainnya", limit: 300_000 },
 ];
 
-const EXPENSE_NOTES: Record<string, string[]> = {
-  makanan: ["Kopi pagi", "Makan siang kantor", "Belanja bahan masak", "Gofood malam", "Nongkrong"],
-  transport: ["Isi bensin", "Ojek online", "Tiket KRL", "Parkir", "Tol"],
-  tagihan: ["Listrik", "Internet rumah", "Pulsa & kuota", "Air PDAM", "Langganan streaming"],
-  hiburan: ["Nonton bioskop", "Spotify", "Main futsal", "Buku baru", "Konser"],
-  belanja: ["Kaos baru", "Skincare", "Perabot dapur", "Sepatu lari", "Hadiah teman"],
-  kesehatan: ["Vitamin", "Kontrol dokter", "Obat apotek", "Gym bulanan"],
-  pendidikan: ["Kursus online", "Beli e-book", "Seminar", "Alat tulis"],
-  lainnya: ["Donasi", "Biaya admin bank", "Servis motor", "Titip beli"],
-};
+/** Fungsi, bukan konstanta: catatan contoh mengikuti bahasa saat data demo dibuat. */
+const expenseNotes = (): Record<string, string[]> => ({
+  makanan: [tr("Kopi pagi"), tr("Makan siang kantor"), tr("Belanja bahan masak"), tr("Gofood malam"), tr("Nongkrong")],
+  transport: [tr("Isi bensin"), tr("Ojek online"), tr("Tiket KRL"), tr("Parkir"), "Tol"],
+  tagihan: [tr("Listrik"), tr("Internet rumah"), tr("Pulsa & kuota"), tr("Air PDAM"), tr("Langganan streaming")],
+  hiburan: [tr("Nonton bioskop"), tr("Spotify"), tr("Main futsal"), tr("Buku baru"), tr("Konser")],
+  belanja: [tr("Kaos baru"), tr("Skincare"), tr("Perabot dapur"), tr("Sepatu lari"), tr("Hadiah teman")],
+  kesehatan: [tr("Vitamin"), tr("Kontrol dokter"), tr("Obat apotek"), tr("Gym bulanan")],
+  pendidikan: [tr("Kursus online"), tr("Beli e-book"), tr("Seminar"), tr("Alat tulis")],
+  lainnya: [tr("Donasi"), tr("Biaya admin bank"), tr("Servis motor"), tr("Titip beli")],
+});
 
 const CATEGORY_WEIGHTS: Array<{ id: string; weight: number; min: number; max: number }> = [
   { id: "makanan", weight: 30, min: 18_000, max: 145_000 },
@@ -89,7 +91,7 @@ export function buildSeedTransactions(now = new Date()): Transaction[] {
         type: "in",
         amount: 8_500_000,
         categoryId: "gaji",
-        note: "Gaji bulanan",
+        note: tr("Gaji bulanan"),
         date: toISO(new Date(year, month, payday)),
         createdAt: new Date(year, month, payday, 9).getTime(),
       });
@@ -101,7 +103,7 @@ export function buildSeedTransactions(now = new Date()): Transaction[] {
         type: "in",
         amount: roundTo(900_000 + rand() * 2_600_000, 50_000),
         categoryId: "freelance",
-        note: "Proyek desain sampingan",
+        note: tr("Proyek desain sampingan"),
         date: toISO(new Date(year, month, Math.max(1, day))),
         createdAt: new Date(year, month, Math.max(1, day), 14).getTime(),
       });
@@ -124,7 +126,7 @@ export function buildSeedTransactions(now = new Date()): Transaction[] {
     for (let i = 0; i < scaled; i++) {
       const cat = pickCategory(rand());
       const day = 1 + Math.floor(rand() * lastDay);
-      const notes = EXPENSE_NOTES[cat.id] ?? ["Pengeluaran"];
+      const notes = expenseNotes()[cat.id] ?? [tr("Pengeluaran")];
       out.push({
         id: id(),
         type: "out",
@@ -149,41 +151,41 @@ export function buildSeedGoals(now = new Date()): Goal[] {
   return [
     {
       id: newId(),
-      name: "Dana Darurat",
+      name: tr("Dana Darurat"),
       target: 30_000_000,
       deadline: mk(14),
       colorVar: "--cat-3",
       deposits: [
-        { id: newId(), amount: 2_500_000, date: past(5), note: "Setoran awal" },
-        { id: newId(), amount: 1_500_000, date: past(4), note: "Sisa gaji" },
-        { id: newId(), amount: 1_500_000, date: past(3), note: "Sisa gaji" },
-        { id: newId(), amount: 1_500_000, date: past(2), note: "Bonus THR" },
-        { id: newId(), amount: 1_500_000, date: past(1), note: "Sisa gaji" },
+        { id: newId(), amount: 2_500_000, date: past(5), note: tr("Setoran awal") },
+        { id: newId(), amount: 1_500_000, date: past(4), note: tr("Sisa gaji") },
+        { id: newId(), amount: 1_500_000, date: past(3), note: tr("Sisa gaji") },
+        { id: newId(), amount: 1_500_000, date: past(2), note: tr("Bonus THR") },
+        { id: newId(), amount: 1_500_000, date: past(1), note: tr("Sisa gaji") },
       ],
     },
     {
       id: newId(),
-      name: "Tabungan Nikah",
+      name: tr("Tabungan Nikah"),
       target: 80_000_000,
       deadline: mk(26),
       colorVar: "--cat-5",
       deposits: [
-        { id: newId(), amount: 2_500_000, date: past(5, 26), note: "Patungan" },
-        { id: newId(), amount: 2_000_000, date: past(3, 26), note: "Patungan" },
+        { id: newId(), amount: 2_500_000, date: past(5, 26), note: tr("Patungan") },
+        { id: newId(), amount: 2_000_000, date: past(3, 26), note: tr("Patungan") },
         { id: newId(), amount: 2_500_000, date: past(2, 26), note: "THR" },
-        { id: newId(), amount: 2_000_000, date: past(1, 26), note: "Patungan" },
+        { id: newId(), amount: 2_000_000, date: past(1, 26), note: tr("Patungan") },
       ],
     },
     {
       id: newId(),
-      name: "Liburan Bali",
+      name: tr("Liburan Bali"),
       target: 12_000_000,
       deadline: mk(6),
       colorVar: "--cat-4",
       deposits: [
-        { id: newId(), amount: 1_200_000, date: past(4, 27), note: "Nabung rutin" },
-        { id: newId(), amount: 1_400_000, date: past(2, 27), note: "Nabung rutin" },
-        { id: newId(), amount: 1_600_000, date: past(1, 27), note: "Freelance" },
+        { id: newId(), amount: 1_200_000, date: past(4, 27), note: tr("Nabung rutin") },
+        { id: newId(), amount: 1_400_000, date: past(2, 27), note: tr("Nabung rutin") },
+        { id: newId(), amount: 1_600_000, date: past(1, 27), note: tr("Freelance") },
       ],
     },
   ];
@@ -194,7 +196,7 @@ export function buildSeedState(now = new Date()): AppState {
     transactions: buildSeedTransactions(now),
     budgets: DEFAULT_BUDGETS,
     goals: buildSeedGoals(now),
-    settings: { name: "Rivardo", theme: "langit", privacy: false, heroMetric: "saldo", homeChart: "laju", avatar: "", uiVersion: 2 },
+    settings: { name: "Rivardo", theme: "langit", privacy: false, heroMetric: "saldo", homeChart: "laju", avatar: "", uiVersion: 2, language: "en" },
   };
 }
 
@@ -203,6 +205,6 @@ export function emptyState(): AppState {
     transactions: [],
     budgets: DEFAULT_BUDGETS,
     goals: [],
-    settings: { name: "Kamu", theme: "langit", privacy: false, heroMetric: "saldo", homeChart: "laju", avatar: "", uiVersion: 2 },
+    settings: { name: tr("Kamu"), theme: "langit", privacy: false, heroMetric: "saldo", homeChart: "laju", avatar: "", uiVersion: 2, language: "en" },
   };
 }

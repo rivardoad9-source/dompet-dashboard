@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
 import { useTransactionSheet } from "./TransactionSheetProvider";
+import { tr } from "@/lib/i18n";
 
 interface DetailApi {
   /** Buka detail transaksi; `from` adalah baris yang diketuk, asal animasi. */
@@ -224,9 +225,9 @@ function DetailScreen({
     onClose();
     window.setTimeout(() => {
       actions.deleteTransaction(snapshot.id);
-      toast.show("Transaksi dihapus", {
+      toast.show(tr("Transaksi dihapus"), {
         tone: "success",
-        action: { label: "Urungkan", onClick: () => actions.restoreTransaction(snapshot) },
+        action: { label: tr("Urungkan"), onClick: () => actions.restoreTransaction(snapshot) },
       });
     }, reduced ? 0 : 300);
   }
@@ -236,7 +237,7 @@ function DetailScreen({
       ref={rootRef}
       role="dialog"
       aria-modal="false"
-      aria-label={`Detail transaksi ${title}`}
+      aria-label={tr("Detail transaksi {v0}", { v0: title })}
       data-entered={entered || undefined}
       className={cn("dp-detail fixed inset-0 z-40 lg:inset-y-0 lg:left-auto lg:right-0 lg:w-[440px] lg:shadow-float", !open && "pointer-events-none")}
     >
@@ -249,13 +250,13 @@ function DetailScreen({
             ref={backRef}
             type="button"
             onClick={onClose}
-            aria-label="Kembali"
+            aria-label={tr("Kembali")}
             className="dp-detail-btn grid size-11 shrink-0 cursor-pointer place-items-center rounded-full transition duration-150 ease-[var(--ease-out)] active:scale-90"
           >
             <ChevronLeft aria-hidden className="size-5" />
           </button>
           <div className="relative h-6 min-w-0 flex-1 overflow-hidden text-center">
-            <span className="dp-detail-t1 absolute inset-0 truncate text-[17px] font-semibold leading-6">Detail</span>
+            <span className="dp-detail-t1 absolute inset-0 truncate text-[17px] font-semibold leading-6">{tr("Detail")}</span>
             <span aria-hidden className="dp-detail-t2 absolute inset-0 truncate px-2 text-[17px] font-semibold leading-6">
               {title}
             </span>
@@ -263,7 +264,7 @@ function DetailScreen({
           <button
             type="button"
             onClick={() => setSharing(true)}
-            aria-label="Bagikan sebagai gambar"
+            aria-label={tr("Bagikan sebagai gambar")}
             className="dp-detail-btn grid size-11 shrink-0 cursor-pointer place-items-center rounded-full transition duration-150 ease-[var(--ease-out)] active:scale-90"
           >
             <Share2 aria-hidden className="size-[18px]" />
@@ -311,18 +312,18 @@ function DetailScreen({
             }}
           >
             <Check aria-hidden className="size-3.5" strokeWidth={3} />
-            {income ? "Uang masuk" : "Tercatat"}
+            {income ? tr("Uang masuk") : tr("Tercatat")}
           </span>
 
           <dl
             className="dp-detail-in dp-card mt-5 rounded-[20px] bg-surface px-4 py-1 text-left"
             style={{ ["--i" as string]: 5 }}
           >
-            <Row label="Kategori" value={cat.label} />
-            <Row label="Tanggal" value={`${formatDateHuman(tx.date)}${formatDateHuman(tx.date) === formatDate(tx.date) ? "" : ` · ${formatDate(tx.date)}`}`} />
-            <Row label="Jenis" value={income ? "Pemasukan" : "Pengeluaran"} />
-            <Row label="Dicatat" value={recordedAt(tx.createdAt)} />
-            <Row label="Catatan" value={tx.note || "Tanpa catatan"} />
+            <Row label={tr("Kategori")} value={cat.label} />
+            <Row label={tr("Tanggal")} value={`${formatDateHuman(tx.date)}${formatDateHuman(tx.date) === formatDate(tx.date) ? "" : ` · ${formatDate(tx.date)}`}`} />
+            <Row label={tr("Jenis")} value={income ? tr("Pemasukan") : tr("Pengeluaran")} />
+            <Row label={tr("Dicatat")} value={recordedAt(tx.createdAt)} />
+            <Row label={tr("Catatan")} value={tx.note || tr("Tanpa catatan")} />
           </dl>
 
           <div
@@ -331,9 +332,9 @@ function DetailScreen({
           >
             <p className="flex items-center gap-1.5 text-[13px] font-semibold text-brand">
               <TrendingUp aria-hidden className="size-4" />
-              Insight {monthLabel(monthKey(tx.date))}
+              {tr("Insight {v0}", { v0: monthLabel(monthKey(tx.date)) })}
             </p>
-            <p className="mt-1 text-[13px] leading-relaxed text-ink">{privacy ? "Nominal sedang disembunyikan." : info}</p>
+            <p className="mt-1 text-[13px] leading-relaxed text-ink">{privacy ? tr("Nominal sedang disembunyikan.") : info}</p>
           </div>
         </div>
       </div>
@@ -343,7 +344,7 @@ function DetailScreen({
           <button
             type="button"
             onClick={() => (armed ? remove() : setArmed(true))}
-            aria-label={armed ? "Ketuk lagi untuk menghapus transaksi" : "Hapus transaksi"}
+            aria-label={armed ? tr("Ketuk lagi untuk menghapus transaksi") : tr("Hapus transaksi")}
             className={cn(
               "dp-del flex h-[52px] shrink-0 cursor-pointer items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full text-[15px] font-semibold active:scale-95",
               armed ? "w-full" : "w-[52px]",
@@ -351,12 +352,12 @@ function DetailScreen({
             data-armed={armed || undefined}
           >
             <Trash2 aria-hidden className="size-5 shrink-0" />
-            {armed ? <span>Ketuk lagi untuk hapus</span> : null}
+            {armed ? <span>{tr("Ketuk lagi untuk hapus")}</span> : null}
           </button>
           {armed ? null : (
             <Button size="lg" className="h-[52px] flex-1 rounded-[18px] text-[15px]" onClick={() => editor.open(tx)}>
               <Pencil aria-hidden className="size-[17px]" />
-              Ubah transaksi
+              {tr("Ubah transaksi")}
             </Button>
           )}
         </div>
@@ -378,7 +379,7 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 function recordedAt(ms: number): string {
-  if (!ms) return "Tidak diketahui";
+  if (!ms) return tr("Tidak diketahui");
   const d = new Date(ms);
   return `${formatDate(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`)}, ${String(d.getHours()).padStart(2, "0")}.${String(d.getMinutes()).padStart(2, "0")}`;
 }
@@ -389,13 +390,13 @@ function buildInsight(tx: Transaction, state: ReturnType<typeof useStore>["state
   const totals = monthTotals(state.transactions, key);
   if (tx.type === "in") {
     const share = totals.income ? Math.round((tx.amount / totals.income) * 100) : 100;
-    return `${share}% dari pemasukan ${monthLabel(key)}, yang totalnya ${formatIDR(totals.income)}.`;
+    return tr("{v0}% dari pemasukan {v1}, yang totalnya {v2}.", { v0: share, v1: monthLabel(key), v2: formatIDR(totals.income) });
   }
   const share = totals.expense ? Math.round((tx.amount / totals.expense) * 100) : 100;
   const row = budgetSummary(state.transactions, state.budgets, key).rows.find((r) => r.categoryId === tx.categoryId);
-  const base = `${share}% dari pengeluaran ${monthLabel(key)}.`;
-  if (!row || !row.limit) return `${base} Kategori ini belum punya plafon.`;
-  return `${base} Plafon ${getCategory(tx.categoryId).label} terpakai ${Math.round((row.spent / row.limit) * 100)}% (${formatIDR(row.spent)} dari ${formatIDR(row.limit)}).`;
+  const base = tr("{v0}% dari pengeluaran {v1}.", { v0: share, v1: monthLabel(key) });
+  if (!row || !row.limit) return tr("{v0} Kategori ini belum punya plafon.", { v0: base });
+  return tr("{v0} Plafon {v1} terpakai {v2}% ({v3} dari {v4}).", { v0: base, v1: getCategory(tx.categoryId).label, v2: Math.round((row.spent / row.limit) * 100), v3: formatIDR(row.spent), v4: formatIDR(row.limit) });
 }
 
 /* ==========================================================================
@@ -442,7 +443,7 @@ function ShareSheet({
     a.href = url;
     a.download = fileName;
     a.click();
-    toast.success("Gambar disimpan");
+    toast.success(tr("Gambar disimpan"));
     onClose();
   }
 
@@ -452,7 +453,7 @@ function ShareSheet({
     const file = new File([blob], fileName, { type: "image/png" });
     if (navigator.canShare?.({ files: [file] })) {
       try {
-        await navigator.share({ files: [file], title: "Transaksi Dompet" });
+        await navigator.share({ files: [file], title: tr("Transaksi Dompet") });
         onClose();
       } catch {
         /* dibatalkan pengguna */
@@ -463,24 +464,24 @@ function ShareSheet({
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title="Bagikan sebagai gambar" description="Struk sederhana tanpa data lain dari aplikasimu.">
+    <Sheet open={open} onClose={onClose} title={tr("Bagikan sebagai gambar")} description={tr("Struk sederhana tanpa data lain dari aplikasimu.")}>
       <div className="pb-2">
         <div className="grid aspect-[4/5] place-items-center overflow-hidden rounded-[20px] bg-surface-2">
           {url ? (
             /* eslint-disable-next-line @next/next/no-img-element -- blob lokal hasil canvas */
-            <img src={url} alt="Pratinjau struk transaksi" className="size-full object-contain" />
+            <img src={url} alt={tr("Pratinjau struk transaksi")} className="size-full object-contain" />
           ) : (
-            <span className="text-[13px] text-ink-muted">Menyiapkan gambar…</span>
+            <span className="text-[13px] text-ink-muted">{tr("Menyiapkan gambar…")}</span>
           )}
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2.5">
           <Button variant="secondary" size="lg" onClick={save} disabled={!url}>
             <Download aria-hidden className="size-4" />
-            Simpan
+            {tr("Simpan")}
           </Button>
           <Button size="lg" onClick={share} disabled={!url}>
             <Share2 aria-hidden className="size-4" />
-            Bagikan
+            {tr("Bagikan")}
           </Button>
         </div>
       </div>
@@ -511,20 +512,20 @@ async function drawReceipt(tx: Transaction, privacy: boolean): Promise<Blob | nu
   const income = tx.type === "in";
 
   const sky = g.createLinearGradient(0, 0, 0, 760);
-  sky.addColorStop(0, "#3f6fa9");
-  sky.addColorStop(0.25, "#4677b1");
-  sky.addColorStop(0.55, "#7ea8d9");
-  sky.addColorStop(0.8, "#cfe1f3");
+  sky.addColorStop(0, "#8cc4f5");
+  sky.addColorStop(0.25, "#a7d2f7");
+  sky.addColorStop(0.55, "#cfe6fb");
+  sky.addColorStop(0.8, "#eaf4fd");
   sky.addColorStop(1, "#ffffff");
   g.fillStyle = "#ffffff";
   g.fillRect(0, 0, W, H);
   g.fillStyle = sky;
   g.fillRect(0, 0, W, 760);
-  g.fillStyle = "rgba(255,255,255,0.35)";
+  g.fillStyle = "rgba(255,255,255,0.55)";
   for (let y = 10; y < 420; y += 20) for (let x = 10; x < W; x += 20) g.fillRect(x, y, 3, 3);
 
   g.textAlign = "center";
-  g.fillStyle = "#ffffff";
+  g.fillStyle = "#0f2438";
   g.font = `600 40px ${font}`;
   g.fillText("Dompet", W / 2, 120);
 
@@ -532,7 +533,7 @@ async function drawReceipt(tx: Transaction, privacy: boolean): Promise<Blob | nu
   g.fillStyle = "#ffffff";
   roundRect(g, W / 2 - 90, 220, 180, 180, 52);
   g.fill();
-  g.fillStyle = "#2f6cb5";
+  g.fillStyle = "#2f76c8";
   g.font = `700 84px ${font}`;
   g.fillText(cat.label.charAt(0).toUpperCase(), W / 2, 340);
 
@@ -552,9 +553,9 @@ async function drawReceipt(tx: Transaction, privacy: boolean): Promise<Blob | nu
   g.fill();
   g.textAlign = "left";
   const rows: Array<[string, string]> = [
-    ["Tanggal", formatDate(tx.date)],
-    ["Jenis", income ? "Pemasukan" : "Pengeluaran"],
-    ["Kategori", cat.label],
+    [tr("Tanggal"), formatDate(tx.date)],
+    [tr("Jenis"), income ? tr("Pemasukan") : tr("Pengeluaran")],
+    [tr("Kategori"), cat.label],
   ];
   rows.forEach(([k, v], i) => {
     const y = 890 + i * 100;

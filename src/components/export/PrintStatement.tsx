@@ -4,6 +4,7 @@ import { getCategory } from "@/lib/categories";
 import { formatDate, formatIDR, monthLabel } from "@/lib/format";
 import type { BudgetSummary, MonthTotals } from "@/lib/stats";
 import type { Transaction } from "@/lib/types";
+import { tr } from "@/lib/i18n";
 
 /**
  * Tata letak khusus cetak — tidak pernah terlihat di layar.
@@ -37,7 +38,7 @@ export function PrintStatement({
     <div className="dp-print-only text-[11pt] text-black">
       {/* Kop */}
       <header style={{ borderBottom: "2px solid #000", paddingBottom: "8pt" }}>
-        <h1 className="text-[20pt] font-bold leading-tight">Laporan Keuangan</h1>
+        <h1 className="text-[20pt] font-bold leading-tight">{tr("Laporan Keuangan")}</h1>
         <p className="mt-1 text-[11pt]">
           {ownerName ? `${ownerName} · ` : ""}
           {scopeLabel}
@@ -49,22 +50,22 @@ export function PrintStatement({
 
       {/* Ringkasan */}
       <section style={{ marginTop: "14pt" }}>
-        <h2 className="text-[13pt] font-bold">Ringkasan {monthLabel(monthKey)}</h2>
+        <h2 className="text-[13pt] font-bold">{tr("Ringkasan {v0}", { v0: monthLabel(monthKey) })}</h2>
         <table className="mt-2 w-full text-[11pt]" style={{ borderCollapse: "collapse" }}>
           <tbody>
-            <SummaryRow label="Total pemasukan" value={formatIDR(totals.income)} />
-            <SummaryRow label="Total pengeluaran" value={formatIDR(totals.expense)} />
+            <SummaryRow label={tr("Total pemasukan")} value={formatIDR(totals.income)} />
+            <SummaryRow label={tr("Total pengeluaran")} value={formatIDR(totals.expense)} />
             <SummaryRow
-              label="Selisih"
+              label={tr("Selisih")}
               value={formatIDR(totals.net)}
               bold
             />
             <SummaryRow
-              label="Plafon anggaran"
+              label={tr("Plafon anggaran")}
               value={summary.limit > 0 ? formatIDR(summary.limit) : "—"}
             />
             <SummaryRow
-              label="Realisasi terhadap plafon"
+              label={tr("Realisasi terhadap plafon")}
               value={summary.limit > 0 ? `${Math.round(summary.pct)}%` : "—"}
             />
           </tbody>
@@ -74,14 +75,14 @@ export function PrintStatement({
       {/* Anggaran per kategori */}
       {budgeted.length > 0 ? (
         <section style={{ marginTop: "16pt" }}>
-          <h2 className="text-[13pt] font-bold">Anggaran per Kategori</h2>
+          <h2 className="text-[13pt] font-bold">{tr("Anggaran per Kategori")}</h2>
           <table className="mt-2 w-full text-[10pt]" style={{ borderCollapse: "collapse" }}>
             <thead className="dp-print-head">
               <tr>
-                <Th>Kategori</Th>
-                <Th align="right">Plafon</Th>
-                <Th align="right">Realisasi</Th>
-                <Th align="right">Sisa</Th>
+                <Th>{tr("Kategori")}</Th>
+                <Th align="right">{tr("Plafon")}</Th>
+                <Th align="right">{tr("Realisasi")}</Th>
+                <Th align="right">{tr("Sisa")}</Th>
                 <Th align="right">%</Th>
               </tr>
             </thead>
@@ -107,10 +108,10 @@ export function PrintStatement({
           <table className="mt-2 w-full text-[9.5pt]" style={{ borderCollapse: "collapse" }}>
             <thead className="dp-print-head">
               <tr>
-                <Th>Tanggal</Th>
-                <Th>Kategori</Th>
-                <Th>Catatan</Th>
-                <Th align="right">Nominal</Th>
+                <Th>{tr("Tanggal")}</Th>
+                <Th>{tr("Kategori")}</Th>
+                <Th>{tr("Catatan")}</Th>
+                <Th align="right">{tr("Nominal")}</Th>
               </tr>
             </thead>
             <tbody>
@@ -128,7 +129,7 @@ export function PrintStatement({
             </tbody>
           </table>
         ) : (
-          <p className="mt-2 text-[10pt]">Tidak ada transaksi pada periode ini.</p>
+          <p className="mt-2 text-[10pt]">{tr("Tidak ada transaksi pada periode ini.")}</p>
         )}
       </section>
 
@@ -136,8 +137,9 @@ export function PrintStatement({
         style={{ marginTop: "18pt", borderTop: "1px solid #999", paddingTop: "6pt", color: "#555" }}
         className="text-[8.5pt]"
       >
-        Data berasal dari penyimpanan lokal perangkat. Laporan ini dibuat sendiri oleh pengguna dan
-        bukan dokumen resmi dari lembaga keuangan mana pun.
+        {tr(
+          "Data berasal dari penyimpanan lokal perangkat. Laporan ini dibuat sendiri oleh pengguna dan bukan dokumen resmi dari lembaga keuangan mana pun.",
+        )}
       </footer>
     </div>
   );

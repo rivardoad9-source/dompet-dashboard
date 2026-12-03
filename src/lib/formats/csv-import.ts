@@ -1,4 +1,5 @@
-import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "../categories";
+import { categoryNames, EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "../categories";
+import { tr } from "../i18n";
 import { clampAmount } from "../format";
 import { newId } from "../ids";
 import type { Transaction, TxType } from "../types";
@@ -418,7 +419,7 @@ export function matchCategory(raw: string, type: TxType): string {
   if (!s) return fallback;
 
   for (const c of pool) {
-    if (normalizeCategory(c.label) === s || c.id === s) return c.id;
+    if (c.id === s || categoryNames(c).some((n) => normalizeCategory(n) === s)) return c.id;
   }
 
   const aliases = CATEGORY_ALIASES[type];
@@ -426,8 +427,10 @@ export function matchCategory(raw: string, type: TxType): string {
   if (exact && pool.some((c) => c.id === exact)) return exact;
 
   for (const c of pool) {
-    const first = normalizeCategory(c.label).split(" ")[0];
-    if (s.includes(first) || first.includes(s)) return c.id;
+    for (const name of categoryNames(c)) {
+      const first = normalizeCategory(name).split(" ")[0];
+      if (first && (s.includes(first) || first.includes(s))) return c.id;
+    }
   }
 
   // Terakhir: padanan yang muncul sebagai salah satu kata, mis. "Food & Drink"
@@ -481,7 +484,7 @@ function looksLikeIncomeCategory(raw: string): boolean {
   const incomeWords = ["gaji", "salary", "wage", "bonus", "thr", "freelance", "hadiah", "gift", "pemasukan", "income", "pendapatan", "refund"];
   if (incomeWords.some((w) => s.includes(w))) return true;
 
-  return INCOME_CATEGORIES.some((c) => normalizeCategory(c.label) === s || c.id === s);
+  return INCOME_CATEGORIES.some((c) => c.id === s || categoryNames(c).some((n) => normalizeCategory(n) === s));
 }
 
 export function buildTransactions(sheet: ParsedSheet, mapping: ColumnMapping): ImportPreview {
@@ -500,7 +503,7 @@ export function buildTransactions(sheet: ParsedSheet, mapping: ColumnMapping): I
 
     const date = mapping.date >= 0 ? parseDate(cell(mapping.date), dayFirst) : null;
     if (!date) {
-      skipped.push({ row: i + 2, reason: "tanggal tidak terbaca" });
+      skipped.push({ row: i + 2, reason: tr("tanggal tidak terbaca") });
       return;
     }
 
@@ -525,7 +528,7 @@ export function buildTransactions(sheet: ParsedSheet, mapping: ColumnMapping): I
     amount = amount === null ? null : clampAmount(amount);
 
     if (amount === null || amount === 0) {
-      skipped.push({ row: i + 2, reason: "nominal kosong, nol, atau tidak masuk akal" });
+      skipped.push({ row: i + 2, reason: tr("nominal kosong, nol, atau tidak masuk akal") });
       return;
     }
 

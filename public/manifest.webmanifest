@@ -1,16 +1,16 @@
 {
   "name": "Dompet — Personal Finance Dashboard",
   "short_name": "Dompet",
-  "description": "Catat transaksi harian, atur anggaran bulanan, dan kejar target tabungan. Mobile-first, data tersimpan di perangkatmu.",
-  "lang": "id",
+  "description": "Log daily transactions, set monthly budgets, and reach your savings goals. Mobile-first, your data stays on your device.",
+  "lang": "en",
   "dir": "ltr",
   "start_url": "/",
   "scope": "/",
   "id": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#f5f5f4",
-  "theme_color": "#f5f5f4",
+  "background_color": "#ffffff",
+  "theme_color": "#8cc4f5",
   "categories": ["finance", "productivity", "lifestyle"],
   "icons": [
     {
@@ -34,20 +34,20 @@
   ],
   "shortcuts": [
     {
-      "name": "Anggaran",
-      "short_name": "Anggaran",
+      "name": "Budget",
+      "short_name": "Budget",
       "url": "/anggaran",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     },
     {
-      "name": "Tabungan",
-      "short_name": "Tabungan",
+      "name": "Savings",
+      "short_name": "Savings",
       "url": "/tabungan",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     },
     {
-      "name": "Riwayat",
-      "short_name": "Riwayat",
+      "name": "History",
+      "short_name": "History",
       "url": "/riwayat",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     }

@@ -10,6 +10,7 @@ import { budgetSummary, liquidBalance } from "@/lib/stats";
 import { monthKey } from "@/lib/format";
 import { useStore } from "@/lib/store";
 import { Logo } from "./Logo";
+import { tr } from "@/lib/i18n";
 
 /** Desktop-only admin rail. Below `lg` the bottom bar takes over. */
 export function Sidebar() {
@@ -25,7 +26,7 @@ export function Sidebar() {
         <Logo />
       </div>
 
-      <nav className="dp-no-scrollbar min-h-0 flex-1 space-y-1 overflow-y-auto px-4" aria-label="Navigasi utama">
+      <nav className="dp-no-scrollbar min-h-0 flex-1 space-y-1 overflow-y-auto px-4" aria-label={tr("Navigasi utama")}>
         {NAV_ITEMS.map((item) => {
           const active = isActivePath(pathname, item.href);
           const Icon = item.icon;
@@ -62,7 +63,7 @@ export function Sidebar() {
           <div className="relative">
             <div className="flex items-center gap-1.5">
               <Wallet className="size-3.5" />
-              <p className="text-xs font-bold">Saldo likuid</p>
+              <p className="text-xs font-bold">{tr("Saldo likuid")}</p>
             </div>
             <p className="mt-2 text-2xl font-bold tracking-tight">
               {hydrated
@@ -74,7 +75,7 @@ export function Sidebar() {
             <div className="mt-3 flex items-center gap-1.5 text-xs font-medium text-hero-ink-muted">
               <TrendingUp className="size-3.5" />
               <span>
-                {hydrated ? `${Math.round(summary.pct)}% anggaran terpakai` : "Memuat…"}
+                {hydrated ? tr("{v0}% anggaran terpakai", { v0: Math.round(summary.pct) }) : tr("Memuat…")}
               </span>
             </div>
           </div>
@@ -82,7 +83,7 @@ export function Sidebar() {
       </div>
 
       <p className="border-t border-line px-6 py-4 text-xs text-ink-faint">
-        Dompet v1.1 · Data tersimpan lokal
+        {tr("Dompet v1.1 · Data tersimpan lokal")}
       </p>
     </aside>
   );

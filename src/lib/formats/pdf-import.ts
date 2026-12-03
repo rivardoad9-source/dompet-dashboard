@@ -1,4 +1,5 @@
 import { parseDate, type ParsedSheet } from "./csv-import";
+import { tr } from "../i18n";
 
 /**
  * Membaca rekening koran / e-statement PDF menjadi baris transaksi.
@@ -754,25 +755,25 @@ export async function parsePdfStatement(source: ArrayBuffer): Promise<PdfImportR
   const raw = bytesToLatin1(bytes);
 
   if (!raw.slice(0, 1024).includes("%PDF-")) {
-    return fail("corrupt", "File ini sepertinya bukan PDF yang utuh.");
+    return fail("corrupt", tr("File ini sepertinya bukan PDF yang utuh."));
   }
 
   if (/\/Encrypt\s+\d+\s+\d+\s+R/.test(raw)) {
     return fail(
       "encrypted",
-      "PDF ini terkunci password. Buka dulu di pembaca PDF, simpan ulang tanpa password, lalu impor lagi.",
+      tr("PDF ini terkunci password. Buka dulu di pembaca PDF, simpan ulang tanpa password, lalu impor lagi."),
     );
   }
 
   if (typeof DecompressionStream === "undefined") {
     return fail(
       "unsupported",
-      "Browser ini belum bisa membaca isi PDF. Coba Chrome, Edge, atau Safari versi terbaru.",
+      tr("Browser ini belum bisa membaca isi PDF. Coba Chrome, Edge, atau Safari versi terbaru."),
     );
   }
 
   const streams = collectStreams(raw, bytes);
-  if (!streams.length) return fail("corrupt", "Isi PDF tidak bisa dibaca.");
+  if (!streams.length) return fail("corrupt", tr("Isi PDF tidak bisa dibaca."));
 
   const fonts = await buildFontMaps(raw, streams);
 
@@ -796,7 +797,7 @@ export async function parsePdfStatement(source: ArrayBuffer): Promise<PdfImportR
   if (!lines.length) {
     return fail(
       "scanned",
-      "PDF ini tidak punya lapisan teks — kemungkinan hasil scan atau foto. Impor otomatis butuh PDF asli dari bank atau aplikasimu.",
+      tr("PDF ini tidak punya lapisan teks — kemungkinan hasil scan atau foto. Impor otomatis butuh PDF asli dari bank atau aplikasimu."),
     );
   }
 
@@ -808,7 +809,7 @@ export async function parsePdfStatement(source: ArrayBuffer): Promise<PdfImportR
   if (!rows.length) {
     return fail(
       "no-rows",
-      "Teksnya terbaca, tapi tidak ada baris berpola tanggal + nominal. Kalau ini bukan rekening koran, ekspor CSV dari aplikasi asalnya akan jauh lebih akurat.",
+      tr("Teksnya terbaca, tapi tidak ada baris berpola tanggal + nominal. Kalau ini bukan rekening koran, ekspor CSV dari aplikasi asalnya akan jauh lebih akurat."),
     );
   }
 
@@ -880,7 +881,7 @@ export async function parsePdfStatement(source: ArrayBuffer): Promise<PdfImportR
   if (!sheetRows.length) {
     return fail(
       "no-rows",
-      "Baris transaksi terdeteksi, tapi tanggalnya tidak lengkap dan tahun periode tidak ditemukan di dokumen.",
+      tr("Baris transaksi terdeteksi, tapi tanggalnya tidak lengkap dan tahun periode tidak ditemukan di dokumen."),
     );
   }
 

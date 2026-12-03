@@ -21,6 +21,7 @@ import { Field, Select } from "@/components/ui/Field";
 import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
+import { tr } from "@/lib/i18n";
 
 type Mode = "append" | "replace";
 
@@ -120,11 +121,11 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
       if (kind === "json") {
         const result = await readBackupFile(file);
         if (!result.ok || !result.state) {
-          toast.error(result.error ?? "Gagal membaca file.");
+          toast.error(result.error ?? tr("Gagal membaca file."));
           return;
         }
-        actions.replaceState(result.state, "Pulihkan dari backup");
-        toast.success("Data berhasil dipulihkan");
+        actions.replaceState(result.state, tr("Pulihkan dari backup"));
+        toast.success(tr("Data berhasil dipulihkan"));
         closeAll();
         return;
       }
@@ -167,12 +168,12 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
 
       // Pesan dibedakan supaya pengguna tahu harus memperbaiki apa.
       if (!parsed.headers.length) {
-        toast.error("File ini kosong atau bukan berkas teks yang bisa dibaca.");
+        toast.error(tr("File ini kosong atau bukan berkas teks yang bisa dibaca."));
         setFilename("");
         return;
       }
       if (!parsed.rows.length) {
-        toast.error("File ini hanya berisi baris judul, tanpa data transaksi.");
+        toast.error(tr("File ini hanya berisi baris judul, tanpa data transaksi."));
         setFilename("");
         return;
       }
@@ -180,7 +181,7 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
       setSheet(parsed);
       setMapping(guessMapping(parsed));
     } catch {
-      toast.error("Gagal membaca file.");
+      toast.error(tr("Gagal membaca file."));
       setFilename("");
     } finally {
       setBusy(false);
@@ -194,37 +195,37 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
       const current = readState();
       actions.replaceState(
         { ...current, transactions: preview.transactions },
-        "Impor: ganti semua transaksi",
+        tr("Impor: ganti semua transaksi"),
       );
     } else {
       actions.addTransactions(preview.transactions);
     }
 
-    toast.success(`${preview.transactions.length} transaksi diimpor`);
+    toast.success(tr("{v0} transaksi diimpor", { v0: preview.transactions.length }));
     closeAll();
   }
 
   const columnOptions = (sheet?.headers ?? []).map((h, i) => ({
     value: String(i),
-    label: h || `Kolom ${i + 1}`,
+    label: h || tr("Kolom {v0}", { v0: i + 1 }),
   }));
 
   return (
     <Sheet
       open={open}
       onClose={closeAll}
-      title={sheet ? "Cocokkan Kolom" : "Impor Data"}
+      title={sheet ? tr("Cocokkan Kolom") : tr("Impor Data")}
       description={
         sheet
-          ? `${filename} · ${sheet.rows.length} baris terbaca${pdf ? ` dari ${pdf.pages} halaman` : ""}`
-          : "Excel/CSV dari aplikasi lain, rekening koran PDF, atau backup Dompet"
+          ? tr("{v0} · {v1} baris terbaca{v2}", { v0: filename, v1: sheet.rows.length, v2: pdf ? tr(" dari {v0} halaman", { v0: pdf.pages }) : "" })
+          : tr("Excel/CSV dari aplikasi lain, rekening koran PDF, atau backup Dompet")
       }
       size={sheet ? "lg" : "md"}
       footer={
         sheet ? (
           <div className="flex gap-3">
             <Button variant="secondary" size="lg" onClick={reset}>
-              Ganti file
+              {tr("Ganti file")}
             </Button>
             <Button
               size="lg"
@@ -232,7 +233,7 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
               disabled={!preview?.transactions.length}
               onClick={commit}
             >
-              Impor {preview?.transactions.length ?? 0} transaksi
+              {tr("Impor {v0} transaksi", { v0: preview?.transactions.length ?? 0 })}
             </Button>
           </div>
         ) : undefined
@@ -254,31 +255,28 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
               <FileUp className="size-7" />
             </span>
             <span className="text-sm font-bold text-ink">
-              {busy ? "Membaca…" : "Pilih file"}
+              {busy ? tr("Membaca…") : tr("Pilih file")}
             </span>
             <span className="text-center text-xs leading-relaxed text-ink-muted">
-              <strong className="text-ink-muted">Excel (.xlsx)</strong> atau CSV dari aplikasi
-              pencatat keuangan lain, rekening koran <strong className="text-ink-muted">PDF</strong>{" "}
-              dari bank — juga file backup .json dari Dompet.
+              {tr(
+                "Excel (.xlsx) atau CSV dari aplikasi pencatat keuangan lain, rekening koran PDF dari bank — juga file backup .json dari Dompet.",
+              )}
             </span>
           </button>
 
           <div className="flex items-start gap-2.5 rounded-xl bg-surface-2 p-3">
             <FileText className="mt-0.5 size-4 shrink-0 text-ink-faint" />
             <p className="text-xs leading-relaxed text-ink-muted">
-              PDF-nya harus yang asli dari bank atau internet banking, bukan hasil scan atau
-              foto — teksnya perlu bisa diseleksi. Kalau filenya terkunci password, buka dulu
-              lalu simpan ulang tanpa password.
+              {tr("PDF-nya harus yang asli dari bank atau internet banking, bukan hasil scan atau foto — teksnya perlu bisa diseleksi. Kalau filenya terkunci password, buka dulu lalu simpan ulang tanpa password.")}
             </p>
           </div>
 
           <div className="flex items-start gap-2.5 rounded-xl bg-surface-2 p-3">
             <Table2 className="mt-0.5 size-4 shrink-0 text-ink-faint" />
             <p className="text-xs leading-relaxed text-ink-muted">
-              Ekspor dari <em>Money Manager</em>, <em>Wallet</em>, dan sejenisnya bisa langsung
-              dipilih tanpa dikonversi dulu. Kategori ber-emoji seperti <em>🍔 Food</em>, kolom{" "}
-              <em>Income/Expense</em>, dan nominal seperti <em>Rp 25.000</em> atau{" "}
-              <em>40000.0</em> semuanya sudah dikenali.
+              {tr(
+                "Ekspor dari Money Manager, Wallet, dan sejenisnya bisa langsung dipilih tanpa dikonversi dulu. Kategori ber-emoji seperti 🍔 Food, kolom Income/Expense, dan nominal seperti Rp 25.000 atau 40000.0 semuanya sudah dikenali.",
+              )}
             </p>
           </div>
         </div>
@@ -286,8 +284,8 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
         <div className="space-y-5 pb-4">
           <p className="text-xs leading-relaxed text-ink-muted">
             {pdf
-              ? "Kolom di bawah dibaca dari tata letak tabel di PDF-mu. Periksa sekilas, betulkan yang keliru — tidak ada yang tersimpan sampai kamu menekan Impor."
-              : "Ini tebakan otomatis dari judul kolom di filemu. Periksa sekilas, betulkan yang keliru — tidak ada yang tersimpan sampai kamu menekan Impor."}
+              ? tr("Kolom di bawah dibaca dari tata letak tabel di PDF-mu. Periksa sekilas, betulkan yang keliru — tidak ada yang tersimpan sampai kamu menekan Impor.")
+              : tr("Ini tebakan otomatis dari judul kolom di filemu. Periksa sekilas, betulkan yang keliru — tidak ada yang tersimpan sampai kamu menekan Impor.")}
           </p>
 
           {/* Dua hal yang khas rekening koran dan bisa diam-diam merusak hasil. */}
@@ -296,9 +294,7 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
               className="rounded-xl px-3 py-2.5 text-xs leading-relaxed"
               style={{ background: "var(--warning-soft)", color: "var(--warning)" }}
             >
-              <strong>Kolom Saldo terdeteksi dan sengaja dibiarkan kosong.</strong> Itu saldo
-              berjalan rekening, bukan nominal transaksi — jangan dipetakan ke Nominal kecuali
-              kamu memang yakin.
+              <strong>{tr("Kolom Saldo terdeteksi dan sengaja dibiarkan kosong.")}</strong> {tr("Itu saldo berjalan rekening, bukan nominal transaksi — jangan dipetakan ke Nominal kecuali kamu memang yakin.")}
             </p>
           ) : null}
 
@@ -307,52 +303,51 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
               className="rounded-xl px-3 py-2.5 text-xs leading-relaxed"
               style={{ background: "var(--warning-soft)", color: "var(--warning)" }}
             >
-              <strong>Tanggal di PDF ini ditulis tanpa tahun.</strong> Tahunnya diambil dari
-              periode yang tertera di dokumen — pastikan tanggal di pratinjau sudah benar.
+              <strong>{tr("Tanggal di PDF ini ditulis tanpa tahun.")}</strong> {tr("Tahunnya diambil dari periode yang tertera di dokumen — pastikan tanggal di pratinjau sudah benar.")}
             </p>
           ) : null}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <MapField
-              label="Tanggal"
+              label={tr("Tanggal")}
               value={mapping?.date ?? -1}
               options={columnOptions}
               onChange={(v) => setMapping((m) => (m ? { ...m, date: v } : m))}
             />
             <MapField
-              label="Nominal"
+              label={tr("Nominal")}
               value={mapping?.amount ?? -1}
               options={columnOptions}
               onChange={(v) => setMapping((m) => (m ? { ...m, amount: v } : m))}
             />
             <MapField
-              label="Kategori"
+              label={tr("Kategori")}
               value={mapping?.category ?? -1}
               options={columnOptions}
               optional
               onChange={(v) => setMapping((m) => (m ? { ...m, category: v } : m))}
             />
             <MapField
-              label="Catatan"
+              label={tr("Catatan")}
               value={mapping?.note ?? -1}
               options={columnOptions}
               optional
               onChange={(v) => setMapping((m) => (m ? { ...m, note: v } : m))}
             />
             <MapField
-              label="Tipe (masuk/keluar)"
+              label={tr("Tipe (masuk/keluar)")}
               value={mapping?.type ?? -1}
               options={columnOptions}
               optional
-              hint="Kolom berisi kata seperti Pengeluaran atau Income"
+              hint={tr("Kolom berisi kata seperti Pengeluaran atau Income")}
               onChange={(v) => setMapping((m) => (m ? { ...m, type: v } : m))}
             />
             <MapField
-              label="Kolom pemasukan terpisah"
+              label={tr("Kolom pemasukan terpisah")}
               value={mapping?.amountIn ?? -1}
               options={columnOptions}
               optional
-              hint="Kalau filemu punya kolom Debit dan Kredit terpisah"
+              hint={tr("Kalau filemu punya kolom Debit dan Kredit terpisah")}
               onChange={(v) => setMapping((m) => (m ? { ...m, amountIn: v } : m))}
             />
           </div>
@@ -373,15 +368,18 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
               )}
               <p className="text-xs font-semibold">
                 {preview?.transactions.length
-                  ? `${preview.transactions.length} baris siap diimpor`
-                  : "Belum ada baris yang bisa dibaca — cek pemetaan kolom di atas"}
+                  ? tr("{v0} baris siap diimpor", { v0: preview.transactions.length })
+                  : tr("Belum ada baris yang bisa dibaca — cek pemetaan kolom di atas")}
               </p>
             </div>
 
             {preview?.skipped.length ? (
               <p className="text-xs leading-relaxed text-ink-muted">
-                {preview.skipped.length} baris dilewati ({preview.skipped[0].reason}
-                {preview.skipped.length > 1 ? ", dan lainnya" : ""}).
+                {tr("{v0} baris dilewati ({v1}{v2}).", {
+                  v0: preview.skipped.length,
+                  v1: preview.skipped[0].reason,
+                  v2: preview.skipped.length > 1 ? tr(", dan lainnya") : "",
+                })}
               </p>
             ) : null}
 
@@ -398,7 +396,7 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
           {preview?.transactions.length ? (
             <div>
               <p className="mb-2 text-xs font-bold text-ink-muted">
-                Pratinjau 5 baris pertama
+                {tr("Pratinjau 5 baris pertama")}
               </p>
               <ul className="space-y-1.5">
                 {preview.transactions.slice(0, 5).map((t) => (
@@ -430,14 +428,14 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
             </div>
           ) : null}
 
-          <Field label="Cara memasukkan">
+          <Field label={tr("Cara memasukkan")}>
             <Segmented
-              name="Mode impor"
+              name={tr("Mode impor")}
               value={mode}
               onChange={setMode}
               options={[
-                { value: "append", label: "Tambahkan" },
-                { value: "replace", label: "Ganti semua", colorVar: "--danger" },
+                { value: "append", label: tr("Tambahkan") },
+                { value: "replace", label: tr("Ganti semua"), colorVar: "--danger" },
               ]}
             />
           </Field>
@@ -447,9 +445,9 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
               className="rounded-xl px-3 py-2.5 text-xs font-medium leading-relaxed"
               style={{ background: "var(--danger-soft)", color: "var(--danger)" }}
             >
-              Semua transaksi yang ada sekarang akan dihapus dan diganti isi file ini. Anggaran
-              dan target tabungan tidak ikut terhapus. Masih bisa diurungkan lewat kartu{" "}
-              <strong>Keamanan Data</strong> di Pengaturan kalau ternyata salah pilih.
+              {tr(
+                "Semua transaksi yang ada sekarang akan dihapus dan diganti isi file ini. Anggaran dan target tabungan tidak ikut terhapus. Masih bisa diurungkan lewat kartu Keamanan Data di Pengaturan kalau ternyata salah pilih.",
+              )}
             </p>
           ) : null}
         </div>
@@ -495,7 +493,7 @@ function MapField({
   return (
     <Field label={label} hint={hint}>
       <Select value={String(value)} onChange={(e) => onChange(Number(e.target.value))}>
-        <option value="-1">{optional ? "— tidak ada —" : "— pilih kolom —"}</option>
+        <option value="-1">{optional ? tr("— tidak ada —") : tr("— pilih kolom —")}</option>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}

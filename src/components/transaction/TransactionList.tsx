@@ -8,6 +8,7 @@ import { formatDateHuman, formatIDR } from "@/lib/format";
 import type { Transaction } from "@/lib/types";
 import { EmptyState } from "@/components/ui/Feedback";
 import { useTransactionDetail } from "./TransactionDetail";
+import { tr } from "@/lib/i18n";
 
 export function TransactionRow({
   tx,
@@ -46,7 +47,11 @@ export function TransactionRow({
         "group flex w-full cursor-pointer items-center gap-3 rounded-xl px-2 py-2.5 text-left",
         "transition-colors duration-200 ease-out hover:bg-surface-2 active:scale-[0.99]",
       )}
-      aria-label={`${tx.note || cat.label}, ${income ? "pemasukan" : "pengeluaran"} ${privacy ? "disembunyikan" : formatIDR(tx.amount)}. Buka detail`}
+      aria-label={tr("{v0}, {v1} {v2}. Buka detail", {
+        v0: tx.note || cat.label,
+        v1: income ? tr("pemasukan") : tr("pengeluaran"),
+        v2: privacy ? tr("disembunyikan") : formatIDR(tx.amount),
+      })}
     >
       <span
         className="grid size-10 shrink-0 place-items-center rounded-xl transition-transform duration-200 group-hover:scale-105"
@@ -83,8 +88,8 @@ export function TransactionRow({
 export function TransactionList({
   transactions,
   privacy = false,
-  emptyTitle = "Belum ada transaksi",
-  emptyDescription = "Catat pengeluaran pertamamu lewat tombol + di bawah.",
+  emptyTitle = tr("Belum ada transaksi"),
+  emptyDescription = tr("Catat pengeluaran pertamamu lewat tombol + di bawah."),
   showDate = true,
   onSelect,
 }: {
@@ -123,8 +128,8 @@ export function GroupedTransactionList({
     return (
       <EmptyState
         icon={Receipt}
-        title="Tidak ada transaksi"
-        description="Coba longgarkan filter bulan, tipe, atau kategori."
+        title={tr("Tidak ada transaksi")}
+        description={tr("Coba longgarkan filter bulan, tipe, atau kategori.")}
       />
     );
   }

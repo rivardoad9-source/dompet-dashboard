@@ -16,6 +16,7 @@ import {
 } from "recharts";
 import { formatAxis, formatIDR } from "@/lib/format";
 import type { TrendPoint } from "@/lib/stats";
+import { tr } from "@/lib/i18n";
 
 const AXIS = {
   stroke: "var(--line)",
@@ -101,7 +102,7 @@ export function CashflowChart({
           <Area
             type="monotone"
             dataKey="income"
-            name="Pemasukan"
+            name={tr("Pemasukan")}
             stroke="var(--success)"
             strokeWidth={2.5}
             fill="url(#dp-grad-in)"
@@ -111,7 +112,7 @@ export function CashflowChart({
           <Area
             type="monotone"
             dataKey="expense"
-            name="Pengeluaran"
+            name={tr("Pengeluaran")}
             stroke="var(--brand)"
             strokeWidth={2.5}
             fill="url(#dp-grad-out)"
@@ -149,7 +150,7 @@ export function NetBarChart({
             content={<ChartTooltip privacy={privacy} />}
             cursor={{ fill: "var(--surface-2)" }}
           />
-          <Bar dataKey="net" name="Sisa" radius={[6, 6, 6, 6]}>
+          <Bar dataKey="net" name={tr("Sisa")} radius={[6, 6, 6, 6]}>
             {data.map((d) => (
               <Cell key={d.key} fill={d.net >= 0 ? "var(--success)" : "var(--danger)"} />
             ))}
@@ -190,7 +191,7 @@ export function ExpenseBarChart({
             content={<ChartTooltip privacy={privacy} />}
             cursor={{ fill: "var(--surface-2)" }}
           />
-          <Bar dataKey="expense" name="Keluar" radius={[6, 6, 6, 6]}>
+          <Bar dataKey="expense" name={tr("Keluar")} radius={[6, 6, 6, 6]}>
             {data.map((d) => (
               <Cell key={d.key} fill={d.key === activeKey ? "var(--brand)" : "var(--brand-tint)"} />
             ))}
@@ -233,12 +234,12 @@ export function BurnChart({
           <Tooltip
             content={<ChartTooltip privacy={privacy} />}
             cursor={{ stroke: "var(--line-strong)", strokeWidth: 1, strokeDasharray: "4 4" }}
-            labelFormatter={(d) => `Tanggal ${d}`}
+            labelFormatter={(d) => tr("Tanggal {v0}", { v0: String(d) })}
           />
           <Line
             type="monotone"
             dataKey="pace"
-            name="Laju ideal"
+            name={tr("Laju ideal")}
             stroke="var(--ink-faint)"
             strokeWidth={1.5}
             strokeDasharray="5 5"
@@ -247,7 +248,7 @@ export function BurnChart({
           <Line
             type="monotone"
             dataKey="cumulative"
-            name="Realisasi"
+            name={tr("Realisasi")}
             stroke="var(--brand)"
             strokeWidth={2.5}
             dot={false}

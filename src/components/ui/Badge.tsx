@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { STATUS_META } from "@/lib/format";
 import type { BudgetStatus } from "@/lib/types";
+import { tr } from "@/lib/i18n";
 
 export function Badge({
   children,
@@ -56,7 +57,7 @@ export function StatusBadge({ status, className }: { status: BudgetStatus; class
 /** Signed percentage chip used on the stat tiles. */
 export function DeltaBadge({ value, invert = false }: { value: number | null; invert?: boolean }) {
   if (value === null || !Number.isFinite(value)) {
-    return <Badge className="text-ink-faint">Baru</Badge>;
+    return <Badge className="text-ink-faint">{tr("Baru")}</Badge>;
   }
   const rising = value >= 0;
   const good = invert ? !rising : rising;

@@ -1,5 +1,7 @@
 "use client";
 
+import { ThemePicker } from "@/components/settings/ThemePicker";
+import { useT } from "@/lib/use-t";
 import {
   Database,
   Download,
@@ -48,9 +50,11 @@ import { ConfirmDialog, Skeleton } from "@/components/ui/Feedback";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { Segmented } from "@/components/ui/Segmented";
 import { useToast } from "@/components/ui/Toast";
+import { dateLocale, tr } from "@/lib/i18n";
 
 export default function PengaturanPage() {
   const { state, hydrated } = useStore();
+  const t = useT();
   const toast = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
   const avatarRef = useRef<HTMLInputElement>(null);
@@ -77,16 +81,16 @@ export default function PengaturanPage() {
   async function onImport(file: File) {
     const result = await readBackupFile(file);
     if (!result.ok || !result.state) {
-      toast.error(result.error ?? "Gagal membaca file.");
+      toast.error(result.error ?? tr("Gagal membaca file."));
       return;
     }
-    actions.replaceState(result.state, "Pulihkan dari backup");
-    toast.success("Data berhasil dipulihkan");
+    actions.replaceState(result.state, tr("Pulihkan dari backup"));
+    toast.success(tr("Data berhasil dipulihkan"));
   }
 
   return (
     <div className="space-y-4 lg:space-y-5">
-      <PageIntro title="Pengaturan" description="Profil, tampilan, dan data" />
+      <PageIntro title={tr("Pengaturan")} description={tr("Profil, tampilan, dan data")} />
 
       <div className="grid grid-cols-12 gap-4 lg:gap-5">
         {/* --- Data ---
@@ -97,8 +101,8 @@ export default function PengaturanPage() {
              keyboard dan pembaca layar sama persis dengan yang terlihat mata. */}
         <Card className="dp-rise col-span-12 xl:col-span-7">
           <CardHeader
-            title="Data & Backup"
-            subtitle="Pindah HP, simpan cadangan, atau ekspor ke spreadsheet"
+            title={tr("Data & Backup")}
+            subtitle={tr("Pindah HP, simpan cadangan, atau ekspor ke spreadsheet")}
           />
           <CardBody className="space-y-4 pt-2">
             {/* Dua aksi utama, dibedakan dari yang lain karena inilah jalur
@@ -112,12 +116,12 @@ export default function PengaturanPage() {
                   setSharing(true);
                   const outcome = await shareBackupJson(state);
                   setSharing(false);
-                  if (outcome === "shared") toast.success("Backup dikirim");
-                  else if (outcome === "downloaded") toast.success("Backup JSON diunduh");
+                  if (outcome === "shared") toast.success(tr("Backup dikirim"));
+                  else if (outcome === "downloaded") toast.success(tr("Backup JSON diunduh"));
                 }}
               >
                 <Share2 className="size-4" />
-                {sharing ? "Menyiapkan…" : "Backup & Kirim"}
+                {sharing ? tr("Menyiapkan…") : tr("Backup & Kirim")}
               </Button>
 
               <Button
@@ -127,7 +131,7 @@ export default function PengaturanPage() {
                 onClick={() => setImporting(true)}
               >
                 <Upload className="size-4" />
-                Impor Data
+                {tr("Impor Data")}
               </Button>
               <input
                 ref={fileRef}
@@ -145,16 +149,16 @@ export default function PengaturanPage() {
             <div className="flex items-start gap-2.5 rounded-xl bg-surface-2 p-3">
               <Smartphone className="mt-0.5 size-4 shrink-0 text-ink-faint" />
               <p className="text-xs leading-relaxed text-ink-muted">
-                <strong className="font-bold text-ink">Ganti HP?</strong> Ketuk{" "}
-                <em>Backup &amp; Kirim</em> di HP lama — filenya bisa langsung dikirim ke WhatsApp,
-                email, atau Drive. Buka aplikasi di HP baru, ketuk{" "}
-                <em>Pulihkan dari JSON</em>, pilih file itu. Selesai.
+                <strong className="font-bold text-ink">{tr("Ganti HP?")}</strong>{" "}
+                {tr(
+                  "Ketuk Backup & Kirim di HP lama — filenya bisa langsung dikirim ke WhatsApp, email, atau Drive. Buka aplikasi di HP baru, ketuk Pulihkan dari JSON, lalu pilih file itu. Selesai.",
+                )}
               </p>
             </div>
 
             <div className="border-t border-line pt-4">
               <p className="mb-3 text-xs font-bold text-ink-muted">
-                Lainnya
+                {tr("Lainnya")}
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Button
@@ -163,7 +167,7 @@ export default function PengaturanPage() {
                   onClick={() => setExporting(true)}
                 >
                   <Download className="size-4" />
-                  Ekspor: PDF, Excel, gambar…
+                  {tr("Ekspor: PDF, Excel, gambar…")}
                 </Button>
 
                 <Button
@@ -171,11 +175,11 @@ export default function PengaturanPage() {
                   className="justify-start"
                   onClick={() => {
                     exportBackupJson(state);
-                    toast.success("Backup JSON diunduh");
+                    toast.success(tr("Backup JSON diunduh"));
                   }}
                 >
                   <FileJson className="size-4" />
-                  Unduh backup saja
+                  {tr("Unduh backup saja")}
                 </Button>
 
                 <Button
@@ -184,7 +188,7 @@ export default function PengaturanPage() {
                   onClick={() => setConfirm("demo")}
                 >
                   <RotateCcw className="size-4" />
-                  Muat ulang data demo
+                  {tr("Muat ulang data demo")}
                 </Button>
 
                 <Button
@@ -193,7 +197,7 @@ export default function PengaturanPage() {
                   onClick={() => setConfirm("clear")}
                 >
                   <Trash2 className="size-4" />
-                  Hapus semua data
+                  {tr("Hapus semua data")}
                 </Button>
               </div>
             </div>
@@ -202,14 +206,14 @@ export default function PengaturanPage() {
 
         {/* --- Profil --- */}
         <Card className="dp-rise col-span-12 xl:col-span-5">
-          <CardHeader title="Profil" subtitle="Foto dan nama yang muncul di sapaan beranda" />
+          <CardHeader title={tr("Profil")} subtitle={tr("Foto dan nama yang muncul di sapaan beranda")} />
           <CardBody className="space-y-4 pt-2">
             <div className="flex items-center gap-4">
               {settings.avatar ? (
                 /* eslint-disable-next-line @next/next/no-img-element -- data URL lokal */
                 <img
                   src={settings.avatar}
-                  alt="Foto profil sekarang"
+                  alt={tr("Foto profil sekarang")}
                   className="size-16 shrink-0 rounded-2xl object-cover"
                 />
               ) : (
@@ -226,7 +230,7 @@ export default function PengaturanPage() {
                     onClick={() => avatarRef.current?.click()}
                   >
                     <ImagePlus className="size-4" />
-                    {settings.avatar ? "Ganti foto" : "Pilih foto"}
+                    {settings.avatar ? tr("Ganti foto") : tr("Pilih foto")}
                   </Button>
                   {settings.avatar ? (
                     <Button
@@ -234,7 +238,7 @@ export default function PengaturanPage() {
                       size="sm"
                       onClick={() => {
                         actions.setSettings({ avatar: "" });
-                        toast.success("Foto profil dihapus");
+                        toast.success(tr("Foto profil dihapus"));
                       }}
                     >
                       Hapus
@@ -242,8 +246,7 @@ export default function PengaturanPage() {
                   ) : null}
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-ink-muted">
-                  Kamu yang menentukan bagian mana yang dipakai — geser dan atur zoom, lalu
-                  disimpan sebagai persegi 128px (sekitar 8 KB).
+                  {tr("Kamu yang menentukan bagian mana yang dipakai — geser dan atur zoom, lalu disimpan sebagai persegi 128px (sekitar 8 KB).")}
                 </p>
               </div>
             </div>
@@ -260,19 +263,19 @@ export default function PengaturanPage() {
               }}
             />
 
-            <Field label="Nama panggilan" htmlFor="nama">
+            <Field label={tr("Nama panggilan")} htmlFor="nama">
               <Input
                 id="nama"
                 value={settings.name}
                 maxLength={24}
-                placeholder="Nama kamu"
+                placeholder={tr("Nama kamu")}
                 onChange={(e) => actions.setSettings({ name: e.target.value })}
               />
             </Field>
             <div className="flex items-start gap-2.5 rounded-xl bg-surface-2 p-3">
               <User className="mt-0.5 size-4 shrink-0 text-ink-faint" />
               <p className="text-xs leading-relaxed text-ink-muted">
-                Tidak ada akun, tidak ada server. Semua data hidup di browser perangkat ini saja.
+                {tr("Tidak ada akun, tidak ada server. Semua data hidup di browser perangkat ini saja.")}
               </p>
             </div>
           </CardBody>
@@ -280,25 +283,37 @@ export default function PengaturanPage() {
 
         {/* --- Tampilan --- */}
         <Card className="dp-rise col-span-12 xl:col-span-6">
-          <CardHeader title="Tampilan" subtitle="Tema dan privasi layar" />
+          <CardHeader title={tr("Tampilan")} subtitle={tr("Tema dan privasi layar")} />
           <CardBody className="space-y-4 pt-2">
-            <Field label="Tema">
-              <Segmented
-                name="Tema"
+            <Field label={t("Tema")}>
+              <ThemePicker
                 value={settings.theme}
                 onChange={(theme) => actions.setSettings({ theme })}
+                labels={{
+                  group: t("Tema"),
+                  byDefault: t("Bawaan"),
+                  name: (id) => (id === "langit" ? t("Biru Muda") : id === "mono" ? "Mono" : "Midnight"),
+                  hint: (id) => (id === "mono" ? t("Kartu arang, aksen lime") : t("Indigo gelap")),
+                }}
+              />
+            </Field>
+
+            <Field label={t("Bahasa")}>
+              <Segmented
+                name={t("Bahasa")}
+                value={settings.language}
+                onChange={(language) => actions.setSettings({ language })}
                 options={[
-                  { value: "langit", label: "Langit" },
-                  { value: "mono", label: "Mono" },
-                  { value: "midnight", label: "Midnight" },
+                  { value: "en", label: "English" },
+                  { value: "id", label: "Bahasa Indonesia" },
                 ]}
               />
             </Field>
 
             <Field
-              label="Angka utama di Beranda"
+              label={tr("Angka utama di Beranda")}
               htmlFor="hero-metric"
-              hint="Bisa juga diganti dengan mengetuk labelnya langsung di kartu Beranda."
+              hint={tr("Bisa juga diganti dengan mengetuk labelnya langsung di kartu Beranda.")}
             >
               <Select
                 id="hero-metric"
@@ -315,8 +330,8 @@ export default function PengaturanPage() {
 
             <ToggleRow
               icon={<Eye className="size-4" />}
-              title="Sembunyikan nominal"
-              description="Ganti semua angka rupiah dengan titik — berguna saat screenshot."
+              title={tr("Sembunyikan nominal")}
+              description={tr("Ganti semua angka rupiah dengan titik — berguna saat screenshot.")}
               checked={settings.privacy}
               onChange={(privacy) => actions.setSettings({ privacy })}
             />
@@ -328,9 +343,9 @@ export default function PengaturanPage() {
                 <Palette className="mt-0.5 size-4 shrink-0 text-ink-faint" />
               )}
               <p className="text-xs leading-relaxed text-ink-muted">
-                Warna diambil dari satu blok token di{" "}
-                <code className="rounded bg-surface-3 px-1 py-0.5 text-xs">src/app/globals.css</code>
-                . Ubah di sana untuk mengganti brand seluruh aplikasi.
+                {tr("Warna diambil dari satu blok token di")}{" "}
+                <code className="rounded bg-surface-3 px-1 py-0.5 text-xs">src/app/globals.css</code>.{" "}
+                {tr("Ubah di sana untuk mengganti brand seluruh aplikasi.")}
               </p>
             </div>
           </CardBody>
@@ -347,7 +362,7 @@ export default function PengaturanPage() {
 
       <p className="flex items-center justify-center gap-2 pb-2 text-xs text-ink-faint">
         <Database className="size-3.5" />
-        Dompet v1.1.0 · Personal Finance Dashboard · Data lokal, tanpa server
+        {tr("Dompet v1.1.0 · Personal Finance Dashboard · Data lokal, tanpa server")}
       </p>
 
       <AvatarCropSheet
@@ -357,7 +372,7 @@ export default function PengaturanPage() {
         onSave={(dataUrl, bytes) => {
           actions.setSettings({ avatar: dataUrl });
           setCropping(null);
-          toast.success(`Foto profil disimpan (${Math.max(1, Math.round(bytes / 1024))} KB)`);
+          toast.success(tr("Foto profil disimpan ({v0} KB)", { v0: Math.max(1, Math.round(bytes / 1024)) }));
         }}
       />
 
@@ -368,7 +383,7 @@ export default function PengaturanPage() {
         onClose={() => setExporting(false)}
         transactions={transactions}
         monthKey={monthKey(new Date())}
-        scopeLabel="Seluruh data"
+        scopeLabel={tr("Seluruh data")}
       />
 
       <ConfirmDialog
@@ -376,12 +391,12 @@ export default function PengaturanPage() {
         onClose={() => setConfirm(null)}
         onConfirm={() => {
           const undoable = actions.clearAll();
-          if (undoable) toast.success("Semua data dihapus — masih bisa diurungkan");
-          else toast.error("Semua data dihapus, tapi cadangan urungkan gagal disimpan.");
+          if (undoable) toast.success(tr("Semua data dihapus — masih bisa diurungkan"));
+          else toast.error(tr("Semua data dihapus, tapi cadangan urungkan gagal disimpan."));
         }}
-        title="Hapus semua data?"
-        description="Transaksi, anggaran, dan target tabungan akan dikosongkan. Keadaan sekarang disimpan sekali sebagai cadangan, jadi masih bisa diurungkan dari kartu Keamanan Data — tapi backup JSON tetap pengaman yang paling andal."
-        confirmLabel="Hapus semua"
+        title={tr("Hapus semua data?")}
+        description={tr("Transaksi, anggaran, dan target tabungan akan dikosongkan. Keadaan sekarang disimpan sekali sebagai cadangan, jadi masih bisa diurungkan dari kartu Keamanan Data — tapi backup JSON tetap pengaman yang paling andal.")}
+        confirmLabel={tr("Hapus semua")}
       />
 
       <ConfirmDialog
@@ -389,12 +404,12 @@ export default function PengaturanPage() {
         onClose={() => setConfirm(null)}
         onConfirm={() => {
           const undoable = actions.loadDemoData();
-          if (undoable) toast.success("Data demo dimuat — masih bisa diurungkan");
-          else toast.error("Data demo dimuat, tapi cadangan urungkan gagal disimpan.");
+          if (undoable) toast.success(tr("Data demo dimuat — masih bisa diurungkan"));
+          else toast.error(tr("Data demo dimuat, tapi cadangan urungkan gagal disimpan."));
         }}
-        title="Muat ulang data demo?"
-        description="Data kamu saat ini akan diganti dengan dataset contoh 6 bulan."
-        confirmLabel="Muat demo"
+        title={tr("Muat ulang data demo?")}
+        description={tr("Data kamu saat ini akan diganti dengan dataset contoh 6 bulan.")}
+        confirmLabel={tr("Muat demo")}
         destructive={false}
       />
     </div>
@@ -455,7 +470,7 @@ function DataSafetyCard({
 
   return (
     <Card className="dp-rise col-span-12 xl:col-span-6">
-      <CardHeader title="Keamanan Data" subtitle="Ketahanan penyimpanan dan cadangan" />
+      <CardHeader title={tr("Keamanan Data")} subtitle={tr("Ketahanan penyimpanan dan cadangan")} />
       <CardBody className="space-y-4 pt-2">
         {/* Penyimpanan permanen: satu-satunya pengaman terhadap browser yang
             membuang data situs saat memori perangkat menipis. */}
@@ -475,17 +490,17 @@ function DataSafetyCard({
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold">
               {persistence === "granted"
-                ? "Penyimpanan permanen aktif"
+                ? tr("Penyimpanan permanen aktif")
                 : persistence === "unsupported"
-                  ? "Browser ini tidak mendukung penyimpanan permanen"
-                  : "Penyimpanan belum permanen"}
+                  ? tr("Browser ini tidak mendukung penyimpanan permanen")
+                  : tr("Penyimpanan belum permanen")}
             </p>
             <p className="mt-1 text-xs leading-relaxed opacity-90">
               {persistence === "granted"
-                ? "Browser tidak akan membuang data ini sendiri saat memori HP menipis. Hanya kamu yang bisa menghapusnya."
+                ? tr("Browser tidak akan membuang data ini sendiri saat memori HP menipis. Hanya kamu yang bisa menghapusnya.")
                 : persistence === "unsupported"
-                  ? "Ambil backup lebih sering, karena data bisa dibuang browser tanpa pemberitahuan."
-                  : "Saat memori HP menipis, browser boleh menghapus data ini tanpa bertanya. Pasang aplikasi ke layar utama, lalu aktifkan."}
+                  ? tr("Ambil backup lebih sering, karena data bisa dibuang browser tanpa pemberitahuan.")
+                  : tr("Saat memori HP menipis, browser boleh menghapus data ini tanpa bertanya. Pasang aplikasi ke layar utama, lalu aktifkan.")}
             </p>
 
             {persistence !== "granted" ? (
@@ -499,15 +514,15 @@ function DataSafetyCard({
                   const result = await requestPersistence();
                   setPersistence(result);
                   setAsking(false);
-                  if (result === "granted") toast.success("Penyimpanan permanen aktif");
+                  if (result === "granted") toast.success(tr("Penyimpanan permanen aktif"));
                   else
                     toast.error(
-                      "Browser belum mengabulkan. Pasang aplikasi ke layar utama, lalu coba lagi.",
+                      tr("Browser belum mengabulkan. Pasang aplikasi ke layar utama, lalu coba lagi."),
                     );
                 }}
               >
                 <ShieldCheck className="size-4" />
-                {asking ? "Meminta…" : "Aktifkan"}
+                {asking ? tr("Meminta…") : tr("Aktifkan")}
               </Button>
             ) : null}
           </div>
@@ -519,9 +534,10 @@ function DataSafetyCard({
             className="rounded-xl px-3 py-2.5 text-xs font-medium leading-relaxed"
             style={{ background: "var(--warning-soft)", color: "var(--warning)" }}
           >
-            <strong>{unbacked} transaksi belum masuk backup.</strong> Ketuk{" "}
-            <em>Backup &amp; Kirim</em> di atas — filenya bisa langsung disimpan ke Drive atau
-            dikirim ke diri sendiri lewat WhatsApp.
+            <strong>{tr("{v0} transaksi belum masuk backup.", { v0: unbacked })}</strong>{" "}
+            {tr(
+              "Ketuk Backup & Kirim di atas — filenya bisa langsung disimpan ke Drive atau dikirim ke diri sendiri lewat WhatsApp.",
+            )}
           </p>
         ) : null}
 
@@ -529,8 +545,10 @@ function DataSafetyCard({
         {undo ? (
           <div className="rounded-xl border border-line p-3">
             <p className="text-xs leading-relaxed text-ink-muted">
-              Tindakan terakhir: <strong className="text-ink">{undo.label}</strong>. Keadaan
-              sebelumnya berisi {undo.transactions} transaksi dan masih bisa dikembalikan.
+              {tr("Tindakan terakhir:")} <strong className="text-ink">{tr(undo.label)}</strong>.{" "}
+              {tr("Keadaan sebelumnya berisi {v0} transaksi dan masih bisa dikembalikan.", {
+                v0: undo.transactions,
+              })}
             </p>
             <Button
               variant="secondary"
@@ -539,55 +557,53 @@ function DataSafetyCard({
               onClick={() => {
                 const ok = actions.undoLast();
                 setRefresh((n) => n + 1);
-                if (ok) toast.success("Data sebelumnya dikembalikan");
-                else toast.error("Tidak ada yang bisa diurungkan.");
+                if (ok) toast.success(tr("Data sebelumnya dikembalikan"));
+                else toast.error(tr("Tidak ada yang bisa diurungkan."));
               }}
             >
               <Undo2 className="size-4" />
-              Urungkan
+              {tr("Urungkan")}
             </Button>
           </div>
         ) : null}
 
         <dl className="space-y-2.5">
-          <InfoRow label="Transaksi" value={`${transactions} catatan`} />
-          <InfoRow label="Kategori dianggarkan" value={`${budgets} kategori`} />
-          <InfoRow label="Target tabungan" value={`${goals} target`} />
-          <InfoRow label="Ukuran data" value={`${(bytes / 1024).toFixed(1)} KB`} />
+          <InfoRow label={tr("Transaksi")} value={tr("{v0} catatan", { v0: transactions })} />
+          <InfoRow label={tr("Kategori dianggarkan")} value={tr("{v0} kategori", { v0: budgets })} />
+          <InfoRow label={tr("Target tabungan")} value={tr("{v0} target", { v0: goals })} />
+          <InfoRow label={tr("Ukuran data")} value={`${(bytes / 1024).toFixed(1)} KB`} />
           <InfoRow
-            label="Backup terakhir"
+            label={tr("Backup terakhir")}
             value={
               meta?.lastBackupAt
-                ? new Date(meta.lastBackupAt).toLocaleString("id-ID", {
+                ? new Date(meta.lastBackupAt).toLocaleString(dateLocale(), {
                     day: "numeric",
                     month: "short",
                     year: "numeric",
                     hour: "2-digit",
                     minute: "2-digit",
                   })
-                : "Belum pernah"
+                : tr("Belum pernah")
             }
           />
           {usage ? (
             <InfoRow
-              label="Kuota terpakai"
-              value={`${(usage.usedBytes / 1024 / 1024).toFixed(1)} MB dari ${(
+              label={tr("Kuota terpakai")}
+              value={tr("{v0} MB dari {v1} GB", { v0: (usage.usedBytes / 1024 / 1024).toFixed(1), v1: (
                 usage.quotaBytes /
                 1024 /
                 1024 /
                 1024
-              ).toFixed(1)} GB`}
+              ).toFixed(1) })}
             />
           ) : null}
-          <InfoRow label="Kunci localStorage" value={STORAGE_KEY} mono />
+          <InfoRow label={tr("Kunci localStorage")} value={STORAGE_KEY} mono />
         </dl>
 
         <div className="flex items-start gap-2.5 rounded-xl bg-surface-2 p-3">
           <Info className="mt-0.5 size-4 shrink-0 text-ink-faint" />
           <p className="text-xs leading-relaxed text-ink-muted">
-            Penyimpanan permanen tidak melindungi dari <em>Hapus data situs</em> di pengaturan
-            browser, dan tidak ikut berpindah saat ganti HP. Backup berkala tetap satu-satunya
-            pemulihan yang berlaku di semua keadaan.
+            {tr("Penyimpanan permanen tidak melindungi dari")} <em>{tr("Hapus data situs")}</em> {tr("di pengaturan browser, dan tidak ikut berpindah saat ganti HP. Backup berkala tetap satu-satunya pemulihan yang berlaku di semua keadaan.")}
           </p>
         </div>
       </CardBody>

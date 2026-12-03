@@ -12,6 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useMounted } from "@/lib/hooks";
+import { tr } from "@/lib/i18n";
 
 type ToastTone = "success" | "error" | "info";
 
@@ -110,7 +111,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                     ) : null}
                     <button
                       type="button"
-                      aria-label="Tutup notifikasi"
+                      aria-label={tr("Tutup notifikasi")}
                       onClick={() => dismiss(t.id)}
                       className="shrink-0 cursor-pointer rounded-lg p-1 text-ink-faint transition-colors duration-200 hover:bg-surface-2 hover:text-ink"
                     >

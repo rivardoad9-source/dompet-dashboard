@@ -1,3 +1,4 @@
+import { getLang, tr } from "./i18n";
 import type { BudgetStatus } from "./types";
 
 const IDR = new Intl.NumberFormat("id-ID", {
@@ -8,7 +9,7 @@ const IDR = new Intl.NumberFormat("id-ID", {
 
 const PLAIN = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 });
 
-const MONTHS = [
+const MONTHS_ID = [
   "Januari",
   "Februari",
   "Maret",
@@ -22,8 +23,44 @@ const MONTHS = [
   "November",
   "Desember",
 ];
+const MONTHS_EN = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+const DAYS_ID = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+const DAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-const DAYS = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+/** Nama bulan dalam bahasa aktif. */
+export function monthName(index: number): string {
+  return (getLang() === "id" ? MONTHS_ID : MONTHS_EN)[index] ?? "";
+}
+
+/** Tiga huruf pertama nama bulan: "Des" / "Dec". */
+export function monthShort(index: number): string {
+  return monthName(index).slice(0, 3);
+}
+
+/** Nama hari dalam bahasa aktif, 0 = Minggu/Sunday. */
+export function dayName(index: number): string {
+  return (getLang() === "id" ? DAYS_ID : DAYS_EN)[index] ?? "";
+}
+
+/** Singkatan hari Senin–Minggu untuk grafik mingguan. */
+export function weekdayShorts(): string[] {
+  return getLang() === "id"
+    ? ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"]
+    : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+}
 
 export const MASK = "Rp ••••••";
 
@@ -37,6 +74,12 @@ export function formatCompact(value: number, privacy = false): string {
   if (privacy) return "••••";
   const abs = Math.abs(value);
   const sign = value < 0 ? "-" : "";
+  if (getLang() === "en") {
+    if (abs >= 1_000_000_000) return `${sign}Rp ${(abs / 1_000_000_000).toFixed(1).replace(/\.0$/, "")}B`;
+    if (abs >= 1_000_000) return `${sign}Rp ${(abs / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+    if (abs >= 1_000) return `${sign}Rp ${Math.round(abs / 1_000)}K`;
+    return `${sign}Rp ${PLAIN.format(abs)}`;
+  }
   if (abs >= 1_000_000_000) return `${sign}Rp ${(abs / 1_000_000_000).toFixed(1).replace(".", ",")} M`;
   if (abs >= 1_000_000) return `${sign}Rp ${(abs / 1_000_000).toFixed(1).replace(".", ",")} jt`;
   if (abs >= 1_000) return `${sign}Rp ${Math.round(abs / 1_000)} rb`;
@@ -54,10 +97,11 @@ export function formatAxis(value: number, privacy = false): string {
   if (abs === 0) return "0";
   if (abs >= 1_000_000) {
     const n = abs / 1_000_000;
-    const text = (n >= 10 ? Math.round(n).toString() : n.toFixed(1)).replace(/[.,]0$/, "").replace(".", ",");
-    return `${sign}${text} jt`;
+    const en = getLang() === "en";
+    const text = (n >= 10 ? Math.round(n).toString() : n.toFixed(1)).replace(/[.,]0$/, "");
+    return en ? `${sign}${text}M` : `${sign}${text.replace(".", ",")} jt`;
   }
-  if (abs >= 1_000) return `${sign}${Math.round(abs / 1_000)} rb`;
+  if (abs >= 1_000) return getLang() === "en" ? `${sign}${Math.round(abs / 1_000)}K` : `${sign}${Math.round(abs / 1_000)} rb`;
   return `${sign}${Math.round(abs)}`;
 }
 
@@ -104,7 +148,7 @@ export function monthKey(date: Date | string): string {
 
 export function monthLabel(key: string, short = false): string {
   const [y, m] = key.split("-").map(Number);
-  const name = MONTHS[m - 1] ?? "";
+  const name = monthName(m - 1);
   return short ? `${name.slice(0, 3)} ${String(y).slice(2)}` : `${name} ${y}`;
 }
 
@@ -120,7 +164,7 @@ export function toISO(d: Date): string {
 
 export function formatDate(iso: string): string {
   const d = new Date(`${iso}T00:00:00`);
-  return `${d.getDate()} ${MONTHS[d.getMonth()]?.slice(0, 3)} ${d.getFullYear()}`;
+  return `${d.getDate()} ${monthShort(d.getMonth())} ${d.getFullYear()}`;
 }
 
 /** "Hari ini" / "Kemarin" / "Senin, 12 Mei" — used as transaction group headers. */
@@ -129,9 +173,9 @@ export function formatDateHuman(iso: string): string {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const diff = Math.round((today.getTime() - d.getTime()) / 86_400_000);
-  if (diff === 0) return "Hari ini";
-  if (diff === 1) return "Kemarin";
-  if (diff > 1 && diff < 7) return `${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
+  if (diff === 0) return tr("Hari ini");
+  if (diff === 1) return tr("Kemarin");
+  if (diff > 1 && diff < 7) return `${dayName(d.getDay())}, ${d.getDate()} ${monthShort(d.getMonth())}`;
   return formatDate(iso);
 }
 
@@ -161,9 +205,27 @@ export const STATUS_META: Record<
   BudgetStatus,
   { label: string; colorVar: string; softVar: string }
 > = {
-  safe: { label: "Aman", colorVar: "--success", softVar: "--success-soft" },
-  warning: { label: "Waspada", colorVar: "--warning", softVar: "--warning-soft" },
-  over: { label: "Overbudget", colorVar: "--danger", softVar: "--danger-soft" },
+  safe: {
+    get label() {
+      return tr("Aman");
+    },
+    colorVar: "--success",
+    softVar: "--success-soft",
+  },
+  warning: {
+    get label() {
+      return tr("Waspada");
+    },
+    colorVar: "--warning",
+    softVar: "--warning-soft",
+  },
+  over: {
+    get label() {
+      return tr("Overbudget");
+    },
+    colorVar: "--danger",
+    softVar: "--danger-soft",
+  },
 };
 
 /** Last `count` month keys, oldest first, ending at `from`. */

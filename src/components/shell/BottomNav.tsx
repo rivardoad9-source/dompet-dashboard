@@ -9,6 +9,7 @@ import { revealNav, useScrollState } from "@/lib/hero-bus";
 import { useReducedMotion } from "@/lib/hooks";
 import { isActivePath, PRIMARY_NAV } from "@/lib/nav";
 import { useTransactionSheet } from "@/components/transaction/TransactionSheetProvider";
+import { tr } from "@/lib/i18n";
 
 /**
  * Kapsul navigasi: empat tab dan tombol catat di tengah, melayang di atas
@@ -81,8 +82,16 @@ export function BottomNav() {
     prevIndex.current = activeIndex;
 
     // Ukur ulang saat lebar layar berubah (rotasi, jendela diubah ukurannya).
+    // ResizeObserver memanggil callback-nya sekali begitu dipasang; tanpa
+    // pembanding lebar, panggilan pertama itu memindahkan pill tanpa transisi
+    // dan membatalkan animasi luncurnya — pill tampak melompat.
     if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => place(prevIndex.current, "none"));
+    let width = nav.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (nav.clientWidth === width) return;
+      width = nav.clientWidth;
+      place(prevIndex.current, "none");
+    });
     ro.observe(nav);
     return () => ro.disconnect();
   }, [activeIndex, reduced]);
@@ -115,7 +124,7 @@ export function BottomNav() {
 
   return (
     <nav
-      aria-label="Navigasi utama"
+      aria-label={tr("Navigasi utama")}
       data-away={down || undefined}
       className="dp-dock-wrap pointer-events-none fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(env(safe-area-inset-bottom),16px)] lg:hidden"
     >
@@ -139,7 +148,7 @@ export function BottomNav() {
             const r = fabRef.current?.getBoundingClientRect();
             sheet.open(undefined, r ? { origin: { x: r.left + r.width / 2, y: r.top + r.height / 2 } } : undefined);
           }}
-          aria-label="Catat transaksi baru"
+          aria-label={tr("Catat transaksi baru")}
           className="dp-fab relative z-[2] mx-1.5 grid size-14 shrink-0 cursor-pointer place-items-center rounded-full bg-brand text-on-brand shadow-float transition-transform duration-150 ease-[var(--ease-out)] active:scale-90"
         >
           <Plus aria-hidden className="size-6" strokeWidth={2.4} />

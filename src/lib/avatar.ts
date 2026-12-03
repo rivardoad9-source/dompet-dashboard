@@ -1,3 +1,5 @@
+import { tr } from "./i18n";
+
 /**
  * Menyiapkan foto profil untuk disimpan di localStorage.
  *
@@ -34,10 +36,10 @@ export type LoadResult =
  */
 export async function loadAvatarFile(file: File): Promise<LoadResult> {
   if (!file.type.startsWith("image/")) {
-    return { ok: false, error: "File itu bukan gambar. Pilih JPG, PNG, atau WebP." };
+    return { ok: false, error: tr("File itu bukan gambar. Pilih JPG, PNG, atau WebP.") };
   }
   if (file.size > MAX_INPUT_BYTES) {
-    return { ok: false, error: "Gambarnya terlalu besar. Pilih yang di bawah 12 MB." };
+    return { ok: false, error: tr("Gambarnya terlalu besar. Pilih yang di bawah 12 MB.") };
   }
 
   const url = URL.createObjectURL(file);
@@ -51,12 +53,12 @@ export async function loadAvatarFile(file: File): Promise<LoadResult> {
 
     if (!image.naturalWidth || !image.naturalHeight) {
       URL.revokeObjectURL(url);
-      return { ok: false, error: "Gambarnya tidak bisa dibaca. Coba file lain." };
+      return { ok: false, error: tr("Gambarnya tidak bisa dibaca. Coba file lain.") };
     }
     return { ok: true, image, url };
   } catch {
     URL.revokeObjectURL(url);
-    return { ok: false, error: "Gambarnya tidak bisa dibaca. Coba file lain." };
+    return { ok: false, error: tr("Gambarnya tidak bisa dibaca. Coba file lain.") };
   }
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { setLang } from "./i18n";
 import { useEffect, useSyncExternalStore } from "react";
 import { DEMO_DATA_ON_FIRST_RUN } from "./config";
 import { clearUndo, readUndo, requestPersistence, saveUndo } from "./durability";
@@ -7,6 +8,7 @@ import { clampAmount } from "./format";
 import { isUuid, newId } from "./ids";
 import { buildSeedState, emptyState } from "./seed";
 import type { AppState, Budget, Deposit, Goal, Settings, ThemeName, Transaction } from "./types";
+import { tr } from "./i18n";
 
 /**
  * Satu-satunya sumber data aplikasi.
@@ -77,6 +79,7 @@ function persist(state: AppState): boolean {
 }
 
 function commit(next: AppState, save = true) {
+  setLang(next.settings.language);
   const saveFailed = save ? !persist(next) : snapshot.saveFailed;
   snapshot = { state: next, hydrated: true, saveFailed };
   emit();
@@ -252,6 +255,7 @@ export function hydrateStore() {
   }
 
   applyTheme(snapshot.state.settings.theme);
+  applyLang(snapshot.state.settings.language);
 
   /*
    * Minta status penyimpanan permanen begitu aplikasi hidup.
@@ -265,10 +269,15 @@ export function hydrateStore() {
 }
 
 const THEME_COLORS: Record<string, string> = {
-  langit: "#3f6fa9",
+  langit: "#8cc4f5",
   mono: "#f5f5f4",
   midnight: "#0d1230",
 };
+
+export function applyLang(lang: Settings["language"]) {
+  if (typeof document === "undefined") return;
+  document.documentElement.lang = lang === "id" ? "id" : "en";
+}
 
 export function applyTheme(theme: Settings["theme"]) {
   if (typeof document === "undefined") return;
@@ -378,6 +387,7 @@ export const actions = {
   setSettings(patch: Partial<Settings>) {
     update((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
     if (patch.theme) applyTheme(patch.theme);
+    if (patch.language) applyLang(patch.language);
   },
 
   /*
@@ -394,7 +404,7 @@ export const actions = {
    * menjanjikan tombol Urungkan yang tidak ada adalah cara pasti kehilangan
    * kepercayaan pengguna.
    */
-  replaceState(next: AppState, label = "Ganti seluruh data"): boolean {
+  replaceState(next: AppState, label = tr("Ganti seluruh data")): boolean {
     const undoable = saveUndo(snapshot.state, label);
     /*
      * Wajib disaring, bukan opsional.
@@ -408,18 +418,19 @@ export const actions = {
     const safe = sanitizeAmounts(next);
     commit(safe);
     applyTheme(safe.settings.theme);
+    applyLang(safe.settings.language);
     return undoable;
   },
 
   loadDemoData(): boolean {
-    const undoable = saveUndo(snapshot.state, "Muat ulang data demo");
+    const undoable = saveUndo(snapshot.state, tr("Muat ulang data demo"));
     const seeded = buildSeedState();
     commit({ ...seeded, settings: snapshot.state.settings });
     return undoable;
   },
 
   clearAll(): boolean {
-    const undoable = saveUndo(snapshot.state, "Hapus semua data");
+    const undoable = saveUndo(snapshot.state, tr("Hapus semua data"));
     const cleared = emptyState();
     commit({ ...cleared, settings: snapshot.state.settings });
     return undoable;
@@ -437,6 +448,7 @@ export const actions = {
 
     commit({ ...snap.state, settings: snapshot.state.settings });
     applyTheme(snapshot.state.settings.theme);
+    applyLang(snapshot.state.settings.language);
     clearUndo();
     return true;
   },

@@ -22,19 +22,20 @@ import type { ThemeName } from "@/lib/types";
 import { Button, IconButton } from "@/components/ui/Button";
 import { useTransactionSheet } from "@/components/transaction/TransactionSheetProvider";
 import { Logo } from "./Logo";
+import { tr } from "@/lib/i18n";
 
 /**
  * Time-of-day greeting. Pages are statically prerendered, so the server has no
- * idea what o'clock it is for the visitor — we render a neutral "Halo" until
+ * idea what o'clock it is for the visitor — we render a neutral tr("Halo") until
  * the store hydrates, then swap in the real greeting.
  */
 function greeting(hydrated: boolean): string {
-  if (!hydrated) return "Halo";
+  if (!hydrated) return tr("Halo");
   const h = new Date().getHours();
-  if (h < 11) return "Selamat pagi";
-  if (h < 15) return "Selamat siang";
-  if (h < 19) return "Selamat sore";
-  return "Selamat malam";
+  if (h < 11) return tr("Selamat pagi");
+  if (h < 15) return tr("Selamat siang");
+  if (h < 19) return tr("Selamat sore");
+  return tr("Selamat malam");
 }
 
 /**
@@ -44,9 +45,9 @@ function greeting(hydrated: boolean): string {
  * cukup menambah satu entri — ikon dan labelnya ikut sendiri.
  */
 const THEME_CYCLE: Array<{ id: ThemeName; next: ThemeName; icon: LucideIcon; label: string }> = [
-  { id: "langit", next: "mono", icon: Contrast, label: "Ganti ke tema Mono" },
-  { id: "mono", next: "midnight", icon: Moon, label: "Ganti ke tema Midnight" },
-  { id: "midnight", next: "langit", icon: Sun, label: "Ganti ke tema Langit" },
+  { id: "langit", next: "mono", icon: Contrast, label: tr("Ganti ke tema Mono") },
+  { id: "mono", next: "midnight", icon: Moon, label: tr("Ganti ke tema Midnight") },
+  { id: "midnight", next: "langit", icon: Sun, label: tr("Ganti ke tema Langit") },
 ];
 
 export function ThemeToggle({ className }: { className?: string }) {
@@ -70,7 +71,7 @@ export function PrivacyToggle({ className }: { className?: string }) {
   const on = state.settings.privacy;
   return (
     <IconButton
-      label={on ? "Tampilkan nominal" : "Sembunyikan nominal"}
+      label={on ? tr("Tampilkan nominal") : tr("Sembunyikan nominal")}
       className={className}
       onClick={() => actions.setSettings({ privacy: !on })}
     >
@@ -97,8 +98,8 @@ function SearchBox() {
         type="search"
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Cari transaksi…"
-        aria-label="Cari transaksi"
+        placeholder={tr("Cari transaksi…")}
+        aria-label={tr("Cari transaksi")}
         className="h-10 w-64 rounded-xl border border-line bg-surface-2 pl-10 pr-3 text-sm text-ink placeholder:text-ink-faint transition-colors duration-200 hover:border-line-strong focus:border-brand focus:bg-surface focus:outline-none"
       />
     </form>
@@ -144,12 +145,12 @@ function Avatar({ name, avatar }: { name: string; avatar: string }) {
     <Link
       href="/pengaturan"
       className="flex items-center gap-2.5 rounded-xl p-1 pr-2 transition-colors duration-200 hover:bg-surface-2"
-      aria-label="Buka pengaturan"
+      aria-label={tr("Buka pengaturan")}
     >
       <AvatarFace name={name} avatar={avatar} className="size-9" />
       <span className="hidden text-left leading-tight 2xl:block">
         <span className="block text-xs font-bold text-ink">{name}</span>
-        <span className="block text-xs text-ink-faint">Akun lokal</span>
+        <span className="block text-xs text-ink-faint">{tr("Akun lokal")}</span>
       </span>
     </Link>
   );
@@ -175,7 +176,7 @@ function MobileProfileButton({
   return (
     <Link
       href="/pengaturan"
-      aria-label="Buka pengaturan, backup, dan ekspor data"
+      aria-label={tr("Buka pengaturan, backup, dan ekspor data")}
       aria-current={active ? "page" : undefined}
       className={cn(
         // 44px: batas minimum target sentuh yang nyaman untuk ibu jari.
@@ -283,7 +284,7 @@ export function Topbar() {
         <div className="min-w-0">
           <h1 className="truncate text-xl font-bold tracking-tight text-ink">{title}</h1>
           <p className="truncate text-xs text-ink-muted">
-            {onHome ? `${greeting(hydrated)}, ${state.settings.name}` : "Kelola keuangan pribadimu"}
+            {onHome ? `${greeting(hydrated)}, ${state.settings.name}` : tr("Kelola keuangan pribadimu")}
           </p>
         </div>
 
@@ -293,7 +294,7 @@ export function Topbar() {
           <ThemeToggle />
           <Button onClick={() => sheet.open()} className="ml-1">
             <Plus className="size-4" />
-            Catat Transaksi
+            {tr("Catat Transaksi")}
           </Button>
           <span aria-hidden className="mx-1 h-8 w-px bg-line" />
           <Avatar name={state.settings.name} avatar={state.settings.avatar} />

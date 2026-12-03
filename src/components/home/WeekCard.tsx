@@ -2,12 +2,11 @@
 
 import { useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
-import { formatIDR, MASK, toISO } from "@/lib/format";
+import { formatIDR, MASK, monthShort, toISO, weekdayShorts } from "@/lib/format";
 import type { Transaction } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
+import { tr } from "@/lib/i18n";
 
-const DAY_LABELS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
 /** Senin minggu berjalan, pukul 00.00 waktu lokal. */
 function mondayOf(d: Date): Date {
@@ -23,7 +22,7 @@ function addDays(d: Date, n: number): Date {
 }
 
 function shortDate(d: Date): string {
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  return `${d.getDate()} ${monthShort(d.getMonth())}`;
 }
 
 /**
@@ -88,6 +87,7 @@ export function WeekCard({
   }, [transactions, monthlyLimit, now]);
 
   const [sel, setSel] = useState<number | null>(null);
+  const DAY_LABELS = weekdayShorts();
   const barsRef = useRef<HTMLDivElement>(null);
   const max = Math.max(1, ...data.perDay.slice(0, data.todayIndex + 1));
   const today = data.perDay[data.todayIndex];
@@ -95,9 +95,9 @@ export function WeekCard({
   const money = (v: number) => (privacy ? MASK : formatIDR(v));
 
   return (
-    <Card className="dp-rise p-4 sm:p-5" as="section">
+    <Card className="dp-rise p-4 [--i:2] sm:p-5" as="section">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-[13px] font-medium text-ink-muted">Pengeluaran minggu ini</h2>
+        <h2 className="text-[13px] font-medium text-ink-muted">{tr("Pengeluaran minggu ini")}</h2>
         <span className="text-xs text-ink-muted">{data.range}</span>
       </div>
       <p className="mt-1.5 text-[22px] font-bold tracking-tight text-ink tabular-nums">{money(data.total)}</p>
@@ -106,19 +106,19 @@ export function WeekCard({
         style={{ color: data.delta > 0 ? "var(--danger)" : "var(--success)" }}
       >
         {data.lastWeek === 0 && data.total === 0
-          ? "Belum ada pengeluaran minggu ini"
+          ? tr("Belum ada pengeluaran minggu ini")
           : privacy
             ? data.delta > 0
-              ? "Lebih banyak dari minggu lalu"
-              : "Lebih hemat dari minggu lalu"
-            : `${data.delta > 0 ? "Naik" : "Turun"} ${formatIDR(Math.abs(data.delta))} dari minggu lalu`}
+              ? tr("Lebih banyak dari minggu lalu")
+              : tr("Lebih hemat dari minggu lalu")
+            : tr("{v0} {v1} dari minggu lalu", { v0: data.delta > 0 ? tr("Naik") : tr("Turun"), v1: formatIDR(Math.abs(data.delta)) })}
       </p>
 
       <div
         ref={barsRef}
         className="relative mt-4 grid h-[120px] grid-cols-7 items-end gap-2"
         role="group"
-        aria-label="Pengeluaran per hari minggu ini"
+        aria-label={tr("Pengeluaran per hari minggu ini")}
       >
         {data.perDay.map((v, i) => {
           const future = i > data.todayIndex;
@@ -167,7 +167,10 @@ export function WeekCard({
         <div className="mt-4">
           <div className="flex justify-between gap-3 text-xs text-ink-muted">
             <span>
-              Hari ini {money(today)} dari jatah {privacy ? "••••" : formatIDR(Math.round(data.daily / 1000) * 1000)}
+              {tr("Hari ini {v0} dari jatah {v1}", {
+                v0: money(today),
+                v1: privacy ? "••••" : formatIDR(Math.round(data.daily / 1000) * 1000),
+              })}
             </span>
             <span className="font-semibold text-ink">{Math.round(pct * 100)}%</span>
           </div>

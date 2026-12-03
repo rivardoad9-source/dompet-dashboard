@@ -19,6 +19,7 @@ import type { Transaction } from "@/lib/types";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
 import { PrintStatement } from "./PrintStatement";
+import { tr } from "@/lib/i18n";
 
 type Format = "pdf" | "xlsx" | "csv" | "image" | "json";
 
@@ -34,35 +35,35 @@ const OPTIONS: Option[] = [
   {
     id: "pdf",
     label: "PDF",
-    detail: "Laporan rapi siap cetak atau dikirim",
+    detail: tr("Laporan rapi siap cetak atau dikirim"),
     icon: Printer,
     colorVar: "--cat-5",
   },
   {
     id: "xlsx",
     label: "Excel",
-    detail: "Nominal sebagai angka, siap dijumlahkan",
+    detail: tr("Nominal sebagai angka, siap dijumlahkan"),
     icon: FileSpreadsheet,
     colorVar: "--cat-3",
   },
   {
     id: "image",
-    label: "Gambar",
-    detail: "Kartu rekap bulanan untuk dibagikan",
+    label: tr("Gambar"),
+    detail: tr("Kartu rekap bulanan untuk dibagikan"),
     icon: FileImage,
     colorVar: "--cat-4",
   },
   {
     id: "csv",
     label: "CSV",
-    detail: "Format polos untuk aplikasi lain",
+    detail: tr("Format polos untuk aplikasi lain"),
     icon: FileText,
     colorVar: "--cat-2",
   },
   {
     id: "json",
     label: "Backup JSON",
-    detail: "Seluruh data, untuk pindah perangkat",
+    detail: tr("Seluruh data, untuk pindah perangkat"),
     icon: FileJson,
     colorVar: "--cat-1",
   },
@@ -130,7 +131,7 @@ export function ExportSheet({
     try {
       if (format === "pdf") {
         if (!transactions.length) {
-          toast.error("Tidak ada transaksi untuk dicetak.");
+          toast.error(tr("Tidak ada transaksi untuk dicetak."));
           return;
         }
         onClose();
@@ -140,17 +141,17 @@ export function ExportSheet({
 
       if (format === "xlsx") {
         if (!transactions.length) {
-          toast.error("Tidak ada transaksi untuk diekspor.");
+          toast.error(tr("Tidak ada transaksi untuk diekspor."));
           return;
         }
         const blob = buildTransactionsXlsx(transactions);
         const outcome = await deliverBlob(
           blob,
           exportFilename("xlsx"),
-          `Transaksi ${scopeLabel} dari Dompet`,
+          tr("Transaksi {v0} dari Dompet", { v0: scopeLabel }),
         );
         if (outcome !== "cancelled") {
-          toast.success(`${transactions.length} transaksi diekspor ke Excel`);
+          toast.success(tr("{v0} transaksi diekspor ke Excel", { v0: transactions.length }));
         }
         return;
       }
@@ -166,26 +167,26 @@ export function ExportSheet({
         const outcome = await deliverBlob(
           blob,
           exportFilename("png", "rekap"),
-          `Rekap ${monthLabel(monthKey)} dari Dompet`,
+          tr("Rekap {v0} dari Dompet", { v0: monthLabel(monthKey) }),
         );
-        if (outcome !== "cancelled") toast.success("Gambar rekap dibuat");
+        if (outcome !== "cancelled") toast.success(tr("Gambar rekap dibuat"));
         return;
       }
 
       if (format === "csv") {
         if (!transactions.length) {
-          toast.error("Tidak ada transaksi untuk diekspor.");
+          toast.error(tr("Tidak ada transaksi untuk diekspor."));
           return;
         }
         const count = exportTransactionsCsv(transactions);
-        toast.success(`${count} transaksi diekspor ke CSV`);
+        toast.success(tr("{v0} transaksi diekspor ke CSV", { v0: count }));
         return;
       }
 
       exportBackupJson(state);
-      toast.success("Backup JSON diunduh");
+      toast.success(tr("Backup JSON diunduh"));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Ekspor gagal.");
+      toast.error(error instanceof Error ? error.message : tr("Ekspor gagal."));
     } finally {
       setBusy(null);
       if (format !== "pdf") onClose();
@@ -197,8 +198,8 @@ export function ExportSheet({
       <Sheet
         open={open}
         onClose={onClose}
-        title="Ekspor Data"
-        description={`${transactions.length} transaksi · ${scopeLabel}`}
+        title={tr("Ekspor Data")}
+        description={tr("{v0} transaksi · {v1}", { v0: transactions.length, v1: scopeLabel })}
       >
         <ul className="space-y-2 pb-4">
           {OPTIONS.map((opt) => {
@@ -228,7 +229,7 @@ export function ExportSheet({
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-bold text-ink">
-                      {loading ? "Menyiapkan…" : opt.label}
+                      {loading ? tr("Menyiapkan…") : opt.label}
                     </span>
                     <span className="block text-xs leading-relaxed text-ink-muted">
                       {opt.detail}

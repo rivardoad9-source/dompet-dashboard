@@ -13,6 +13,7 @@ import { ConfirmDialog, EmptyState } from "@/components/ui/Feedback";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
 import { Receipt } from "lucide-react";
+import { tr } from "@/lib/i18n";
 
 const GOAL_COLORS = ["--cat-1", "--cat-3", "--cat-4", "--cat-5", "--cat-6", "--cat-7"];
 
@@ -37,8 +38,8 @@ export function GoalEditorSheet({
   const [colorVar, setColorVar] = useState(goal?.colorVar ?? GOAL_COLORS[0]);
   const [touched, setTouched] = useState(false);
 
-  const nameError = touched && !name.trim() ? "Nama target wajib diisi." : undefined;
-  const targetError = touched && target <= 0 ? "Target harus lebih dari 0." : undefined;
+  const nameError = touched && !name.trim() ? tr("Nama target wajib diisi.") : undefined;
+  const targetError = touched && target <= 0 ? tr("Target harus lebih dari 0.") : undefined;
   const months = deadline ? monthsUntil(deadline) : 0;
   const suggested = months > 0 && target > 0 ? Math.ceil(target / months / 50_000) * 50_000 : 0;
 
@@ -48,10 +49,10 @@ export function GoalEditorSheet({
 
     if (goal) {
       actions.updateGoal(goal.id, { name: name.trim(), target, deadline, colorVar });
-      toast.success("Target diperbarui");
+      toast.success(tr("Target diperbarui"));
     } else {
       actions.addGoal({ name: name.trim(), target, deadline, colorVar });
-      toast.success(`Target "${name.trim()}" dibuat`);
+      toast.success(tr("Target \"{v0}\" dibuat", { v0: name.trim() }));
     }
     onClose();
   }
@@ -60,39 +61,39 @@ export function GoalEditorSheet({
     <Sheet
       open
       onClose={onClose}
-      title={goal ? "Edit Target" : "Target Baru"}
-      description={goal ? "Ubah nama, nominal, atau tenggat." : "Mau nabung untuk apa?"}
+      title={goal ? tr("Edit Target") : tr("Target Baru")}
+      description={goal ? tr("Ubah nama, nominal, atau tenggat.") : tr("Mau nabung untuk apa?")}
       footer={
         <Button size="lg" className="w-full" onClick={save}>
-          {goal ? "Simpan Perubahan" : "Buat Target"}
+          {goal ? tr("Simpan Perubahan") : tr("Buat Target")}
         </Button>
       }
     >
       <div className="space-y-5 pb-4">
-        <Field label="Nama target" htmlFor="goal-name" error={nameError}>
+        <Field label={tr("Nama target")} htmlFor="goal-name" error={nameError}>
           <Input
             id="goal-name"
             value={name}
             maxLength={40}
             autoFocus={!goal}
-            placeholder="mis. Dana Darurat"
+            placeholder={tr("mis. Dana Darurat")}
             onChange={(e) => setName(e.target.value)}
           />
         </Field>
 
-        <Field label="Target nominal" error={targetError}>
+        <Field label={tr("Target nominal")} error={targetError}>
           <AmountInput value={target} onValueChange={setTarget} />
         </Field>
 
         <QuickAmounts values={[1_000_000, 5_000_000, 10_000_000]} onPick={(v) => setTarget(target + v)} />
 
         <Field
-          label="Target tercapai pada"
+          label={tr("Target tercapai pada")}
           htmlFor="goal-deadline"
           hint={
             suggested > 0
-              ? `Perlu sekitar ${formatIDR(suggested)} / bulan selama ${months} bulan.`
-              : "Opsional, tapi bikin kalkulator setoran jadi akurat."
+              ? tr("Perlu sekitar {v0} / bulan selama {v1} bulan.", { v0: formatIDR(suggested), v1: months })
+              : tr("Opsional, tapi bikin kalkulator setoran jadi akurat.")
           }
         >
           <Input
@@ -104,13 +105,13 @@ export function GoalEditorSheet({
           />
         </Field>
 
-        <Field label="Warna">
+        <Field label={tr("Warna")}>
           <div className="flex gap-2">
             {GOAL_COLORS.map((c) => (
               <button
                 key={c}
                 type="button"
-                aria-label={`Pilih warna ${c.replace("--cat-", "")}`}
+                aria-label={tr("Pilih warna {v0}", { v0: c.replace("--cat-", "") })}
                 aria-pressed={c === colorVar}
                 onClick={() => setColorVar(c)}
                 className={cn(
@@ -144,7 +145,7 @@ export function DepositSheet({ goal, onClose }: { goal: Goal; onClose: () => voi
   function save() {
     if (amount <= 0) return;
     actions.addDeposit(goal.id, { amount, date, note: note.trim() });
-    toast.success(`${formatIDR(amount)} masuk ke ${goal.name}`);
+    toast.success(tr("{v0} masuk ke {v1}", { v0: formatIDR(amount), v1: goal.name }));
     onClose();
   }
 
@@ -152,18 +153,18 @@ export function DepositSheet({ goal, onClose }: { goal: Goal; onClose: () => voi
     <Sheet
       open
       onClose={onClose}
-      title={`Setor ke ${goal.name}`}
-      description={`Kurang ${formatIDR(p.remaining)} lagi untuk mencapai target.`}
+      title={tr("Setor ke {v0}", { v0: goal.name })}
+      description={tr("Kurang {v0} lagi untuk mencapai target.", { v0: formatIDR(p.remaining) })}
       footer={
         <Button size="lg" className="w-full" onClick={save} disabled={amount <= 0}>
-          Simpan Setoran
+          {tr("Simpan Setoran")}
         </Button>
       }
     >
       <div className="space-y-5 pb-4">
         <Field
-          label="Nominal setoran"
-          hint={p.suggested > 0 ? `Rekomendasi bulanan: ${formatIDR(p.suggested)}` : undefined}
+          label={tr("Nominal setoran")}
+          hint={p.suggested > 0 ? tr("Rekomendasi bulanan: {v0}", { v0: formatIDR(p.suggested) }) : undefined}
         >
           <AmountInput value={amount} onValueChange={setAmount} autoFocus />
         </Field>
@@ -171,7 +172,7 @@ export function DepositSheet({ goal, onClose }: { goal: Goal; onClose: () => voi
         <QuickAmounts values={[100_000, 250_000, 500_000, 1_000_000]} onPick={(v) => setAmount(amount + v)} />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Tanggal" htmlFor="dep-date">
+          <Field label={tr("Tanggal")} htmlFor="dep-date">
             <Input
               id="dep-date"
               type="date"
@@ -180,12 +181,12 @@ export function DepositSheet({ goal, onClose }: { goal: Goal; onClose: () => voi
               onChange={(e) => setDate(e.target.value)}
             />
           </Field>
-          <Field label="Catatan" htmlFor="dep-note" hint="Opsional">
+          <Field label={tr("Catatan")} htmlFor="dep-note" hint={tr("Opsional")}>
             <Input
               id="dep-note"
               value={note}
               maxLength={60}
-              placeholder="mis. Sisa gaji"
+              placeholder={tr("mis. Sisa gaji")}
               onChange={(e) => setNote(e.target.value)}
             />
           </Field>
@@ -206,12 +207,12 @@ export function GoalHistorySheet({ goal, onClose }: { goal: Goal; onClose: () =>
       <Sheet
         open
         onClose={onClose}
-        title={`Riwayat ${goal.name}`}
-        description={`${rows.length} setoran tercatat`}
+        title={tr("Riwayat {v0}", { v0: goal.name })}
+        description={tr("{v0} setoran tercatat", { v0: rows.length })}
         footer={
           <Button variant="secondary" size="lg" className="w-full text-danger" onClick={() => setConfirmDelete(true)}>
             <Trash2 className="size-[18px]" />
-            Hapus target ini
+            {tr("Hapus target ini")}
           </Button>
         }
       >
@@ -229,7 +230,7 @@ export function GoalHistorySheet({ goal, onClose }: { goal: Goal; onClose: () =>
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-ink">
-                      {d.note || "Setoran"}
+                      {d.note || tr("Setoran")}
                     </span>
                     <span className="block text-xs text-ink-muted">{formatDateHuman(d.date)}</span>
                   </span>
@@ -238,10 +239,10 @@ export function GoalHistorySheet({ goal, onClose }: { goal: Goal; onClose: () =>
                   </span>
                   <button
                     type="button"
-                    aria-label={`Hapus setoran ${formatIDR(d.amount)}`}
+                    aria-label={tr("Hapus setoran {v0}", { v0: formatIDR(d.amount) })}
                     onClick={() => {
                       actions.deleteDeposit(goal.id, d.id);
-                      toast.success("Setoran dihapus");
+                      toast.success(tr("Setoran dihapus"));
                     }}
                     className="shrink-0 cursor-pointer rounded-lg p-2 text-ink-faint transition-colors duration-200 hover:bg-danger-soft hover:text-danger"
                   >
@@ -253,8 +254,8 @@ export function GoalHistorySheet({ goal, onClose }: { goal: Goal; onClose: () =>
           ) : (
             <EmptyState
               icon={Receipt}
-              title="Belum ada setoran"
-              description="Setoran pertamamu akan muncul di sini."
+              title={tr("Belum ada setoran")}
+              description={tr("Setoran pertamamu akan muncul di sini.")}
             />
           )}
         </div>
@@ -265,12 +266,12 @@ export function GoalHistorySheet({ goal, onClose }: { goal: Goal; onClose: () =>
         onClose={() => setConfirmDelete(false)}
         onConfirm={() => {
           actions.deleteGoal(goal.id);
-          toast.success("Target dihapus");
+          toast.success(tr("Target dihapus"));
           onClose();
         }}
-        title={`Hapus "${goal.name}"?`}
-        description="Semua riwayat setoran target ini ikut terhapus dan tidak bisa dikembalikan."
-        confirmLabel="Hapus target"
+        title={tr("Hapus \"{v0}\"?", { v0: goal.name })}
+        description={tr("Semua riwayat setoran target ini ikut terhapus dan tidak bisa dikembalikan.")}
+        confirmLabel={tr("Hapus target")}
       />
     </>
   );

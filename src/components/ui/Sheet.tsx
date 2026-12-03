@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
 import { useReducedMotion } from "@/lib/hooks";
 import { IconButton } from "./Button";
+import { tr } from "@/lib/i18n";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -217,7 +218,7 @@ export function Sheet({
       <button
         ref={scrimRef}
         type="button"
-        aria-label="Tutup"
+        aria-label={tr("Tutup")}
         onClick={onClose}
         className="absolute inset-0 cursor-default"
         style={{ background: "var(--sheet-scrim)" }}
@@ -252,7 +253,7 @@ export function Sheet({
               </p>
             ) : null}
           </div>
-          <IconButton label="Tutup" onClick={onClose} className="-mr-1 -mt-1">
+          <IconButton label={tr("Tutup")} onClick={onClose} className="-mr-1 -mt-1">
             <X className="size-5" />
           </IconButton>
         </header>

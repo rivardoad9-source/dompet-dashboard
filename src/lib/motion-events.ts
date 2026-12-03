@@ -33,17 +33,17 @@ export interface TxSavedDetail {
   handled?: boolean;
 }
 
-const FULL_KEY = "dompet.flight";
+let celebrated = false;
 
-/** Benar sekali per sesi: transaksi pertama mendapat animasi lengkap. */
+/**
+ * Benar sekali setiap kali aplikasi dibuka: transaksi pertama mendapat
+ * animasi lengkap, berikutnya versi singkat supaya mencatat beruntun tetap
+ * cepat. Disimpan di memori, jadi memuat ulang aplikasi mengulanginya.
+ */
 export function takeFullCelebration(): boolean {
-  try {
-    if (sessionStorage.getItem(FULL_KEY)) return false;
-    sessionStorage.setItem(FULL_KEY, "1");
-    return true;
-  } catch {
-    return false;
-  }
+  if (celebrated) return false;
+  celebrated = true;
+  return true;
 }
 
 export function emitTxSaved(detail: TxSavedDetail) {

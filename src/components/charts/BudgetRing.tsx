@@ -5,6 +5,7 @@ import { cn } from "@/lib/cn";
 import { clampPct, formatCompact, formatIDR, STATUS_META } from "@/lib/format";
 import type { BudgetRow, BudgetSummary } from "@/lib/stats";
 import { Percent } from "@/components/ui/Money";
+import { tr } from "@/lib/i18n";
 
 const GAP_DEG = 2.2;
 
@@ -83,7 +84,7 @@ export function BudgetRing({
         height={boxSize}
         viewBox={`0 0 ${boxSize} ${boxSize}`}
         role="img"
-        aria-label={`Realisasi anggaran ${Math.round(overallPct)} persen, status ${status.label}`}
+        aria-label={tr("Realisasi anggaran {v0} persen, status {v1}", { v0: Math.round(overallPct), v1: status.label })}
         className="-rotate-90"
       >
         {/* Outer status arc */}
@@ -141,7 +142,7 @@ export function BudgetRing({
               onBlur={() => setActive(null)}
               tabIndex={0}
               role="button"
-              aria-label={`${row.label}: ${formatIDR(row.spent)}, ${Math.round(row.pct)} persen dari plafon`}
+              aria-label={tr("{v0}: {v1}, {v2} persen dari plafon", { v0: row.label, v1: formatIDR(row.spent), v2: Math.round(row.pct) })}
             />
           );
         })}
@@ -164,12 +165,12 @@ export function BudgetRing({
               {privacy ? "••••" : formatCompact(activeRow.spent)}
             </p>
             <p className="mt-0.5 text-xs text-ink-muted">
-              {Math.round(activeRow.pct)}% dari {privacy ? "••••" : formatCompact(activeRow.limit)}
+              {tr("{v0}% dari {v1}", { v0: Math.round(activeRow.pct), v1: privacy ? "••••" : formatCompact(activeRow.limit) })}
             </p>
           </div>
         ) : (
           <div>
-            <p className="text-xs font-bold text-ink-muted">Terpakai</p>
+            <p className="text-xs font-bold text-ink-muted">{tr("Terpakai")}</p>
             <Percent
               value={overallPct}
               className="mt-0.5 block text-[32px] font-bold leading-none tracking-tight text-ink"

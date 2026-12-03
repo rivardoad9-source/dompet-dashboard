@@ -7,6 +7,7 @@ import type { BudgetSummary } from "@/lib/stats";
 import { BudgetRing, RingLegend } from "@/components/charts/BudgetRing";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/Feedback";
+import { tr } from "@/lib/i18n";
 
 /** PRD §3A headline card: the ring, its legend, and any overspend warning. */
 export function BudgetOverviewCard({
@@ -21,9 +22,9 @@ export function BudgetOverviewCard({
   const hasData = summary.limit > 0;
 
   return (
-    <Card className="dp-rise flex flex-col">
+    <Card className="dp-rise flex flex-col [--i:3]">
       <CardHeader
-        title="Anggaran vs Realisasi"
+        title={tr("Anggaran vs Realisasi")}
         subtitle={monthLabel(key)}
         action={
           <Link
@@ -50,8 +51,8 @@ export function BudgetOverviewCard({
               >
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" style={{ color: "var(--danger)" }} />
                 <p className="text-xs leading-relaxed" style={{ color: "var(--danger)" }}>
-                  <strong className="font-bold">{summary.overCount} kategori</strong> sudah melewati
-                  batas. Cek tab Anggaran untuk menyesuaikan.
+                  <strong className="font-bold">{tr("{v0} kategori", { v0: summary.overCount })}</strong>{" "}
+                  {tr("sudah melewati batas. Cek tab Anggaran untuk menyesuaikan.")}
                 </p>
               </div>
             ) : null}
@@ -59,8 +60,8 @@ export function BudgetOverviewCard({
         ) : (
           <EmptyState
             icon={PieChart}
-            title="Belum ada anggaran"
-            description="Tentukan plafon per kategori supaya ring ini punya sesuatu untuk diukur."
+            title={tr("Belum ada anggaran")}
+            description={tr("Tentukan plafon per kategori supaya ring ini punya sesuatu untuk diukur.")}
             action={
               <Link
                 href="/anggaran"

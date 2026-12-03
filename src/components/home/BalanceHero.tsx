@@ -13,6 +13,7 @@ import { actions } from "@/lib/store";
 import type { HeroMetric } from "@/lib/types";
 import { Odometer } from "@/components/ui/Odometer";
 import { HeroMetricSheet } from "./HeroMetricSheet";
+import { tr } from "@/lib/i18n";
 
 /**
  * Kartu saldo — jangkar Beranda.
@@ -159,7 +160,7 @@ export function BalanceHero({
     <div className="relative">
       <div
         ref={cardRef}
-        className="dp-hero dp-hero-card dp-rise relative -mx-4 -mt-4 overflow-hidden rounded-b-[28px] p-5 pt-6 text-hero-ink sm:p-6 lg:mx-0 lg:mt-0 lg:rounded-card lg:shadow-float"
+        className="dp-hero dp-hero-card dp-rise relative -mx-4 -mt-4 overflow-hidden rounded-b-[28px] px-5 pb-4 pt-3.5 text-hero-ink sm:px-6 sm:pb-5 sm:pt-4 lg:mx-0 lg:mt-0 lg:rounded-card lg:shadow-float"
       >
         <span aria-hidden className="dp-hero-glow" />
 
@@ -169,7 +170,7 @@ export function BalanceHero({
             onClick={() => setPicking(true)}
             aria-haspopup="dialog"
             aria-expanded={picking}
-            className="-ml-1 flex min-h-11 max-w-full cursor-pointer items-center gap-1.5 rounded-lg px-1 text-[13px] font-medium text-hero-ink-muted transition-colors duration-200 hover:text-hero-ink"
+            className="-ml-1 flex min-h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-lg px-1 text-[13px] font-medium text-hero-ink-muted transition-colors duration-200 hover:text-hero-ink"
           >
             <span className="truncate">{label}</span>
             <ChevronDown aria-hidden className="size-4 shrink-0" strokeWidth={2.4} />
@@ -180,30 +181,30 @@ export function BalanceHero({
               className="hidden items-center gap-2 rounded-xl bg-hero-ink/10 px-3 py-2 text-xs font-semibold transition-colors duration-200 hover:bg-hero-ink/15 sm:inline-flex"
             >
               <PiggyBank aria-hidden className="size-4" />
-              {privacy ? "••••" : formatCompact(saved)} tersimpan
+              {tr("{v0} tersimpan", { v0: privacy ? "••••" : formatCompact(saved) })}
             </Link>
             <button
               type="button"
               onClick={() => actions.setSettings({ privacy: !privacy })}
               aria-pressed={privacy}
-              aria-label={privacy ? "Tampilkan nominal" : "Sembunyikan nominal"}
-              className="-mr-2 grid size-11 cursor-pointer place-items-center rounded-full text-hero-ink-muted transition duration-150 ease-[var(--ease-out)] hover:bg-hero-ink/10 hover:text-hero-ink active:scale-90"
+              aria-label={privacy ? tr("Tampilkan nominal") : tr("Sembunyikan nominal")}
+              className="relative -mr-1.5 grid size-9 cursor-pointer place-items-center rounded-full before:absolute before:-inset-1 before:content-[''] text-hero-ink-muted transition duration-150 ease-[var(--ease-out)] hover:bg-hero-ink/10 hover:text-hero-ink active:scale-90"
             >
               {privacy ? <EyeOff aria-hidden className="size-5" /> : <Eye aria-hidden className="size-5" />}
             </button>
           </div>
         </div>
 
-        <div ref={amountRef} className="relative mt-1 inline-block">
+        <div ref={amountRef} className="relative mt-0.5 flex">
           <Odometer
             value={held ?? value}
             from={openingFrom}
             privacy={privacy}
-            className="text-[32px] font-bold tracking-tight"
+            className="text-[32px] font-bold leading-none tracking-tight"
           />
         </div>
 
-        <div className="relative mt-4 flex flex-wrap gap-2">
+        <div className="relative mt-3 flex flex-wrap gap-2">
           {active.companions.map((stat) => (
             <Capsule key={stat.label} stat={stat} context={context} monthKey={key} privacy={privacy} />
           ))}
@@ -249,7 +250,7 @@ function Capsule({
 }) {
   const Icon = stat.icon;
   const v = stat.value(context);
-  const tone = /masuk/i.test(stat.label) ? "in" : /keluar|realisasi/i.test(stat.label) ? "out" : "neutral";
+  const tone = stat.tone ?? "neutral";
   return (
     <span className="dp-capsule inline-flex min-w-0 items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-[15px] font-semibold">
       <span aria-hidden className="dp-capsule-icon grid size-7 shrink-0 place-items-center rounded-full" data-tone={tone}>

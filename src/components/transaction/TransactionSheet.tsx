@@ -16,6 +16,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useReducedMotion } from "@/lib/hooks";
 import { emitTxSaved, takeFullCelebration, type TxSavedDetail } from "@/lib/motion-events";
 import type { SheetOrigin } from "./TransactionSheetProvider";
+import { tr } from "@/lib/i18n";
 
 const QUICK = [10_000, 25_000, 50_000, 100_000, 250_000];
 
@@ -56,7 +57,7 @@ export function TransactionSheet({
   const [saved, setSaved] = useState(false);
 
   const categories = categoriesOfType(form.type);
-  const amountError = touched && form.amount <= 0 ? "Nominal harus lebih dari 0." : undefined;
+  const amountError = touched && form.amount <= 0 ? tr("Nominal harus lebih dari 0.") : undefined;
   const isEdit = Boolean(editing);
 
   function patch(next: Partial<FormState>) {
@@ -83,7 +84,7 @@ export function TransactionSheet({
 
     if (editing) {
       actions.updateTransaction(editing.id, payload);
-      toast.success("Transaksi diperbarui");
+      toast.success(tr("Transaksi diperbarui"));
       onClose();
       return;
     }
@@ -111,7 +112,7 @@ export function TransactionSheet({
       // Kartu saldo tidak ada di layar (halaman lain): toast yang memberi tahu.
       if (!detail.handled) {
         toast.success(
-          `${form.type === "in" ? "Pemasukan" : "Pengeluaran"} ${formatIDR(form.amount)} dicatat`,
+          tr("{v0} {v1} dicatat", { v0: form.type === "in" ? tr("Pemasukan") : tr("Pengeluaran"), v1: formatIDR(form.amount) }),
         );
       }
     };
@@ -132,9 +133,9 @@ export function TransactionSheet({
     const snapshot = editing;
     actions.deleteTransaction(snapshot.id);
     onClose();
-    toast.show("Transaksi dihapus", {
+    toast.show(tr("Transaksi dihapus"), {
       tone: "success",
-      action: { label: "Urungkan", onClick: () => actions.restoreTransaction(snapshot) },
+      action: { label: tr("Urungkan"), onClick: () => actions.restoreTransaction(snapshot) },
     });
   }
 
@@ -144,15 +145,15 @@ export function TransactionSheet({
         open={open}
         origin={origin}
         onClose={saved ? () => {} : onClose}
-        title={isEdit ? "Edit Transaksi" : "Catat Transaksi"}
-        description={isEdit ? "Perbarui detail catatan ini." : "Isi nominal dulu, sisanya opsional."}
+        title={isEdit ? tr("Edit Transaksi") : tr("Catat Transaksi")}
+        description={isEdit ? tr("Perbarui detail catatan ini.") : tr("Isi nominal dulu, sisanya opsional.")}
         footer={
           <div className="flex gap-3">
             {isEdit ? (
               <Button
                 variant="secondary"
                 size="lg"
-                aria-label="Hapus transaksi"
+                aria-label={tr("Hapus transaksi")}
                 onClick={() => setConfirmDelete(true)}
                 className="w-12 shrink-0 px-0 text-danger"
               >
@@ -163,10 +164,10 @@ export function TransactionSheet({
               <Button
                 size="lg"
                 onClick={saved ? undefined : submit}
-                aria-label={saved ? "Tersimpan" : undefined}
+                aria-label={saved ? tr("Tersimpan") : undefined}
                 className={cn("dp-save relative w-full overflow-hidden", saved && "dp-save-ok")}
               >
-                <span className="dp-save-text">{isEdit ? "Simpan Perubahan" : "Simpan Transaksi"}</span>
+                <span className="dp-save-text">{isEdit ? tr("Simpan Perubahan") : tr("Simpan Transaksi")}</span>
                 <svg aria-hidden viewBox="0 0 24 24" className="dp-save-check absolute size-6" fill="none">
                   <path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
@@ -177,16 +178,16 @@ export function TransactionSheet({
       >
         <div className="space-y-5 pb-4">
           <Segmented
-            name="Tipe transaksi"
+            name={tr("Tipe transaksi")}
             value={form.type}
             onChange={switchType}
             options={[
-              { value: "out", label: "Pengeluaran", colorVar: "--danger" },
-              { value: "in", label: "Pemasukan", colorVar: "--success" },
+              { value: "out", label: tr("Pengeluaran"), colorVar: "--danger" },
+              { value: "in", label: tr("Pemasukan"), colorVar: "--success" },
             ]}
           />
 
-          <Field label="Nominal" htmlFor="tx-amount" error={amountError}>
+          <Field label={tr("Nominal")} htmlFor="tx-amount" error={amountError}>
             <AmountInput
               id="tx-amount"
               value={form.amount}
@@ -197,7 +198,7 @@ export function TransactionSheet({
 
           <QuickAmounts values={QUICK} onPick={(v) => patch({ amount: form.amount + v })} />
 
-          <Field label="Kategori">
+          <Field label={tr("Kategori")}>
             <div className="grid grid-cols-4 gap-2">
               {categories.map((cat) => {
                 const active = cat.id === form.categoryId;
@@ -243,7 +244,7 @@ export function TransactionSheet({
           </Field>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Tanggal" htmlFor="tx-date">
+            <Field label={tr("Tanggal")} htmlFor="tx-date">
               <Input
                 id="tx-date"
                 type="date"
@@ -252,11 +253,11 @@ export function TransactionSheet({
                 onChange={(e) => patch({ date: e.target.value })}
               />
             </Field>
-            <Field label="Catatan" htmlFor="tx-note" hint="Opsional">
+            <Field label={tr("Catatan")} htmlFor="tx-note" hint={tr("Opsional")}>
               <Input
                 id="tx-note"
                 value={form.note}
-                placeholder="mis. Kopi pagi"
+                placeholder={tr("mis. Kopi pagi")}
                 maxLength={80}
                 onChange={(e) => patch({ note: e.target.value })}
               />
@@ -269,8 +270,8 @@ export function TransactionSheet({
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}
         onConfirm={remove}
-        title="Hapus transaksi ini?"
-        description="Catatan akan dihapus dari riwayat. Kamu masih bisa mengurungkan sesaat setelahnya."
+        title={tr("Hapus transaksi ini?")}
+        description={tr("Catatan akan dihapus dari riwayat. Kamu masih bisa mengurungkan sesaat setelahnya.")}
       />
     </>
   );

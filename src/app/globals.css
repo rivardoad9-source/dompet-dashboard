@@ -162,15 +162,18 @@
   --cat-8: #a5b4fc;
 }
 
-/* --- Theme: Langit (default — putih, biru lembut memudar dari atas, kaca) -----
-   Halaman putih dengan langit biru di bagian atas yang memudar ke putih dalam
-   ~380px pertama, ditaburi titik halus. Kartu tidak bergaris dan tidak
+/* --- Theme: Langit / "Biru Muda" (default — putih, biru muda memudar, kaca) --
+   Halaman putih dengan langit biru muda di bagian atas yang memudar ke putih
+   dalam ~380px pertama, ditaburi titik halus. Langitnya terang, jadi semua
+   teks di atasnya tetap gelap (ink di atas #8cc4f5 = 8,4:1). Kartu tidak bergaris dan tidak
    berbayang: abu kebiruan muda di atas putih sudah cukup memisahkannya.
    Kartu saldo dan kapsul navigasi memakai kaca (lihat bagian Langit di
    Utilities), karena hanya keduanya yang duduk di atas area biru.
 
    Semua warna teks di bawah diukur di atas `--surface` (#f3f6fa) dan putih:
-   ink 15:1, ink-muted 6,4:1, ink-faint 4,8:1, brand 5,2:1. */
+   ink 15:1, ink-muted 6,4:1, ink-faint 4,8:1. Brand #2f76c8 dipilih karena
+   teks putih di atasnya masih 4,7:1 — biru yang lebih muda dari ini membuat
+   tombol tidak terbaca. */
 [data-theme="langit"] {
   color-scheme: light;
 
@@ -186,14 +189,14 @@
   --line: #d6e0eb;
   --line-strong: #8193a9;
 
-  --brand: #2f6cb5;
-  --brand-strong: #275d9e;
-  --brand-soft: #e3eefa;
-  --brand-tint: #cfe0f5;
+  --brand: #2f76c8;
+  --brand-strong: #2766b0;
+  --brand-soft: #e1eefb;
+  --brand-tint: #c9e0f7;
   --on-brand: #ffffff;
 
-  --accent: #5185bf;
-  --accent-soft: #e3eefa;
+  --accent: #5aa2e6;
+  --accent-soft: #e1eefb;
 
   --success: #1f7a50;
   --success-soft: #e2f3ea;
@@ -208,14 +211,14 @@
   --hero-ink: #0f2438;
   --hero-ink-muted: #4a5d73;
 
-  --ring: #2f6cb5;
+  --ring: #2f76c8;
   --shadow-sm: 0 1px 2px rgba(15, 36, 56, 0.05);
   --shadow-md: 0 6px 18px -10px rgba(30, 80, 150, 0.25);
   --shadow-lg: 0 18px 40px -18px rgba(30, 80, 150, 0.45);
   --sheet-scrim: rgba(15, 36, 56, 0.32);
 
   /* Palet kategori untuk latar terang: setiap warna ≥3:1 terhadap putih */
-  --cat-1: #2f6cb5;
+  --cat-1: #2f76c8;
   --cat-2: #c2415a;
   --cat-3: #1f8a5b;
   --cat-4: #b7790d;
@@ -226,7 +229,7 @@
 
   /* Langit di belakang halaman */
   --sky:
-    linear-gradient(180deg, #3f6fa9 0, #4677b1 84px, #7ea8d9 190px, #cfe1f3 290px, #fff 380px);
+    linear-gradient(180deg, #8cc4f5 0, #a7d2f7 90px, #cfe6fb 200px, #eaf4fd 300px, #fff 380px);
 }
 
 /* --- Panel: lapis gelap milik Mono ------------------------------------------
@@ -357,7 +360,7 @@ body {
 @keyframes dp-fade-up {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(18px) scale(0.98);
   }
   to {
     opacity: 1;
@@ -419,8 +422,8 @@ body {
 }
 
 .dp-rise {
-  animation: dp-fade-up 0.5s var(--ease-out) both;
-  animation-delay: calc(var(--i, 0) * 60ms);
+  animation: dp-fade-up 0.64s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
 }
 
 /* Animasi pembukaan cukup sekali per sesi. Halaman yang dibuka puluhan kali
@@ -608,11 +611,11 @@ html[data-theme="mono"]
   z-index: -1;
 }
 [data-theme="langit"] body::before {
-  background: radial-gradient(rgba(255, 255, 255, 0.4) 1.1px, transparent 1.6px) 0 0 / 7px 7px;
+  background: radial-gradient(rgba(255, 255, 255, 0.55) 1.1px, transparent 1.6px) 0 0 / 7px 7px;
   mask-image: linear-gradient(180deg, #000 0, rgba(0, 0, 0, 0.6) 140px, transparent 250px);
 }
 [data-theme="langit"] body::after {
-  background: radial-gradient(rgba(63, 111, 169, 0.26) 1.1px, transparent 1.6px) 0 0 / 7px 7px;
+  background: radial-gradient(rgba(47, 118, 200, 0.2) 1.1px, transparent 1.6px) 0 0 / 7px 7px;
   mask-image: linear-gradient(180deg, transparent 120px, #000 230px, transparent 380px);
 }
 
@@ -711,15 +714,12 @@ html[data-theme="mono"]
 }
 
 /* ==========================================================================
-   Topbar di tema Langit
+   Topbar di tema Langit (Biru Muda)
    ==========================================================================
-   Di puncak halaman topbar transparan di atas langit, jadi token tintanya
-   ditulis ulang menjadi putih untuk seluruh isinya — sapaan, logo, ikon —
-   tanpa komponen perlu tahu. Putih di atas #3f6fa9–#4677b1 (pita langit
-   tempat topbar duduk) mencapai 4,7–5,2:1. Begitu `data-solid` terpasang
-   (halaman digulir) ia menjadi kaca putih dengan tinta normal.
-   Di desktop topbar selalu kaca: subjudul kecilnya tidak cukup kontras di
-   atas biru. */
+   Di puncak halaman topbar transparan di atas langit biru muda; tintanya
+   tetap gelap karena langitnya terang. Tombolnya kaca putih. Begitu
+   `data-solid` terpasang (halaman digulir) ia menjadi kaca putih penuh.
+   Di desktop topbar selalu kaca. */
 @media (max-width: 1023.98px) {
   [data-theme="langit"] .dp-topbar {
     transition:
@@ -732,16 +732,12 @@ html[data-theme="mono"]
     border-color: transparent;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    --ink: #ffffff;
-    --ink-muted: #ffffff;
-    --ink-faint: #ffffff;
-    --surface-2: rgba(255, 255, 255, 0.22);
-    --ring: #ffffff;
   }
-  [data-theme="langit"] .dp-topbar:not([data-solid]) .dp-tb-btn {
-    background: rgba(255, 255, 255, 0.18);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
-    color: #fff;
+  /* Tombol yang sedang aktif (profil di halaman Pengaturan) tetap biru penuh;
+     kaca putih di atas teks putihnya membuat inisialnya hilang. */
+  [data-theme="langit"] .dp-topbar:not([data-solid]) .dp-tb-btn:not([aria-current]) {
+    background: rgba(255, 255, 255, 0.5);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85);
   }
   [data-theme="langit"] .dp-topbar[data-solid] {
     background: rgba(255, 255, 255, 0.82);
@@ -1100,13 +1096,9 @@ html:not(.dp-seen) .dp-week-prog {
   transform: none;
   opacity: 1;
 }
-[data-theme="langit"] .dp-detail-head:not([data-solid]) {
-  color: #fff;
-}
 [data-theme="langit"] .dp-detail-head:not([data-solid]) .dp-detail-btn {
-  background: rgba(255, 255, 255, 0.2);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
-  color: #fff;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85);
 }
 .dp-detail-foot {
   background: linear-gradient(180deg, color-mix(in oklab, var(--bg) 0%, transparent), var(--bg) 30%);
@@ -1156,4 +1148,11 @@ p.dp-detail-in {
   --brand-soft: rgba(169, 205, 245, 0.16);
   --success: #7fd3a6;
   --danger: #ff9fb3;
+}
+
+/* Perpindahan halaman: isi baru masuk dari arah tab tujuan. Dianimasikan oleh
+   app/template.tsx lewat Web Animations; kelas ini hanya menjaga agar tidak
+   ada geseran horizontal yang memicu gulir samping selama transisi. */
+.dp-page {
+  overflow-x: clip;
 }

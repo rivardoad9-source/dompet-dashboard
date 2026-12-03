@@ -6,6 +6,7 @@ import { HERO_METRICS, heroLabel, type HeroContext } from "@/lib/hero-metrics";
 import type { HeroMetric } from "@/lib/types";
 import { Money } from "@/components/ui/Money";
 import { Sheet } from "@/components/ui/Sheet";
+import { tr } from "@/lib/i18n";
 
 /**
  * Pemilih angka besar di kartu utama.
@@ -35,10 +36,10 @@ export function HeroMetricSheet({
     <Sheet
       open={open}
       onClose={onClose}
-      title="Tampilkan di kartu utama"
-      description="Angka besar di Beranda, beserta dua angka pendampingnya."
+      title={tr("Tampilkan di kartu utama")}
+      description={tr("Angka besar di Beranda, beserta dua angka pendampingnya.")}
     >
-      <div role="radiogroup" aria-label="Metrik kartu utama" className="space-y-2 pb-4">
+      <div role="radiogroup" aria-label={tr("Metrik kartu utama")} className="space-y-2 pb-4">
         {HERO_METRICS.map((metric) => {
           const active = metric.id === value;
           const Icon = metric.icon;

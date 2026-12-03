@@ -1,6 +1,7 @@
 import { getCategory } from "./categories";
 import { markBackupTaken } from "./durability";
 import type { AppState, Transaction } from "./types";
+import { tr } from "./i18n";
 
 /**
  * Nilai yang diawali `=`, `+`, `-`, `@`, tab, atau carriage return dieksekusi
@@ -42,12 +43,12 @@ function stamp() {
  */
 /** Dipisah dari pengunduhannya supaya isinya bisa diuji tanpa menyentuh DOM. */
 export function buildTransactionsCsv(transactions: Transaction[]): { csv: string; count: number } {
-  const header = ["Tanggal", "Tipe", "Kategori", "Nominal", "Catatan"];
+  const header = [tr("Tanggal"), tr("Tipe"), tr("Kategori"), tr("Nominal"), tr("Catatan")];
   const rows = [...transactions]
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt)
     .map((t) => [
       t.date,
-      t.type === "in" ? "Pemasukan" : "Pengeluaran",
+      t.type === "in" ? tr("Pemasukan") : tr("Pengeluaran"),
       getCategory(t.categoryId).label,
       t.type === "in" ? t.amount : -t.amount,
       t.note,
@@ -181,7 +182,7 @@ export async function shareBackupJson(state: AppState): Promise<ShareOutcome> {
   const outcome = await deliverBlob(
     new Blob([json], { type: "application/json" }),
     filename,
-    "Backup data keuangan Dompet. Simpan filenya, lalu pulihkan lewat Pengaturan di perangkat baru.",
+    tr("Backup data keuangan Dompet. Simpan filenya, lalu pulihkan lewat Pengaturan di perangkat baru."),
   );
 
   // Dibatalkan berarti tidak ada berkas yang benar-benar keluar, jadi jangan
@@ -202,10 +203,10 @@ export async function readBackupFile(file: File): Promise<ImportResult> {
     const parsed = JSON.parse(text) as { app?: string; data?: AppState } | AppState;
     const data = "data" in parsed && parsed.data ? parsed.data : (parsed as AppState);
     if (!data || !Array.isArray(data.transactions)) {
-      return { ok: false, error: "Struktur file tidak dikenali." };
+      return { ok: false, error: tr("Struktur file tidak dikenali.") };
     }
     return { ok: true, state: data };
   } catch {
-    return { ok: false, error: "File bukan JSON yang valid." };
+    return { ok: false, error: tr("File bukan JSON yang valid.") };
   }
 }

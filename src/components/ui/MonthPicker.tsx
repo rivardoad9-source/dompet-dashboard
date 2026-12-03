@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { monthKey, monthLabel, shiftMonth } from "@/lib/format";
+import { tr } from "@/lib/i18n";
 
 /** Prev / label / next stepper. Never steps past the current month. */
 export function MonthPicker({
@@ -28,7 +29,7 @@ export function MonthPicker({
     >
       <button
         type="button"
-        aria-label="Bulan sebelumnya"
+        aria-label={tr("Bulan sebelumnya")}
         onClick={() => onChange(shiftMonth(value, -1))}
         className="grid size-8 cursor-pointer place-items-center rounded-lg text-ink-muted transition-colors duration-200 hover:bg-surface-2 hover:text-ink"
       >
@@ -47,7 +48,7 @@ export function MonthPicker({
 
       <button
         type="button"
-        aria-label="Bulan berikutnya"
+        aria-label={tr("Bulan berikutnya")}
         disabled={atLatest}
         onClick={() => onChange(shiftMonth(value, 1))}
         className="grid size-8 cursor-pointer place-items-center rounded-lg text-ink-muted transition-colors duration-200 hover:bg-surface-2 hover:text-ink disabled:pointer-events-none disabled:opacity-35"

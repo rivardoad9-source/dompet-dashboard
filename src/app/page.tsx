@@ -29,6 +29,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { CardSkeleton, Skeleton } from "@/components/ui/Feedback";
 import { MonthPicker } from "@/components/ui/MonthPicker";
 import { Segmented } from "@/components/ui/Segmented";
+import { tr } from "@/lib/i18n";
 
 export default function BerandaPage() {
   const { state, hydrated } = useStore();
@@ -56,10 +57,10 @@ export default function BerandaPage() {
     const average = past.length ? past.reduce((s, t) => s + t.expense, 0) / past.length : 0;
     const current = totals.expense;
     const compareText = !average
-      ? "Belum ada bulan pembanding. Grafik ini akan berisi begitu kamu punya riwayat lebih panjang."
+      ? tr("Belum ada bulan pembanding. Grafik ini akan berisi begitu kamu punya riwayat lebih panjang.")
       : current > average
-        ? `Bulan ini ${Math.round(((current - average) / average) * 100)}% di atas rata-rata ${past.length} bulan sebelumnya.`
-        : `Bulan ini ${Math.round(((average - current) / average) * 100)}% di bawah rata-rata ${past.length} bulan sebelumnya.`;
+        ? tr("Bulan ini {v0}% di atas rata-rata {v1} bulan sebelumnya.", { v0: Math.round(((current - average) / average) * 100), v1: past.length })
+        : tr("Bulan ini {v0}% di bawah rata-rata {v1} bulan sebelumnya.", { v0: Math.round(((average - current) / average) * 100), v1: past.length });
 
     // Plafon bulan berjalan, bukan bulan yang dipilih: kartu minggu ini selalu
     // tentang minggu ini, apa pun bulan yang sedang dibuka di pemilih.
@@ -112,9 +113,9 @@ export default function BerandaPage() {
             monthKey={key}
             privacy={privacy}
           />
-          <div className="flex items-center justify-between gap-3">
+          <div className="dp-rise flex items-center justify-between gap-3 [--i:1]">
             <p className="text-[13px] font-semibold text-ink-muted">
-              Ringkasan <span className="text-ink">{monthLabel(key)}</span>
+              {tr("Ringkasan")} <span className="text-ink">{monthLabel(key)}</span>
             </p>
             <MonthPicker value={key} onChange={setKey} compact />
           </div>
@@ -146,14 +147,14 @@ export default function BerandaPage() {
           <Card>
             <CardHeader
               title={
-                kalender ? "Kalender Harian" : banding ? "Perbandingan Bulanan" : "Laju Pengeluaran"
+                kalender ? tr("Kalender Harian") : banding ? tr("Perbandingan Bulanan") : tr("Laju Pengeluaran")
               }
               subtitle={
                 kalender
-                  ? "Ketuk tanggal untuk melihat rinciannya"
+                  ? tr("Ketuk tanggal untuk melihat rinciannya")
                   : banding
-                    ? "Pengeluaran 6 bulan terakhir"
-                    : `Kumulatif ${monthLabel(key, true)} vs laju ideal`
+                    ? tr("Pengeluaran 6 bulan terakhir")
+                    : tr("Kumulatif {v0} vs laju ideal", { v0: monthLabel(key, true) })
               }
               action={
                 kalender ? null : banding ? (
@@ -175,14 +176,14 @@ export default function BerandaPage() {
             />
             <CardBody className="pt-2">
               <Segmented
-                name="Tampilan grafik"
+                name={tr("Tampilan grafik")}
                 size="sm"
                 value={homeChart}
                 onChange={(homeChart) => actions.setSettings({ homeChart })}
                 options={[
-                  { value: "laju", label: "Laju" },
-                  { value: "banding", label: "Banding" },
-                  { value: "kalender", label: "Kalender" },
+                  { value: "laju", label: tr("Laju") },
+                  { value: "banding", label: tr("Banding") },
+                  { value: "kalender", label: tr("Kalender") },
                 ]}
                 className="mb-4"
               />
@@ -207,8 +208,7 @@ export default function BerandaPage() {
                   <BurnChart data={data.burn} limit={data.summary.limit} privacy={privacy} />
                   <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-ink-muted">
                     <Activity className="mt-0.5 size-3.5 shrink-0 text-ink-faint" />
-                    Garis putus-putus adalah laju ideal. Kalau garis solid ada di atasnya, kamu
-                    belanja lebih cepat dari plafon bulan ini.
+                    {tr("Garis putus-putus adalah laju ideal. Kalau garis solid ada di atasnya, kamu belanja lebih cepat dari plafon bulan ini.")}
                   </p>
                 </>
               )}
@@ -221,17 +221,17 @@ export default function BerandaPage() {
       <div className="grid grid-cols-12 gap-4 lg:gap-5">
         <Card className="col-span-12 xl:col-span-7">
           <CardHeader
-            title="Arus Kas 6 Bulan"
-            subtitle="Pemasukan vs pengeluaran"
+            title={tr("Arus Kas 6 Bulan")}
+            subtitle={tr("Pemasukan vs pengeluaran")}
             action={
               <span className="hidden items-center gap-3 text-xs font-semibold text-ink-muted sm:flex">
                 <span className="flex items-center gap-1.5">
                   <span className="size-2 rounded-full" style={{ background: "var(--success)" }} />
-                  Masuk
+                  {tr("Masuk")}
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="size-2 rounded-full" style={{ background: "var(--brand)" }} />
-                  Keluar
+                  {tr("Keluar")}
                 </span>
               </span>
             }
@@ -243,11 +243,11 @@ export default function BerandaPage() {
 
         <Card className="col-span-12 xl:col-span-5">
           <CardHeader
-            title="Sisa per Bulan"
-            subtitle="Pemasukan dikurangi pengeluaran"
+            title={tr("Sisa per Bulan")}
+            subtitle={tr("Pemasukan dikurangi pengeluaran")}
             action={
               <span className="text-xs font-semibold text-ink-muted">
-                {data.savingMonths} dari {data.trend.length} bulan surplus
+                {tr("{v0} dari {v1} bulan surplus", { v0: data.savingMonths, v1: data.trend.length })}
               </span>
             }
           />

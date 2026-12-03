@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { Button } from "./Button";
 import { Sheet } from "./Sheet";
+import { tr } from "@/lib/i18n";
 
 /** Reserves layout space while the store hydrates, so nothing shifts (CLS). */
 export function Skeleton({ className }: { className?: string }) {
@@ -53,8 +54,8 @@ export function ConfirmDialog({
   open,
   title,
   description,
-  confirmLabel = "Hapus",
-  cancelLabel = "Batal",
+  confirmLabel = tr("Hapus"),
+  cancelLabel = tr("Batal"),
   destructive = true,
   onConfirm,
   onClose,

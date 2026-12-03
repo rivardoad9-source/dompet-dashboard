@@ -9,6 +9,7 @@ import { TransactionDetailProvider } from "@/components/transaction/TransactionD
 import { BottomNav } from "./BottomNav";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
+import { tr } from "@/lib/i18n";
 
 /**
  * One shell, two silhouettes:
@@ -39,26 +40,24 @@ function SaveFailedBanner() {
       style={{ background: "var(--danger)", color: "var(--on-danger)" }}
     >
       <p className="text-xs font-bold leading-snug">
-        Perubahan terakhir TIDAK tersimpan — penyimpanan browser penuh atau diblokir.
+        {tr("Perubahan terakhir TIDAK tersimpan — penyimpanan browser penuh atau diblokir.")}
       </p>
       <Link href="/pengaturan" className="text-xs font-semibold underline underline-offset-2">
-        Ambil backup sekarang sebelum data hilang
+        {tr("Ambil backup sekarang sebelum data hilang")}
       </Link>
     </div>
   );
 }
 
-/** Tandai sesi ini sudah melihat animasi pembukaan — lihat `.dp-seen` di globals.css. */
+/**
+ * Tandai bahwa animasi pembukaan sudah diputar — lihat `.dp-seen` di
+ * globals.css. Penandanya hanya kelas di <html>, bukan penyimpanan: setiap kali
+ * aplikasi dibuka atau dimuat ulang animasinya diputar lagi, tapi berpindah
+ * tab di dalam aplikasi (yang tidak memuat ulang <html>) tidak mengulangnya.
+ */
 function useOpeningPlayedOnce() {
   useEffect(() => {
-    const t = window.setTimeout(() => {
-      try {
-        sessionStorage.setItem("dompet.seen", "1");
-      } catch {
-        /* mode privat: animasinya diputar ulang, tidak masalah */
-      }
-      document.documentElement.classList.add("dp-seen");
-    }, 1600);
+    const t = window.setTimeout(() => document.documentElement.classList.add("dp-seen"), 2200);
     return () => window.clearTimeout(t);
   }, []);
 }
@@ -66,6 +65,14 @@ function useOpeningPlayedOnce() {
 export function AppShell({ children }: { children: ReactNode }) {
   useHydration();
   useOpeningPlayedOnce();
+  /*
+   * Teks diterjemahkan lewat `tr()` saat render, termasuk di komponen yang
+   * tidak berlangganan ke store (kapsul navigasi, label kategori). Mengganti
+   * bahasa jarang terjadi, jadi cara paling andal adalah memasang ulang
+   * seluruh pohon dengan `key` bahasa — semua teks pasti ikut berganti.
+   */
+  const { state } = useStore();
+  const lang = state.settings.language;
 
   return (
     <ToastProvider>
@@ -73,7 +80,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <TransactionDetailProvider>
           {/* Tanpa latar sendiri: latar halaman (termasuk langit di tema
               Langit) dilukis oleh <body>. */}
-          <div className="dp-no-print min-h-dvh">
+          <div key={lang} className="dp-no-print min-h-dvh">
             <SaveFailedBanner />
             <Sidebar />
 

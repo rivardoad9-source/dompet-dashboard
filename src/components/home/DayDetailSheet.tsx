@@ -7,6 +7,7 @@ import type { Transaction } from "@/lib/types";
 import { Money } from "@/components/ui/Money";
 import { Sheet } from "@/components/ui/Sheet";
 import { TransactionList } from "@/components/transaction/TransactionList";
+import { tr } from "@/lib/i18n";
 
 /**
  * Rincian satu hari, dibuka dari kalender.
@@ -48,13 +49,13 @@ export function DayDetailSheet({
       onClose={onClose}
       title={formatDateHuman(iso)}
       description={
-        day.rows.length === 1 ? "1 transaksi" : `${day.rows.length} transaksi tercatat`
+        day.rows.length === 1 ? "1 transaksi" : tr("{v0} transaksi tercatat", { v0: day.rows.length })
       }
     >
       <div className="space-y-4 pb-4">
         <div className="grid grid-cols-2 gap-3">
-          <Total label="Masuk" icon={ArrowDownLeft} value={day.income} colorVar="--success" privacy={privacy} />
-          <Total label="Keluar" icon={ArrowUpRight} value={day.expense} colorVar="--brand" privacy={privacy} />
+          <Total label={tr("Masuk")} icon={ArrowDownLeft} value={day.income} colorVar="--success" privacy={privacy} />
+          <Total label={tr("Keluar")} icon={ArrowUpRight} value={day.expense} colorVar="--brand" privacy={privacy} />
         </div>
 
         <TransactionList
@@ -62,8 +63,8 @@ export function DayDetailSheet({
           privacy={privacy}
           showDate={false}
           onSelect={onClose}
-          emptyTitle="Tidak ada transaksi"
-          emptyDescription="Tidak ada catatan pada tanggal ini."
+          emptyTitle={tr("Tidak ada transaksi")}
+          emptyDescription={tr("Tidak ada catatan pada tanggal ini.")}
         />
       </div>
     </Sheet>

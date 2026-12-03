@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -41,6 +42,8 @@ export interface HeroStat {
   value: (c: HeroContext) => number;
   /** Tampilkan tanda +/−. Hanya untuk angka yang wajar bernilai negatif. */
   signed?: boolean;
+  /** Arah uang, untuk warna ikon kapsul di kartu saldo. */
+  tone?: "in" | "out";
 }
 
 export interface HeroMetricDef extends HeroStat {
@@ -60,21 +63,29 @@ export interface HeroMetricDef extends HeroStat {
 
 /* Dipakai berulang di beberapa metrik, jadi didefinisikan sekali. */
 const MASUK: HeroStat = {
-  label: "Masuk",
+  tone: "in",
+  get label() {
+    return tr("Masuk");
+  },
   icon: ArrowDownLeft,
   scope: "month",
   value: (c) => c.income,
 };
 
 const KELUAR: HeroStat = {
-  label: "Keluar",
+  tone: "out",
+  get label() {
+    return tr("Keluar");
+  },
   icon: ArrowUpRight,
   scope: "month",
   value: (c) => c.expense,
 };
 
 const SISA: HeroStat = {
-  label: "Sisa",
+  get label() {
+    return tr("Sisa");
+  },
   icon: Scale,
   scope: "month",
   value: (c) => c.net,
@@ -82,14 +93,19 @@ const SISA: HeroStat = {
 };
 
 const REALISASI: HeroStat = {
-  label: "Realisasi",
+  tone: "out",
+  get label() {
+    return tr("Realisasi");
+  },
   icon: ArrowUpRight,
   scope: "month",
   value: (c) => c.expense,
 };
 
 const PLAFON: HeroStat = {
-  label: "Plafon",
+  get label() {
+    return tr("Plafon");
+  },
   icon: Wallet,
   scope: "month",
   value: (c) => c.budgetLimit,
@@ -98,50 +114,70 @@ const PLAFON: HeroStat = {
 export const HERO_METRICS: HeroMetricDef[] = [
   {
     id: "saldo",
-    label: "Saldo likuid",
+    get label() {
+    return tr("Saldo likuid");
+  },
     icon: Wallet,
     scope: "total",
-    hint: "Seluruh pemasukan dikurangi pengeluaran dan dana yang sudah diparkir di target tabungan.",
+    get hint() {
+    return tr("Seluruh pemasukan dikurangi pengeluaran dan dana yang sudah diparkir di target tabungan.");
+  },
     value: (c) => c.balance,
     companions: [MASUK, KELUAR],
   },
   {
     id: "keluar",
-    label: "Keluar",
+    get label() {
+    return tr("Keluar");
+  },
     icon: ArrowUpRight,
     scope: "month",
-    hint: "Total pengeluaran pada bulan yang sedang dipilih.",
+    get hint() {
+    return tr("Total pengeluaran pada bulan yang sedang dipilih.");
+  },
     value: (c) => c.expense,
     companions: [MASUK, SISA],
   },
   {
     id: "masuk",
-    label: "Masuk",
+    get label() {
+    return tr("Masuk");
+  },
     icon: ArrowDownLeft,
     scope: "month",
-    hint: "Total pemasukan pada bulan yang sedang dipilih.",
+    get hint() {
+    return tr("Total pemasukan pada bulan yang sedang dipilih.");
+  },
     value: (c) => c.income,
     companions: [KELUAR, SISA],
   },
   {
     id: "sisa",
-    label: "Sisa",
+    get label() {
+    return tr("Sisa");
+  },
     icon: Scale,
     scope: "month",
     signed: true,
-    hint: "Pemasukan dikurangi pengeluaran bulan ini — surplus kalau positif, defisit kalau negatif.",
+    get hint() {
+    return tr("Pemasukan dikurangi pengeluaran bulan ini — surplus kalau positif, defisit kalau negatif.");
+  },
     value: (c) => c.net,
     companions: [MASUK, KELUAR],
   },
   {
     id: "anggaran",
-    label: "Sisa anggaran",
+    get label() {
+    return tr("Sisa anggaran");
+  },
     icon: ShieldCheck,
     scope: "month",
     // Tanpa `signed`: sisa anggaran yang positif adalah keadaan normal, jadi
     // tanda plus di depannya cuma derau. Kalau plafon terlampaui angkanya
     // negatif, dan `formatCompact` sudah menuliskan tanda minusnya sendiri.
-    hint: "Sisa plafon seluruh kategori bulan ini. Negatif berarti sudah lewat batas.",
+    get hint() {
+    return tr("Sisa plafon seluruh kategori bulan ini. Negatif berarti sudah lewat batas.");
+  },
     value: (c) => c.budgetRemaining,
     companions: [REALISASI, PLAFON],
   },

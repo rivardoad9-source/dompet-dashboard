@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
+import { tr } from "@/lib/i18n";
 
 /** Inline SVG mark — no image request, and it recolours with the theme. */
 export function LogoMark({ className }: { className?: string }) {
@@ -29,13 +30,13 @@ export function Logo({ href = "/", className }: { href?: string; className?: str
     <Link
       href={href}
       className={cn("group inline-flex items-center gap-2.5", className)}
-      aria-label="Dompet — ke Beranda"
+      aria-label={tr("Dompet — ke Beranda")}
     >
       <LogoMark className="transition-transform duration-200 group-hover:scale-105" />
       <span className="leading-tight">
         <span className="block text-[17px] font-bold tracking-tight text-ink">Dompet</span>
         <span className="block text-xs font-semibold text-ink-faint">
-          Personal Finance
+          {tr("Personal Finance")}
         </span>
       </span>
     </Link>

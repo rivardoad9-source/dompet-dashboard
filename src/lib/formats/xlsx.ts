@@ -1,6 +1,7 @@
 import { getCategory } from "../categories";
 import type { Transaction } from "../types";
 import { createZip, type ZipEntry } from "./zip";
+import { tr } from "../i18n";
 
 /**
  * Membuat file .xlsx asli, bukan CSV yang diberi nama .xlsx.
@@ -152,18 +153,18 @@ function workbookParts(sheetName: string, sheet: string): ZipEntry[] {
 
 /** Blob .xlsx berisi seluruh transaksi yang diberikan. */
 export function buildTransactionsXlsx(transactions: Transaction[]): Blob {
-  const header = ["Tanggal", "Tipe", "Kategori", "Nominal", "Catatan"];
+  const header = [tr("Tanggal"), tr("Tipe"), tr("Kategori"), tr("Nominal"), tr("Catatan")];
 
   const rows: CellValue[][] = [...transactions]
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt)
     .map((t) => [
       { t: "date", v: t.date },
-      { t: "text", v: t.type === "in" ? "Pemasukan" : "Pengeluaran" },
+      { t: "text", v: t.type === "in" ? tr("Pemasukan") : tr("Pengeluaran") },
       { t: "text", v: getCategory(t.categoryId).label },
       // Pengeluaran ditulis negatif supaya SUM satu kolom langsung memberi saldo.
       { t: "number", v: t.type === "in" ? t.amount : -t.amount },
       { t: "text", v: t.note },
     ]);
 
-  return createZip(workbookParts("Transaksi", sheetXml(header, rows)));
+  return createZip(workbookParts(tr("Transaksi"), sheetXml(header, rows)));
 }
