@@ -1150,9 +1150,19 @@ p.dp-detail-in {
   --danger: #ff9fb3;
 }
 
-/* Perpindahan halaman: isi baru masuk dari arah tab tujuan. Dianimasikan oleh
-   app/template.tsx lewat Web Animations; kelas ini hanya menjaga agar tidak
-   ada geseran horizontal yang memicu gulir samping selama transisi. */
-.dp-page {
+/* Perpindahan halaman: isi baru masuk dari arah tab tujuan, dianimasikan oleh
+   app/template.tsx lewat Web Animations.
+
+   Geseran itu TIDAK boleh melebarkan dokumen. Sempat terjadi: halaman yang
+   digeser 28px membuat lebar dokumen 402px di layar 390px, browser ponsel
+   menyesuaikan viewport, dan navbar yang `fixed` ikut turun 21px lalu naik
+   lagi — terlihat seperti navbar error. Karena itu yang dipotong adalah
+   PEMBUNGKUS halaman (`main`) dan dokumennya, bukan `.dp-page` sendiri
+   (elemen yang ditransformasi tidak memotong dirinya sendiri). `clip`, bukan
+   `hidden`, supaya tidak membuat scroll container baru dan `sticky` di dalam
+   halaman tetap bekerja. */
+html,
+body,
+#konten {
   overflow-x: clip;
 }

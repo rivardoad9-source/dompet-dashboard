@@ -81,19 +81,21 @@ export function BottomNav() {
     }
     prevIndex.current = activeIndex;
 
-    // Ukur ulang saat lebar layar berubah (rotasi, jendela diubah ukurannya).
-    // ResizeObserver memanggil callback-nya sekali begitu dipasang; tanpa
-    // pembanding lebar, panggilan pertama itu memindahkan pill tanpa transisi
-    // dan membatalkan animasi luncurnya — pill tampak melompat.
-    if (typeof ResizeObserver === "undefined") return;
-    let width = nav.clientWidth;
-    const ro = new ResizeObserver(() => {
-      if (nav.clientWidth === width) return;
-      width = nav.clientWidth;
+    // Ukur ulang hanya saat lebar JENDELA berubah (rotasi, jendela diubah
+    // ukurannya). Dulu memakai ResizeObserver pada kapsul, dan dua hal
+    // membuatnya memindahkan pill tanpa transisi di tengah luncuran: callback
+    // pertamanya yang langsung terpanggil, dan perubahan lebar sesaat ketika
+    // viewport ponsel menyesuaikan diri selama transisi halaman. Hasilnya pill
+    // tampak melompat. `resize` di jendela tidak terpengaruh keduanya, dan
+    // perubahan tinggi saja (bilah alamat muncul/hilang) diabaikan.
+    let width = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
       place(prevIndex.current, "none");
-    });
-    ro.observe(nav);
-    return () => ro.disconnect();
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
   }, [activeIndex, reduced]);
 
   const renderTab = (index: number) => {
