@@ -8,13 +8,14 @@ import {
   Plus,
   Search,
   Settings,
-  Sparkles,
+  Sun,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
+import { useHeroSnapshot, useScrollState } from "@/lib/hero-bus";
 import { pageTitle } from "@/lib/nav";
 import { actions, useStore } from "@/lib/store";
 import type { ThemeName } from "@/lib/types";
@@ -43,9 +44,9 @@ function greeting(hydrated: boolean): string {
  * cukup menambah satu entri — ikon dan labelnya ikut sendiri.
  */
 const THEME_CYCLE: Array<{ id: ThemeName; next: ThemeName; icon: LucideIcon; label: string }> = [
+  { id: "langit", next: "mono", icon: Contrast, label: "Ganti ke tema Mono" },
   { id: "mono", next: "midnight", icon: Moon, label: "Ganti ke tema Midnight" },
-  { id: "midnight", next: "glass", icon: Sparkles, label: "Ganti ke tema Glass" },
-  { id: "glass", next: "mono", icon: Contrast, label: "Ganti ke tema Mono" },
+  { id: "midnight", next: "langit", icon: Sun, label: "Ganti ke tema Langit" },
 ];
 
 export function ThemeToggle({ className }: { className?: string }) {
@@ -129,7 +130,7 @@ function AvatarFace({ name, avatar, className }: { name: string; avatar: string;
   return (
     <span
       className={cn(
-        "grid shrink-0 place-items-center rounded-xl bg-brand-soft text-xs font-extrabold text-brand",
+        "grid shrink-0 place-items-center rounded-xl bg-brand-soft text-xs font-bold text-brand",
         className,
       )}
     >
@@ -148,7 +149,7 @@ function Avatar({ name, avatar }: { name: string; avatar: string }) {
       <AvatarFace name={name} avatar={avatar} className="size-9" />
       <span className="hidden text-left leading-tight 2xl:block">
         <span className="block text-xs font-bold text-ink">{name}</span>
-        <span className="block text-[10px] text-ink-faint">Akun lokal</span>
+        <span className="block text-xs text-ink-faint">Akun lokal</span>
       </span>
     </Link>
   );
@@ -178,8 +179,8 @@ function MobileProfileButton({
       aria-current={active ? "page" : undefined}
       className={cn(
         // 44px: batas minimum target sentuh yang nyaman untuk ibu jari.
-        "relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl text-xs font-extrabold",
-        "transition-all duration-200 ease-out active:scale-95",
+        "dp-tb-btn relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl text-xs font-bold",
+        "transition duration-200 ease-out active:scale-95",
         avatar
           ? "bg-surface-2"
           : active
@@ -212,30 +213,64 @@ export function Topbar() {
   const sheet = useTransactionSheet();
   const title = pageTitle(pathname);
   const onHome = pathname === "/";
+  const { scrolled } = useScrollState();
+  const hero = useHeroSnapshot();
+  /* Ringkasan saldo menggantikan sapaan begitu kartu saldo keluar layar. */
+  const showHero = onHome && hero.mounted && !hero.visible;
 
   return (
+    /*
+     * `data-solid` dipakai tema Langit: di puncak halaman topbar transparan di
+     * atas langit biru dengan teks putih, dan begitu halaman digulir ia jadi
+     * kaca putih dengan teks gelap. Tema lain mengabaikan atribut ini dan
+     * memakai latar `bg` seperti biasa.
+     */
     <header
+      data-solid={scrolled || undefined}
       className={cn(
-        "dp-safe-top sticky top-0 z-20 border-b border-line",
+        "dp-topbar dp-safe-top sticky top-0 z-20 border-b border-line",
         "bg-bg/85 backdrop-blur-xl supports-[backdrop-filter]:bg-bg/70",
       )}
     >
       {/* ---- Mobile ---- */}
       <div className="mx-auto flex h-16 max-w-app items-center gap-2 px-4 lg:hidden">
-        {onHome ? (
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[11px] font-semibold text-ink-muted">{greeting(hydrated)},</p>
-            <p className="truncate text-lg font-extrabold leading-tight tracking-tight text-ink">
-              {state.settings.name} 👋
-            </p>
+        <div className="relative min-w-0 flex-1 overflow-hidden">
+          <div
+            className={cn(
+              "transition duration-300 ease-[var(--ease-out)]",
+              showHero && "pointer-events-none -translate-y-3 opacity-0",
+            )}
+            aria-hidden={showHero || undefined}
+          >
+            {onHome ? (
+              <>
+                <p className="truncate text-xs font-semibold text-ink-muted">{greeting(hydrated)},</p>
+                <p className="truncate text-[17px] font-bold leading-tight tracking-tight text-ink">
+                  {state.settings.name}
+                </p>
+              </>
+            ) : (
+              <Logo />
+            )}
           </div>
-        ) : (
-          <div className="min-w-0 flex-1">
-            <Logo />
-          </div>
-        )}
-        <PrivacyToggle />
-        <ThemeToggle />
+          {onHome ? (
+            <div
+              aria-hidden={!showHero || undefined}
+              className={cn(
+                "absolute inset-0 flex flex-col justify-center transition duration-300 ease-[var(--ease-out)]",
+                showHero ? "opacity-100" : "pointer-events-none translate-y-3 opacity-0",
+              )}
+            >
+              <p className="truncate text-xs font-semibold text-ink-muted">{hero.label}</p>
+              <p className="truncate text-[17px] font-bold leading-tight tracking-tight text-ink tabular-nums">
+                {hero.text}
+              </p>
+            </div>
+          ) : null}
+        </div>
+        {/* Di Beranda tombol mata ada di kartu saldo, tepat di sebelah angkanya. */}
+        {onHome ? null : <PrivacyToggle className="dp-tb-btn" />}
+        <ThemeToggle className="dp-tb-btn" />
         <MobileProfileButton
           name={state.settings.name}
           avatar={state.settings.avatar}
@@ -246,7 +281,7 @@ export function Topbar() {
       {/* ---- Desktop ---- */}
       <div className="mx-auto hidden h-[72px] max-w-shell items-center gap-3 px-8 lg:flex">
         <div className="min-w-0">
-          <h1 className="truncate text-xl font-extrabold tracking-tight text-ink">{title}</h1>
+          <h1 className="truncate text-xl font-bold tracking-tight text-ink">{title}</h1>
           <p className="truncate text-xs text-ink-muted">
             {onHome ? `${greeting(hydrated)}, ${state.settings.name}` : "Kelola keuangan pribadimu"}
           </p>

@@ -3,43 +3,112 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useLayoutEffect, useRef } from "react";
 import { cn } from "@/lib/cn";
+import { revealNav, useScrollState } from "@/lib/hero-bus";
+import { useReducedMotion } from "@/lib/hooks";
 import { isActivePath, PRIMARY_NAV } from "@/lib/nav";
 import { useTransactionSheet } from "@/components/transaction/TransactionSheetProvider";
 
 /**
- * Four tabs plus a centred quick-add, exactly as specified in the PRD.
- * Hidden from `lg` up, where the sidebar takes over.
+ * Kapsul navigasi: empat tab dan tombol catat di tengah, melayang di atas
+ * konten. Disembunyikan dari `lg` ke atas, tempat sidebar mengambil alih.
+ *
+ * Pill di belakang tab aktif tidak sekadar bergeser. Ujung depannya bergerak
+ * lebih dulu dengan pegas dan ujung belakangnya menyusul sedikit terlambat,
+ * jadi pill meregang seperti tetesan lalu memadat di tab tujuan. Itu dicapai
+ * dengan menganimasikan `left` dan `right` pada durasi berbeda, bergantung
+ * arah perpindahan. Label hanya tampil di tab aktif; ikon tab lain turun ke
+ * tengah. Saat halaman digulir turun kapsulnya menyingkir, dan kembali begitu
+ * digulir naik.
  */
 export function BottomNav() {
   const pathname = usePathname();
   const sheet = useTransactionSheet();
+  const reduced = useReducedMotion();
+  const { down } = useScrollState();
 
-  const [left, right] = [PRIMARY_NAV.slice(0, 2), PRIMARY_NAV.slice(2)];
+  const navRef = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<Array<HTMLAnchorElement | null>>([]);
+  const fabRef = useRef<HTMLButtonElement>(null);
+  const pillRef = useRef<HTMLSpanElement>(null);
+  const prevIndex = useRef(-1);
 
-  const renderTab = (href: string, label: string, Icon: (typeof PRIMARY_NAV)[number]["icon"]) => {
-    const active = isActivePath(pathname, href);
+  const activeIndex = PRIMARY_NAV.findIndex((i) => isActivePath(pathname, i.href));
+
+  // Halaman baru selalu dibuka dengan navigasi terlihat.
+  useLayoutEffect(() => {
+    revealNav();
+  }, [pathname]);
+
+  /*
+   * Posisi pill diukur dari elemen tab sesungguhnya setelah layout, bukan
+   * dihitung dari indeks — lebar tab ikut lebar layar, dan tombol tengah
+   * bukan tab. useLayoutEffect supaya pill sudah di tempatnya sebelum frame
+   * pertama digambar. Ukuran tab tidak berubah saat tab aktif berganti (label
+   * ditumpuk, tidak menambah lebar), jadi satu pengukuran per navigasi cukup.
+   */
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const pill = pillRef.current;
+    if (!nav || !pill) return;
+
+    const place = (index: number, transition: string) => {
+      const el = index >= 0 ? tabRefs.current[index] : null;
+      if (!el) {
+        pill.style.opacity = "0";
+        return;
+      }
+      pill.style.transition = transition;
+      pill.style.opacity = "1";
+      pill.style.left = `${el.offsetLeft}px`;
+      pill.style.right = `${nav.clientWidth - el.offsetLeft - el.offsetWidth}px`;
+    };
+
+    const from = prevIndex.current;
+    if (from >= 0 && from !== activeIndex && activeIndex >= 0 && !reduced) {
+      const lead = "330ms cubic-bezier(.3,1.35,.6,1)";
+      const trail = "520ms var(--ease-out) 60ms";
+      place(activeIndex, activeIndex > from ? `right ${lead}, left ${trail}` : `left ${lead}, right ${trail}`);
+      // Ikon tab tujuan memantul sekali.
+      const icon = tabRefs.current[activeIndex]?.querySelector(".dp-dock-icon");
+      icon?.classList.remove("dp-dock-pop");
+      void (icon as HTMLElement | null)?.offsetWidth;
+      icon?.classList.add("dp-dock-pop");
+    } else {
+      place(activeIndex, "none");
+    }
+    prevIndex.current = activeIndex;
+
+    // Ukur ulang saat lebar layar berubah (rotasi, jendela diubah ukurannya).
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => place(prevIndex.current, "none"));
+    ro.observe(nav);
+    return () => ro.disconnect();
+  }, [activeIndex, reduced]);
+
+  const renderTab = (index: number) => {
+    const { href, label, icon: Icon } = PRIMARY_NAV[index];
+    const active = index === activeIndex;
     return (
       <Link
         key={href}
         href={href}
+        ref={(el) => {
+          tabRefs.current[index] = el;
+        }}
         aria-current={active ? "page" : undefined}
+        aria-label={label}
         className={cn(
-          "flex min-h-[52px] flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5",
-          "transition-colors duration-200 ease-out active:scale-95",
-          active ? "text-brand" : "text-ink-faint hover:text-ink-muted",
+          "dp-dock-tab relative z-[1] flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[22px]",
+          active ? "text-on-brand" : "text-ink-muted hover:text-ink",
         )}
+        data-active={active || undefined}
       >
-        <span className="relative">
-          <Icon className={cn("size-[21px] transition-transform duration-200", active && "scale-110")} />
-          {active ? (
-            <span
-              aria-hidden
-              className="absolute -bottom-1.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-brand"
-            />
-          ) : null}
+        <Icon aria-hidden className="dp-dock-icon size-[21px]" />
+        <span aria-hidden className="dp-dock-label text-xs font-semibold leading-none">
+          {label}
         </span>
-        <span className="text-[10px] font-bold leading-none">{label}</span>
       </Link>
     );
   };
@@ -47,24 +116,37 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Navigasi utama"
-      className="dp-panel dp-safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur-xl lg:hidden"
+      data-away={down || undefined}
+      className="dp-dock-wrap pointer-events-none fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(env(safe-area-inset-bottom),16px)] lg:hidden"
     >
-      <div className="mx-auto flex max-w-app items-center gap-1 px-2 py-1.5">
-        {left.map((i) => renderTab(i.href, i.label, i.icon))}
+      <div
+        ref={navRef}
+        className="dp-dock dp-glass dp-panel pointer-events-auto relative mx-auto flex max-w-[398px] items-center rounded-[30px] border border-line bg-surface/90 p-1.5 shadow-float backdrop-blur-xl"
+      >
+        <span
+          ref={pillRef}
+          aria-hidden
+          className="dp-dock-pill absolute bottom-1.5 top-1.5 z-0 rounded-[22px] opacity-0"
+        />
 
-        {/* Quick action (PRD §3A) — opens the transaction bottom sheet */}
-        <div className="flex w-16 shrink-0 justify-center">
-          <button
-            type="button"
-            onClick={() => sheet.open()}
-            aria-label="Catat transaksi baru"
-            className="-mt-7 grid size-14 cursor-pointer place-items-center rounded-2xl bg-brand text-on-brand shadow-float transition-transform duration-200 ease-out hover:scale-105 active:scale-95"
-          >
-            <Plus className="size-6" strokeWidth={2.6} />
-          </button>
-        </div>
+        {renderTab(0)}
+        {renderTab(1)}
 
-        {right.map((i) => renderTab(i.href, i.label, i.icon))}
+        <button
+          ref={fabRef}
+          type="button"
+          onClick={() => {
+            const r = fabRef.current?.getBoundingClientRect();
+            sheet.open(undefined, r ? { origin: { x: r.left + r.width / 2, y: r.top + r.height / 2 } } : undefined);
+          }}
+          aria-label="Catat transaksi baru"
+          className="dp-fab relative z-[2] mx-1.5 grid size-14 shrink-0 cursor-pointer place-items-center rounded-full bg-brand text-on-brand shadow-float transition-transform duration-150 ease-[var(--ease-out)] active:scale-90"
+        >
+          <Plus aria-hidden className="size-6" strokeWidth={2.4} />
+        </button>
+
+        {renderTab(2)}
+        {renderTab(3)}
       </div>
     </nav>
   );

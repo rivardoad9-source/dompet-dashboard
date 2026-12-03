@@ -21,7 +21,7 @@ export function BudgetOverviewCard({
   const hasData = summary.limit > 0;
 
   return (
-    <Card className="dp-rise flex h-full flex-col">
+    <Card className="dp-rise flex flex-col">
       <CardHeader
         title="Anggaran vs Realisasi"
         subtitle={monthLabel(key)}

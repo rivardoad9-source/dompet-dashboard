@@ -7,7 +7,7 @@ import { getCategory } from "@/lib/categories";
 import { formatDateHuman, formatIDR } from "@/lib/format";
 import type { Transaction } from "@/lib/types";
 import { EmptyState } from "@/components/ui/Feedback";
-import { useTransactionSheet } from "./TransactionSheetProvider";
+import { useTransactionDetail } from "./TransactionDetail";
 
 export function TransactionRow({
   tx,
@@ -29,7 +29,7 @@ export function TransactionRow({
    */
   onSelect?: () => void;
 }) {
-  const sheet = useTransactionSheet();
+  const detail = useTransactionDetail();
   const cat = getCategory(tx.categoryId);
   const Icon = cat.icon;
   const income = tx.type === "in";
@@ -37,15 +37,16 @@ export function TransactionRow({
   return (
     <button
       type="button"
-      onClick={() => {
+      onClick={(e) => {
+        const row = e.currentTarget;
         onSelect?.();
-        sheet.open(tx);
+        detail.open(tx, row);
       }}
       className={cn(
         "group flex w-full cursor-pointer items-center gap-3 rounded-xl px-2 py-2.5 text-left",
         "transition-colors duration-200 ease-out hover:bg-surface-2 active:scale-[0.99]",
       )}
-      aria-label={`Edit ${cat.label} ${formatIDR(tx.amount)}`}
+      aria-label={`${tx.note || cat.label}, ${income ? "pemasukan" : "pengeluaran"} ${privacy ? "disembunyikan" : formatIDR(tx.amount)}. Buka detail`}
     >
       <span
         className="grid size-10 shrink-0 place-items-center rounded-xl transition-transform duration-200 group-hover:scale-105"
@@ -68,7 +69,7 @@ export function TransactionRow({
       </span>
 
       <span
-        className="shrink-0 text-sm font-extrabold tabular-nums"
+        className="shrink-0 text-sm font-bold tabular-nums"
         style={{ color: income ? "var(--success)" : "var(--ink)" }}
       >
         {income ? "+" : "−"}
@@ -142,11 +143,11 @@ export function GroupedTransactionList({
         return (
           <Fragment key={date}>
             <div className="sticky top-16 z-10 flex items-center justify-between gap-3 bg-surface/95 px-2 py-2 backdrop-blur lg:top-[72px]">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+              <span className="text-xs font-bold text-ink-muted">
                 {formatDateHuman(date)}
               </span>
               <span
-                className="text-[11px] font-bold tabular-nums"
+                className="text-xs font-bold tabular-nums"
                 style={{ color: net >= 0 ? "var(--success)" : "var(--ink-faint)" }}
               >
                 {privacy ? "••••" : `${net >= 0 ? "+" : "−"}${formatIDR(Math.abs(net))}`}

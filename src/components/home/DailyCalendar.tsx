@@ -48,7 +48,7 @@ export function DailyCalendar({
         {HEADS.map((h) => (
           <div
             key={h}
-            className="pb-1 text-center text-[10px] font-bold uppercase tracking-wider text-ink-faint"
+            className="pb-1 text-center text-xs font-bold text-ink-faint"
           >
             {h}
           </div>
@@ -86,7 +86,7 @@ export function DailyCalendar({
             >
               <span
                 className={cn(
-                  "text-[11px] font-bold leading-none",
+                  "text-xs font-bold leading-none",
                   intensity > 0.55 ? "text-on-brand" : "text-ink",
                 )}
               >
@@ -96,7 +96,7 @@ export function DailyCalendar({
               {spent ? (
                 <span
                   className={cn(
-                    "max-w-full truncate text-[8.5px] font-semibold leading-none",
+                    "max-w-full truncate text-xs font-semibold leading-none",
                     intensity > 0.55 ? "text-on-brand opacity-90" : "text-ink-muted",
                   )}
                 >

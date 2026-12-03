@@ -212,7 +212,7 @@ export function ExportSheet({
                   onClick={() => void run(opt.id)}
                   className={cn(
                     "flex w-full cursor-pointer items-center gap-3.5 rounded-xl border border-line p-3.5 text-left",
-                    "transition-all duration-200 ease-out",
+                    "transition duration-200 ease-out",
                     "hover:border-line-strong hover:bg-surface-2 active:scale-[0.99]",
                     "disabled:pointer-events-none disabled:opacity-50",
                   )}
@@ -230,7 +230,7 @@ export function ExportSheet({
                     <span className="block text-sm font-bold text-ink">
                       {loading ? "Menyiapkan…" : opt.label}
                     </span>
-                    <span className="block text-[11px] leading-relaxed text-ink-muted">
+                    <span className="block text-xs leading-relaxed text-ink-muted">
                       {opt.detail}
                     </span>
                   </span>

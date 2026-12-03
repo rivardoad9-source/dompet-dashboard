@@ -1,6 +1,6 @@
 export type TxType = "in" | "out";
 
-export type ThemeName = "mono" | "midnight" | "glass";
+export type ThemeName = "langit" | "mono" | "midnight";
 
 /** Angka besar yang disorot di kartu utama Beranda. Tabelnya di `hero-metrics.ts`. */
 export type HeroMetric = "saldo" | "keluar" | "masuk" | "sisa" | "anggaran";
@@ -66,6 +66,12 @@ export interface Settings {
    * tidak menghabiskan kuota localStorage.
    */
   avatar: string;
+  /**
+   * Versi tampilan yang terakhir diterapkan ke data ini. Versi 2 memperkenalkan
+   * tema Langit sebagai default; data yang lebih lama dipindahkan sekali saja
+   * (lihat `migrateTheme`), setelah itu pilihan pengguna dihormati.
+   */
+  uiVersion?: number;
 }
 
 export interface AppState {

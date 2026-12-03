@@ -85,7 +85,7 @@ function Total({
 }) {
   return (
     <div className="rounded-xl bg-surface-2 p-3">
-      <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+      <span className="flex items-center gap-1.5 text-xs font-bold text-ink-muted">
         <Icon className="size-3.5" style={{ color: `var(${colorVar})` }} />
         {label}
       </span>
@@ -93,7 +93,7 @@ function Total({
         value={value}
         privacy={privacy}
         animate={false}
-        className="mt-1 block text-lg font-extrabold tracking-tight text-ink"
+        className="mt-1 block text-lg font-bold tracking-tight text-ink"
       />
     </div>
   );

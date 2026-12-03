@@ -93,15 +93,15 @@ export function HeroMetricSheet({
                     animate={false}
                     signed={metric.signed}
                     className={cn(
-                      "shrink-0 text-sm font-extrabold",
+                      "shrink-0 text-sm font-bold",
                       active ? "text-brand" : "text-ink-muted",
                     )}
                   />
                 </span>
-                <span className="mt-1 block text-[11px] leading-relaxed text-ink-muted">
+                <span className="mt-1 block text-xs leading-relaxed text-ink-muted">
                   {metric.hint}
                 </span>
-                <span className="mt-1.5 block text-[10px] font-semibold uppercase tracking-wider text-ink-faint">
+                <span className="mt-1.5 block text-xs font-semibold text-ink-faint">
                   Pendamping: {metric.companions.map((c) => c.label).join(" · ")}
                 </span>
               </span>

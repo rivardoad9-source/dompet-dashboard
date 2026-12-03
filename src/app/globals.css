@@ -23,6 +23,14 @@
    benar-benar tampil di atas putih hanya judul halaman, pemilih bulan, dan
    satu dua tombol sekunder. */
 :root {
+  /* Gerak — satu set kurva untuk seluruh aplikasi.
+     ease-out untuk semua yang masuk dan keluar (respons terasa langsung),
+     kurva sheet ala iOS untuk lembaran yang naik, dan pegas hanya untuk
+     gerakan yang memang meloncat: pill navigasi dan ikon yang dipilih. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
   /* Memberi tahu browser cara menggambar kontrol bawaannya — pemilih tanggal,
      scrollbar, isian otomatis. Tanpa ini browser selalu menganggap terang, dan
      ikon kalender di field tanggal digambar hitam di atas panel hitam. */
@@ -154,67 +162,71 @@
   --cat-8: #a5b4fc;
 }
 
-/* --- Theme: Glass (iOS-like frosted panels over a coloured backdrop) --------
-   Permukaannya sengaja separuh tembus pandang. Blur-nya dipasang di bagian
-   Utilities di bawah, karena `backdrop-filter` bukan warna dan tidak bisa
-   dititipkan ke token. */
-[data-theme="glass"] {
-  color-scheme: dark;
+/* --- Theme: Langit (default — putih, biru lembut memudar dari atas, kaca) -----
+   Halaman putih dengan langit biru di bagian atas yang memudar ke putih dalam
+   ~380px pertama, ditaburi titik halus. Kartu tidak bergaris dan tidak
+   berbayang: abu kebiruan muda di atas putih sudah cukup memisahkannya.
+   Kartu saldo dan kapsul navigasi memakai kaca (lihat bagian Langit di
+   Utilities), karena hanya keduanya yang duduk di atas area biru.
 
-  --bg: #0b1024;
-  --bg-subtle: rgba(14, 19, 46, 0.72);
-  /* Tint gelap beropasitas tinggi, bukan putih tipis. Panel kaca tetap
-     terbaca sebagai kaca lewat blur dan rembesan warna di tepinya, tapi
-     teks di atasnya tidak pernah kehilangan kontras saat panel kebetulan
-     berada di atas bagian latar yang paling terang. */
-  --surface: rgba(17, 23, 52, 0.86);
-  --surface-2: rgba(32, 40, 78, 0.90);
-  --surface-3: rgba(50, 60, 104, 0.93);
+   Semua warna teks di bawah diukur di atas `--surface` (#f3f6fa) dan putih:
+   ink 15:1, ink-muted 6,4:1, ink-faint 4,8:1, brand 5,2:1. */
+[data-theme="langit"] {
+  color-scheme: light;
 
-  --ink: #f6f7ff;
-  --ink-muted: rgba(226, 231, 255, 0.82);
-  --ink-faint: rgba(214, 221, 255, 0.62);
-  /* 0.34 bukan angka estetika: --line dipakai sebagai batas input dan chip,
-     dan batas kontrol wajib mencapai 3:1 terhadap permukaannya. */
-  --line: rgba(255, 255, 255, 0.34);
-  --line-strong: rgba(255, 255, 255, 0.52);
+  --bg: #ffffff;
+  --bg-subtle: #f3f6fa;
+  --surface: #f3f6fa;
+  --surface-2: #e8eef6;
+  --surface-3: #d9e3ef;
 
-  --brand: #7dd3fc;
-  --brand-strong: #a5e4ff;
-  --brand-soft: rgba(125, 211, 252, 0.24);
-  --brand-tint: rgba(125, 211, 252, 0.38);
-  --on-brand: #06283d;
+  --ink: #0f2438;
+  --ink-muted: #4a5d73;
+  --ink-faint: #5a6d84;
+  --line: #d6e0eb;
+  --line-strong: #8193a9;
 
-  --accent: #c4b5fd;
-  --accent-soft: rgba(196, 181, 253, 0.2);
+  --brand: #2f6cb5;
+  --brand-strong: #275d9e;
+  --brand-soft: #e3eefa;
+  --brand-tint: #cfe0f5;
+  --on-brand: #ffffff;
 
-  --success: #6ee7b7;
-  --success-soft: rgba(110, 231, 183, 0.18);
-  --warning: #fcd34d;
-  --warning-soft: rgba(252, 211, 77, 0.18);
-  --danger: #fda4af;
-  --danger-soft: rgba(253, 164, 175, 0.2);
-  --on-danger: #3d0c17;
+  --accent: #5185bf;
+  --accent-soft: #e3eefa;
 
-  --hero-from: rgba(38, 56, 128, 0.88);
-  --hero-to: rgba(26, 72, 128, 0.92);
-  --hero-ink: #ffffff;
-  --hero-ink-muted: rgba(255, 255, 255, 0.75);
+  --success: #1f7a50;
+  --success-soft: #e2f3ea;
+  --warning: #93600a;
+  --warning-soft: #fbf0d9;
+  --danger: #a52f4a;
+  --danger-soft: #fbe9ed;
+  --on-danger: #ffffff;
 
-  --ring: #7dd3fc;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 8px 32px -8px rgba(0, 0, 0, 0.55);
-  --shadow-lg: 0 24px 64px -24px rgba(0, 0, 0, 0.7);
-  --sheet-scrim: rgba(6, 10, 28, 0.6);
+  --hero-from: rgba(255, 255, 255, 0.82);
+  --hero-to: rgba(255, 255, 255, 0.7);
+  --hero-ink: #0f2438;
+  --hero-ink-muted: #4a5d73;
 
-  --cat-1: #7dd3fc;
-  --cat-2: #c4b5fd;
-  --cat-3: #6ee7b7;
-  --cat-4: #fcd34d;
-  --cat-5: #f9a8d4;
-  --cat-6: #fda4af;
-  --cat-7: #5eead4;
-  --cat-8: #bfdbfe;
+  --ring: #2f6cb5;
+  --shadow-sm: 0 1px 2px rgba(15, 36, 56, 0.05);
+  --shadow-md: 0 6px 18px -10px rgba(30, 80, 150, 0.25);
+  --shadow-lg: 0 18px 40px -18px rgba(30, 80, 150, 0.45);
+  --sheet-scrim: rgba(15, 36, 56, 0.32);
+
+  /* Palet kategori untuk latar terang: setiap warna ≥3:1 terhadap putih */
+  --cat-1: #2f6cb5;
+  --cat-2: #c2415a;
+  --cat-3: #1f8a5b;
+  --cat-4: #b7790d;
+  --cat-5: #7a5cc7;
+  --cat-6: #0e8585;
+  --cat-7: #d0662f;
+  --cat-8: #6b7a8f;
+
+  /* Langit di belakang halaman */
+  --sky:
+    linear-gradient(180deg, #3f6fa9 0, #4677b1 84px, #7ea8d9 190px, #cfe1f3 290px, #fff 380px);
 }
 
 /* --- Panel: lapis gelap milik Mono ------------------------------------------
@@ -224,14 +236,13 @@
    PNG. Kartu itu digambar ke canvas dari luar DOM panel mana pun, jadi tanpa
    token bernama ia akan mewarisi halaman terang dan kehilangan paletnya.
 
-   Selektornya "bukan midnight, bukan glass", dan itu bukan gaya penulisan —
+   Selektornya hanya `[data-theme="mono"]`, dan itu bukan gaya penulisan —
    `:root` ADALAH elemen `html`, jadi token yang ditulis di sana ikut diwarisi
    oleh `html[data-theme="midnight"]`. Sempat begitu: kartu rekap di Midnight
-   dan Glass tergambar dengan arang milik Mono, bukan indigo miliknya sendiri.
-   Dengan penjagaan ini token itu tidak ada di kedua tema tersebut, `panelVar()`
-   gagal membacanya, lalu jatuh ke `--bg`/`--surface` mereka — yang memang sudah
-   gelap. */
-html:not([data-theme="midnight"]):not([data-theme="glass"]) {
+   tergambar dengan arang milik Mono, bukan indigo miliknya sendiri. Dengan
+   penjagaan ini token itu tidak ada di Midnight maupun Langit, `panelVar()`
+   gagal membacanya, lalu jatuh ke `--bg`/`--surface` milik tema itu sendiri. */
+html[data-theme="mono"] {
   --panel-bg: #1a1a1c;
   --panel-surface: #212124;
   --panel-surface-2: #2b2b2f;
@@ -408,16 +419,19 @@ body {
 }
 
 .dp-rise {
-  animation: dp-fade-up 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: dp-fade-up 0.5s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
 }
 
-.dp-sheet {
-  animation: dp-sheet-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+/* Animasi pembukaan cukup sekali per sesi. Halaman yang dibuka puluhan kali
+   sehari terasa lambat kalau setiap kartu naik lagi tiap kali pindah tab.
+   Kelas ini dipasang skrip awal di <head> begitu sesi sudah pernah melihatnya. */
+.dp-seen .dp-rise {
+  animation: none;
 }
 
-.dp-scrim {
-  animation: dp-scrim-in 0.22s ease-out both;
-}
+/* Sheet dan scrim dianimasikan oleh komponen Sheet lewat Web Animations
+   (masuk, keluar, dan mekar dari tombol catat) — lihat ui/Sheet.tsx. */
 
 .dp-pop {
   animation: dp-pop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -438,6 +452,10 @@ body {
   animation: dp-shimmer 1.4s infinite;
 }
 
+/* Kurangi gerak: perpindahan dihapus, pudar tetap ada.
+   Mematikan semuanya ke 0,01 ms membuat layar meloncat dari satu keadaan ke
+   keadaan lain tanpa jembatan — justru lebih membingungkan. Yang dibuang
+   hanya geseran, skala, dan putaran; perubahan opacity tetap jalan singkat. */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -447,7 +465,9 @@ body {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0.15s !important;
+    transition-property: opacity, color, background-color, border-color !important;
+    transition-delay: 0s !important;
   }
 }
 
@@ -473,11 +493,11 @@ body {
    yang berdiri langsung di atas halaman. Itu memang yang membuat kartunya
    terbaca sebagai blok hitam, bukan sebagai latar.
 
-   Selektornya ditulis sebagai "bukan midnight, bukan glass" karena Mono adalah
-   tema fallback: tokennya ada di `:root`. Kedua tema lain sudah gelap
-   seluruhnya dan tidak butuh pembalikan ini.
+   Selektornya ditulis sebagai `[data-theme="mono"]` karena tokennya ada di
+   `:root` dan ikut diwarisi tema lain. Midnight sudah gelap seluruhnya dan
+   Langit memang terang, jadi keduanya tidak butuh pembalikan ini.
    -------------------------------------------------------------------------- */
-html:not([data-theme="midnight"]):not([data-theme="glass"])
+html[data-theme="mono"]
   :is(.dp-card, .dp-sheet, .dp-hero, .dp-panel) {
   --surface: var(--panel-surface);
   --surface-2: var(--panel-surface-2);
@@ -504,7 +524,7 @@ html:not([data-theme="midnight"]):not([data-theme="glass"])
    ia bisa terbaca sebagai bidang datar tanpa tepi. Pendar lime di sudut kanan
    atas memberinya arah, searah dengan gradasi dasarnya.
    -------------------------------------------------------------------------- */
-html:not([data-theme="midnight"]):not([data-theme="glass"]) .dp-hero {
+html[data-theme="mono"] .dp-hero {
   background-image:
     radial-gradient(26rem 18rem at 108% -25%, rgba(194, 220, 112, 0.15), transparent 62%),
     linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%);
@@ -519,7 +539,7 @@ html:not([data-theme="midnight"]):not([data-theme="glass"]) .dp-hero {
    tidak terlihat. Jadi outline-nya dikembalikan, dengan selektor yang cukup
    spesifik untuk mengalahkan `focus:outline-none`.
    -------------------------------------------------------------------------- */
-html:not([data-theme="midnight"]):not([data-theme="glass"])
+html[data-theme="mono"]
   :is(input, textarea, select):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 1px;
@@ -567,38 +587,61 @@ html:not([data-theme="midnight"]):not([data-theme="glass"])
 }
 
 /* --------------------------------------------------------------------------
-   Tema Glass — permukaan buram yang menyaring latar di belakangnya.
-
-   Efeknya hanya muncul kalau ada sesuatu untuk disaring, jadi latar halaman
-   diberi beberapa gradien warna. Blur-nya dipasang pada permukaan, bukan pada
-   token warna, karena `backdrop-filter` tidak bisa dinyatakan sebagai warna.
+   Tema Langit — langit, kaca, dan kartu tanpa garis.
    -------------------------------------------------------------------------- */
-[data-theme="glass"] body {
-  background-color: var(--bg);
-  background-image:
-    radial-gradient(60rem 60rem at 12% -10%, rgba(124, 107, 245, 0.42), transparent 60%),
-    radial-gradient(45rem 45rem at 95% 8%, rgba(236, 122, 168, 0.34), transparent 60%),
-    radial-gradient(50rem 50rem at 50% 110%, rgba(56, 189, 248, 0.3), transparent 62%);
-  background-attachment: fixed;
+[data-theme="langit"] body {
+  background: var(--sky) no-repeat, #fff;
+  background-size: 100% 380px, auto;
 }
 
-[data-theme="glass"] :is(.dp-card, .dp-sheet, .dp-glass) {
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
+/* Titik halus: putih di area biru, biru tipis saat langit memudar. Dua lapis
+   pseudo-element di body, bukan gambar, dan berhenti di 400px. */
+[data-theme="langit"] body::before,
+[data-theme="langit"] body::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 400px;
+  pointer-events: none;
+  /* -1: di atas latar kanvas, di bawah semua konten. Portal sheet ikut aman
+     karena tidak ada aturan posisi yang dipasang ke anak body. */
+  z-index: -1;
+}
+[data-theme="langit"] body::before {
+  background: radial-gradient(rgba(255, 255, 255, 0.4) 1.1px, transparent 1.6px) 0 0 / 7px 7px;
+  mask-image: linear-gradient(180deg, #000 0, rgba(0, 0, 0, 0.6) 140px, transparent 250px);
+}
+[data-theme="langit"] body::after {
+  background: radial-gradient(rgba(63, 111, 169, 0.26) 1.1px, transparent 1.6px) 0 0 / 7px 7px;
+  mask-image: linear-gradient(180deg, transparent 120px, #000 230px, transparent 380px);
 }
 
-/* Garis tipis terang di tepi atas — inilah yang membuat panelnya terbaca
-   sebagai kaca dan bukan sekadar kotak transparan. */
-[data-theme="glass"] .dp-card {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    var(--shadow-md);
+[data-theme="langit"] .dp-card {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* Sheet dan dialog putih bersih; kontrol di dalamnya abu kebiruan. */
+[data-theme="langit"] .dp-sheet {
+  --surface: #ffffff;
+  --surface-2: #f3f6fa;
+  --surface-3: #e8eef6;
+}
+
+/* Kaca: kartu saldo, kepala halaman, kapsul navigasi. */
+[data-theme="langit"] :is(.dp-hero, .dp-glass) {
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.7));
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 18px 36px -22px rgba(30, 80, 150, 0.6);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  --surface: rgba(255, 255, 255, 0.72);
+  --surface-2: rgba(255, 255, 255, 0.72);
 }
 
 @supports not (backdrop-filter: blur(1px)) {
-  /* Tanpa dukungan blur, permukaan transparan membuat teks tidak terbaca. */
-  [data-theme="glass"] :is(.dp-card, .dp-sheet, .dp-glass) {
-    background-color: #1a1d3d;
+  [data-theme="langit"] :is(.dp-hero, .dp-glass) {
+    background: #f7faff;
   }
 }
 
@@ -627,7 +670,7 @@ html:not([data-theme="midnight"]):not([data-theme="glass"])
      apa pun tema yang sedang aktif. */
   :root,
   [data-theme="midnight"],
-  [data-theme="glass"] {
+  [data-theme="langit"] {
     --bg: #ffffff;
     --surface: #ffffff;
     --surface-2: #ffffff;
@@ -665,4 +708,452 @@ html:not([data-theme="midnight"]):not([data-theme="glass"])
   a[href]::after {
     content: "";
   }
+}
+
+/* ==========================================================================
+   Topbar di tema Langit
+   ==========================================================================
+   Di puncak halaman topbar transparan di atas langit, jadi token tintanya
+   ditulis ulang menjadi putih untuk seluruh isinya — sapaan, logo, ikon —
+   tanpa komponen perlu tahu. Putih di atas #3f6fa9–#4677b1 (pita langit
+   tempat topbar duduk) mencapai 4,7–5,2:1. Begitu `data-solid` terpasang
+   (halaman digulir) ia menjadi kaca putih dengan tinta normal.
+   Di desktop topbar selalu kaca: subjudul kecilnya tidak cukup kontras di
+   atas biru. */
+@media (max-width: 1023.98px) {
+  [data-theme="langit"] .dp-topbar {
+    transition:
+      background-color 260ms var(--ease-out),
+      border-color 260ms var(--ease-out),
+      backdrop-filter 260ms var(--ease-out);
+  }
+  [data-theme="langit"] .dp-topbar:not([data-solid]) {
+    background: transparent;
+    border-color: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    --ink: #ffffff;
+    --ink-muted: #ffffff;
+    --ink-faint: #ffffff;
+    --surface-2: rgba(255, 255, 255, 0.22);
+    --ring: #ffffff;
+  }
+  [data-theme="langit"] .dp-topbar:not([data-solid]) .dp-tb-btn {
+    background: rgba(255, 255, 255, 0.18);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+    color: #fff;
+  }
+  [data-theme="langit"] .dp-topbar[data-solid] {
+    background: rgba(255, 255, 255, 0.82);
+    border-color: rgba(15, 36, 56, 0.07);
+  }
+}
+[data-theme="langit"] .dp-topbar .dp-tb-btn {
+  transition:
+    background-color 260ms var(--ease-out),
+    box-shadow 260ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+
+/* ==========================================================================
+   Kapsul navigasi bawah
+   ========================================================================== */
+.dp-dock-wrap {
+  transition: transform 380ms var(--ease-sheet);
+}
+.dp-dock-wrap[data-away] {
+  transform: translateY(130%);
+}
+.dp-dock-pill {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--brand) 88%, white), var(--brand));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 6px 14px -6px color-mix(in oklab, var(--brand) 70%, transparent);
+}
+.dp-dock-icon {
+  transition: transform 300ms var(--ease-out);
+}
+.dp-dock-label {
+  transition:
+    opacity 180ms var(--ease-out),
+    transform 300ms var(--ease-out);
+}
+.dp-dock-tab:not([data-active]) .dp-dock-icon {
+  transform: translateY(7px);
+}
+.dp-dock-tab:not([data-active]) .dp-dock-label {
+  opacity: 0;
+  transform: translateY(5px);
+}
+.dp-dock-tab:active .dp-dock-icon {
+  scale: 0.9;
+}
+.dp-dock-pop {
+  animation: dp-dock-pop 480ms var(--ease-spring);
+}
+@keyframes dp-dock-pop {
+  0% {
+    scale: 0.7;
+  }
+  60% {
+    scale: 1.18;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+/* Langit: kapsul kaca terang, tombol catat biru gelap. */
+[data-theme="langit"] .dp-dock {
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(255, 255, 255, 0.95);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 14px 30px -12px rgba(30, 80, 150, 0.45);
+}
+[data-theme="langit"] .dp-fab {
+  background: #0f2438;
+  color: #fff;
+  box-shadow: 0 8px 18px -8px rgba(15, 36, 56, 0.7);
+}
+
+/* ==========================================================================
+   Odometer — lihat components/ui/Odometer.tsx
+   ========================================================================== */
+.dp-odo {
+  display: inline-flex;
+  align-items: flex-start;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+.dp-odo-cell {
+  display: inline-block;
+  height: 1.2em;
+  overflow: hidden;
+}
+.dp-odo-col {
+  display: flex;
+  flex-direction: column;
+  transition: transform 900ms var(--ease-out);
+}
+.dp-odo-col > span,
+.dp-odo-sep {
+  display: block;
+  height: 1.2em;
+  line-height: 1.2;
+}
+
+/* Kepala halaman dan kartu saldo di Langit: kartu kaca dengan jarak tepi,
+   bukan bidang yang menembus layar seperti di Mono dan Midnight. */
+[data-theme="langit"] :is(.dp-intro, .dp-hero-card) {
+  margin-left: 0;
+  margin-right: 0;
+  margin-top: 0;
+  border-radius: 26px;
+}
+
+/* ==========================================================================
+   Kartu saldo
+   ========================================================================== */
+.dp-capsule {
+  background: color-mix(in oklab, var(--hero-ink) 10%, transparent);
+}
+.dp-capsule-icon {
+  background: color-mix(in oklab, var(--hero-ink) 14%, transparent);
+}
+.dp-capsule-icon[data-tone="in"] {
+  color: var(--success);
+}
+.dp-capsule-icon[data-tone="out"] {
+  color: var(--danger);
+}
+
+.dp-hero-ring {
+  border-radius: 26px;
+}
+.dp-hero-ring-go {
+  animation: dp-hero-ring 900ms var(--ease-out);
+}
+@keyframes dp-hero-ring {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--brand) 55%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 18px color-mix(in oklab, var(--brand) 0%, transparent);
+  }
+}
+.dp-hero-delta {
+  font-size: 15px;
+  font-weight: 700;
+  opacity: 0;
+  color: var(--danger);
+}
+.dp-hero-delta[data-type="in"] {
+  color: var(--success);
+}
+.dp-hero-delta-go {
+  animation: dp-hero-delta 1300ms var(--ease-out);
+}
+@keyframes dp-hero-delta {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+  20% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+}
+
+/* Nominal yang terbang dari tombol catat ke kartu saldo */
+.dp-token {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 70;
+  pointer-events: none;
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: 0 10px 20px -8px rgba(15, 36, 56, 0.6);
+}
+
+/* Langit: kaca dengan kilau dan kemiringan yang mengikuti jari */
+.dp-hero-glow {
+  display: none;
+}
+[data-theme="langit"] .dp-hero-card {
+  transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+}
+[data-theme="langit"] .dp-hero-glow {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(260px circle at var(--px, 50%) var(--py, 0%), rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 65%);
+  opacity: 0;
+  transition: opacity 450ms var(--ease-out);
+}
+[data-theme="langit"] .dp-hov .dp-hero-glow {
+  opacity: 1;
+}
+@property --dp-sweep {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: -30%;
+}
+[data-theme="langit"] .dp-hero-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(200px circle at var(--dp-sweep) 0%, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 70%);
+  opacity: 0.7;
+  animation: dp-sweep 6s var(--ease-sheet) infinite;
+  transition: opacity 500ms var(--ease-out);
+}
+[data-theme="langit"] .dp-hov.dp-hero-card::after {
+  opacity: 0;
+}
+@keyframes dp-sweep {
+  0%,
+  55% {
+    --dp-sweep: -30%;
+  }
+  100% {
+    --dp-sweep: 130%;
+  }
+}
+[data-theme="langit"] .dp-capsule {
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: inset 0 0 0 1px #fff;
+}
+[data-theme="langit"] .dp-capsule-icon[data-tone="in"] {
+  background: rgba(47, 108, 181, 0.14);
+  color: #1d4f8c;
+}
+[data-theme="langit"] .dp-capsule-icon[data-tone="out"] {
+  background: rgba(194, 65, 90, 0.13);
+  color: #a52f4a;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="langit"] .dp-hero-card::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* Batang grafik minggu ini: tumbuh dengan pegas saat nilainya berubah, dan
+   dari nol saat pembukaan pertama sesi. */
+.dp-week-bar {
+  transition:
+    transform 700ms var(--ease-spring),
+    background-color 250ms var(--ease-out);
+}
+.dp-week-prog {
+  transition: transform 800ms var(--ease-out);
+}
+html:not(.dp-seen) .dp-week-bar {
+  animation: dp-grow-y 800ms var(--ease-spring) both;
+  animation-delay: calc(var(--i, 0) * 50ms + 250ms);
+}
+html:not(.dp-seen) .dp-week-prog {
+  animation: dp-grow-x 900ms var(--ease-out) 300ms both;
+}
+@keyframes dp-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes dp-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Tombol simpan yang mengerut jadi centang hijau */
+.dp-save {
+  transition:
+    width 340ms var(--ease-out),
+    border-radius 340ms var(--ease-out),
+    background-color 300ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+.dp-save-text {
+  transition: opacity 120ms;
+}
+.dp-save-check {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  opacity: 0;
+}
+.dp-save-ok {
+  width: 52px !important;
+  padding: 0 !important;
+  border-radius: 26px !important;
+  background: var(--success) !important;
+  color: var(--bg) !important;
+}
+.dp-save-ok .dp-save-text {
+  opacity: 0;
+}
+.dp-save-ok .dp-save-check {
+  opacity: 1;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 320ms var(--ease-out) 240ms;
+}
+
+/* ==========================================================================
+   Layar detail transaksi — lihat transaction/TransactionDetail.tsx
+   ========================================================================== */
+.dp-detail {
+  background: var(--bg);
+  color: var(--ink);
+}
+.dp-detail-scroll {
+  background: var(--bg);
+}
+[data-theme="langit"] .dp-detail-scroll {
+  background: var(--sky) no-repeat, #fff;
+  background-size: 100% 380px, auto;
+  background-attachment: local;
+}
+.dp-detail-head {
+  border-bottom: 1px solid transparent;
+  transition:
+    background-color 260ms var(--ease-out),
+    border-color 260ms var(--ease-out);
+}
+.dp-detail-head[data-solid] {
+  background: color-mix(in oklab, var(--bg) 84%, transparent);
+  border-color: var(--line);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+.dp-detail-btn {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.dp-detail-t1,
+.dp-detail-t2 {
+  transition:
+    transform 300ms var(--ease-out),
+    opacity 200ms var(--ease-out);
+}
+.dp-detail-t2 {
+  transform: translateY(100%);
+  opacity: 0;
+}
+.dp-detail-head[data-solid] .dp-detail-t1 {
+  transform: translateY(-100%);
+  opacity: 0;
+}
+.dp-detail-head[data-solid] .dp-detail-t2 {
+  transform: none;
+  opacity: 1;
+}
+[data-theme="langit"] .dp-detail-head:not([data-solid]) {
+  color: #fff;
+}
+[data-theme="langit"] .dp-detail-head:not([data-solid]) .dp-detail-btn {
+  background: rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+  color: #fff;
+}
+.dp-detail-foot {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--bg) 0%, transparent), var(--bg) 30%);
+}
+.dp-detail-in {
+  opacity: 0;
+  transform: translateY(12px);
+}
+.dp-detail[data-entered] .dp-detail-in {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 240ms var(--ease-out),
+    transform 460ms var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 45ms + 120ms);
+}
+.dp-detail[data-entered] .dp-detail-icon {
+  animation: dp-dock-pop 560ms var(--ease-spring) 120ms both;
+}
+h2.dp-detail-in,
+p.dp-detail-in {
+  display: block;
+}
+.dp-del {
+  background: var(--danger-soft);
+  color: var(--danger);
+  transition:
+    width 320ms var(--ease-out),
+    background-color 200ms var(--ease-out),
+    color 200ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+.dp-del[data-armed] {
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+/* Toast di Langit: biru gelap, satu-satunya blok gelap yang sengaja ada —
+   ia mengapung di atas segalanya dan harus langsung terlihat. */
+[data-theme="langit"] .dp-toast {
+  --surface: #0f2438;
+  --surface-2: rgba(255, 255, 255, 0.1);
+  --ink: #ffffff;
+  --ink-faint: #c7d4e4;
+  --line: rgba(255, 255, 255, 0.12);
+  --brand: #a9cdf5;
+  --brand-soft: rgba(169, 205, 245, 0.16);
+  --success: #7fd3a6;
+  --danger: #ff9fb3;
 }

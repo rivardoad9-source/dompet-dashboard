@@ -144,7 +144,7 @@ export default function PengaturanPage() {
 
             <div className="flex items-start gap-2.5 rounded-xl bg-surface-2 p-3">
               <Smartphone className="mt-0.5 size-4 shrink-0 text-ink-faint" />
-              <p className="text-[11px] leading-relaxed text-ink-muted">
+              <p className="text-xs leading-relaxed text-ink-muted">
                 <strong className="font-bold text-ink">Ganti HP?</strong> Ketuk{" "}
                 <em>Backup &amp; Kirim</em> di HP lama — filenya bisa langsung dikirim ke WhatsApp,
                 email, atau Drive. Buka aplikasi di HP baru, ketuk{" "}
@@ -153,7 +153,7 @@ export default function PengaturanPage() {
             </div>
 
             <div className="border-t border-line pt-4">
-              <p className="mb-3 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+              <p className="mb-3 text-xs font-bold text-ink-muted">
                 Lainnya
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -213,7 +213,7 @@ export default function PengaturanPage() {
                   className="size-16 shrink-0 rounded-2xl object-cover"
                 />
               ) : (
-                <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-brand-soft text-lg font-extrabold text-brand">
+                <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-brand-soft text-lg font-bold text-brand">
                   {settings.name.trim().slice(0, 2).toUpperCase() || "DP"}
                 </span>
               )}
@@ -241,7 +241,7 @@ export default function PengaturanPage() {
                     </Button>
                   ) : null}
                 </div>
-                <p className="mt-2 text-[11px] leading-relaxed text-ink-muted">
+                <p className="mt-2 text-xs leading-relaxed text-ink-muted">
                   Kamu yang menentukan bagian mana yang dipakai — geser dan atur zoom, lalu
                   disimpan sebagai persegi 128px (sekitar 8 KB).
                 </p>
@@ -271,7 +271,7 @@ export default function PengaturanPage() {
             </Field>
             <div className="flex items-start gap-2.5 rounded-xl bg-surface-2 p-3">
               <User className="mt-0.5 size-4 shrink-0 text-ink-faint" />
-              <p className="text-[11px] leading-relaxed text-ink-muted">
+              <p className="text-xs leading-relaxed text-ink-muted">
                 Tidak ada akun, tidak ada server. Semua data hidup di browser perangkat ini saja.
               </p>
             </div>
@@ -288,9 +288,9 @@ export default function PengaturanPage() {
                 value={settings.theme}
                 onChange={(theme) => actions.setSettings({ theme })}
                 options={[
+                  { value: "langit", label: "Langit" },
                   { value: "mono", label: "Mono" },
                   { value: "midnight", label: "Midnight" },
-                  { value: "glass", label: "Glass" },
                 ]}
               />
             </Field>
@@ -327,9 +327,9 @@ export default function PengaturanPage() {
               ) : (
                 <Palette className="mt-0.5 size-4 shrink-0 text-ink-faint" />
               )}
-              <p className="text-[11px] leading-relaxed text-ink-muted">
+              <p className="text-xs leading-relaxed text-ink-muted">
                 Warna diambil dari satu blok token di{" "}
-                <code className="rounded bg-surface-3 px-1 py-0.5 text-[10px]">src/app/globals.css</code>
+                <code className="rounded bg-surface-3 px-1 py-0.5 text-xs">src/app/globals.css</code>
                 . Ubah di sana untuk mengganti brand seluruh aplikasi.
               </p>
             </div>
@@ -345,7 +345,7 @@ export default function PengaturanPage() {
         />
       </div>
 
-      <p className="flex items-center justify-center gap-2 pb-2 text-[11px] text-ink-faint">
+      <p className="flex items-center justify-center gap-2 pb-2 text-xs text-ink-faint">
         <Database className="size-3.5" />
         Dompet v1.1.0 · Personal Finance Dashboard · Data lokal, tanpa server
       </p>
@@ -480,7 +480,7 @@ function DataSafetyCard({
                   ? "Browser ini tidak mendukung penyimpanan permanen"
                   : "Penyimpanan belum permanen"}
             </p>
-            <p className="mt-1 text-[11px] leading-relaxed opacity-90">
+            <p className="mt-1 text-xs leading-relaxed opacity-90">
               {persistence === "granted"
                 ? "Browser tidak akan membuang data ini sendiri saat memori HP menipis. Hanya kamu yang bisa menghapusnya."
                 : persistence === "unsupported"
@@ -516,7 +516,7 @@ function DataSafetyCard({
         {/* Pengingat backup. */}
         {needsBackup ? (
           <p
-            className="rounded-xl px-3 py-2.5 text-[11px] font-medium leading-relaxed"
+            className="rounded-xl px-3 py-2.5 text-xs font-medium leading-relaxed"
             style={{ background: "var(--warning-soft)", color: "var(--warning)" }}
           >
             <strong>{unbacked} transaksi belum masuk backup.</strong> Ketuk{" "}
@@ -528,7 +528,7 @@ function DataSafetyCard({
         {/* Urungkan tindakan merusak terakhir. */}
         {undo ? (
           <div className="rounded-xl border border-line p-3">
-            <p className="text-[11px] leading-relaxed text-ink-muted">
+            <p className="text-xs leading-relaxed text-ink-muted">
               Tindakan terakhir: <strong className="text-ink">{undo.label}</strong>. Keadaan
               sebelumnya berisi {undo.transactions} transaksi dan masih bisa dikembalikan.
             </p>
@@ -584,7 +584,7 @@ function DataSafetyCard({
 
         <div className="flex items-start gap-2.5 rounded-xl bg-surface-2 p-3">
           <Info className="mt-0.5 size-4 shrink-0 text-ink-faint" />
-          <p className="text-[11px] leading-relaxed text-ink-muted">
+          <p className="text-xs leading-relaxed text-ink-muted">
             Penyimpanan permanen tidak melindungi dari <em>Hapus data situs</em> di pengaturan
             browser, dan tidak ikut berpindah saat ganti HP. Backup berkala tetap satu-satunya
             pemulihan yang berlaku di semua keadaan.
@@ -599,7 +599,7 @@ function InfoRow({ label, value, mono }: { label: string; value: string; mono?: 
   return (
     <div className="flex items-center justify-between gap-3 border-b border-line pb-2.5 last:border-0 last:pb-0">
       <dt className="text-xs text-ink-muted">{label}</dt>
-      <dd className={`truncate text-xs font-bold text-ink ${mono ? "font-mono text-[10px]" : ""}`}>
+      <dd className={`truncate text-xs font-bold text-ink ${mono ? "font-mono text-xs" : ""}`}>
         {value}
       </dd>
     </div>
@@ -624,7 +624,7 @@ function ToggleRow({
       <span className="mt-0.5 text-ink-faint">{icon}</span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold text-ink">{title}</span>
-        <span className="mt-0.5 block text-[11px] leading-relaxed text-ink-muted">{description}</span>
+        <span className="mt-0.5 block text-xs leading-relaxed text-ink-muted">{description}</span>
       </span>
       <input
         type="checkbox"
@@ -637,7 +637,7 @@ function ToggleRow({
         className="relative mt-0.5 h-6 w-11 shrink-0 rounded-full bg-surface-3 transition-colors duration-200 peer-checked:bg-brand peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--ring)]"
       >
         <span
-          className={`absolute top-0.5 size-5 rounded-full bg-surface shadow-sm transition-all duration-200 ${
+          className={`absolute top-0.5 size-5 rounded-full bg-surface shadow-sm transition duration-200 ${
             checked ? "left-[22px]" : "left-0.5"
           }`}
         />

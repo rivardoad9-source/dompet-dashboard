@@ -60,7 +60,7 @@ export function GoalsPreviewCard({ goals, privacy }: { goals: Goal[]; privacy: b
                       label={`Progres ${goal.name}`}
                     />
 
-                    <p className="mt-1.5 text-[11px] text-ink-faint">
+                    <p className="mt-1.5 text-xs text-ink-faint">
                       {privacy ? "••••" : formatCompact(p.saved)} dari{" "}
                       {privacy ? "••••" : formatCompact(goal.target)}
                       {p.done ? " · tercapai 🎉" : p.monthsLeft ? ` · sisa ${p.monthsLeft} bln` : ""}

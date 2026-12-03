@@ -200,7 +200,7 @@ export function AvatarCropSheet({
         </div>
 
         <div className="flex items-center justify-between gap-3">
-          <p className="text-[11px] leading-relaxed text-ink-muted">
+          <p className="text-xs leading-relaxed text-ink-muted">
             Disimpan sebagai persegi 128px, sekitar 8 KB — tidak menggerus kuota penyimpanan.
           </p>
           <Button

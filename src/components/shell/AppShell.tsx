@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useHydration, useStore } from "@/lib/store";
 import { ToastProvider } from "@/components/ui/Toast";
 import { TransactionSheetProvider } from "@/components/transaction/TransactionSheetProvider";
+import { TransactionDetailProvider } from "@/components/transaction/TransactionDetail";
 import { BottomNav } from "./BottomNav";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
@@ -37,38 +38,58 @@ function SaveFailedBanner() {
       className="dp-safe-top sticky top-0 z-30 px-4 py-2.5 text-center"
       style={{ background: "var(--danger)", color: "var(--on-danger)" }}
     >
-      <p className="text-[11px] font-bold leading-snug">
+      <p className="text-xs font-bold leading-snug">
         Perubahan terakhir TIDAK tersimpan — penyimpanan browser penuh atau diblokir.
       </p>
-      <Link href="/pengaturan" className="text-[11px] font-semibold underline underline-offset-2">
+      <Link href="/pengaturan" className="text-xs font-semibold underline underline-offset-2">
         Ambil backup sekarang sebelum data hilang
       </Link>
     </div>
   );
 }
 
+/** Tandai sesi ini sudah melihat animasi pembukaan — lihat `.dp-seen` di globals.css. */
+function useOpeningPlayedOnce() {
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      try {
+        sessionStorage.setItem("dompet.seen", "1");
+      } catch {
+        /* mode privat: animasinya diputar ulang, tidak masalah */
+      }
+      document.documentElement.classList.add("dp-seen");
+    }, 1600);
+    return () => window.clearTimeout(t);
+  }, []);
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   useHydration();
+  useOpeningPlayedOnce();
 
   return (
     <ToastProvider>
       <TransactionSheetProvider>
-        <div className="dp-no-print min-h-dvh bg-bg">
-          <SaveFailedBanner />
-          <Sidebar />
+        <TransactionDetailProvider>
+          {/* Tanpa latar sendiri: latar halaman (termasuk langit di tema
+              Langit) dilukis oleh <body>. */}
+          <div className="dp-no-print min-h-dvh">
+            <SaveFailedBanner />
+            <Sidebar />
 
-          <div className="lg:pl-[264px]">
-            <Topbar />
-            <main
-              id="konten"
-              className="mx-auto w-full max-w-app px-4 pb-32 pt-4 lg:max-w-shell lg:px-8 lg:pb-12 lg:pt-6"
-            >
-              {children}
-            </main>
+            <div className="lg:pl-[264px]">
+              <Topbar />
+              <main
+                id="konten"
+                className="mx-auto w-full max-w-app px-4 pb-32 pt-4 lg:max-w-shell lg:px-8 lg:pb-12 lg:pt-6"
+              >
+                {children}
+              </main>
+            </div>
+
+            <BottomNav />
           </div>
-
-          <BottomNav />
-        </div>
+        </TransactionDetailProvider>
       </TransactionSheetProvider>
     </ToastProvider>
   );
@@ -87,6 +108,10 @@ export function AppShell({ children }: { children: ReactNode }) {
  * layar lebar — margin negatifnya hanya pernah bertemu `px-4 pt-4` milik `main`
  * versi mobile.
  *
+ * Di tema Langit `dp-glass` mengubahnya menjadi kartu kaca biasa yang duduk
+ * di atas langit (lihat `.dp-intro` di globals.css), bukan bidang yang
+ * menembus tepi layar.
+ *
  * `dp-panel` yang membuatnya gelap: di tema Mono kelas itu membalik token
  * permukaan dan tinta untuk seluruh subtree, jadi `text-ink` di dalamnya jadi
  * putih tanpa disebut. Di Midnight dan Glass kelas itu tidak berefek dan
@@ -102,9 +127,9 @@ export function PageIntro({
   action?: ReactNode;
 }) {
   return (
-    <div className="dp-panel -mx-4 -mt-4 mb-4 flex items-end justify-between gap-3 rounded-b-[28px] bg-surface px-5 pb-5 pt-5 lg:hidden">
+    <div className="dp-panel dp-glass dp-intro dp-rise -mx-4 -mt-4 mb-4 flex items-end justify-between gap-3 rounded-b-[28px] bg-surface px-5 pb-5 pt-5 lg:hidden">
       <div className="min-w-0">
-        <h1 className="text-xl font-extrabold tracking-tight text-ink">{title}</h1>
+        <h1 className="text-xl font-bold tracking-tight text-ink">{title}</h1>
         <p className="mt-0.5 text-xs text-ink-muted">{description}</p>
       </div>
       {action}

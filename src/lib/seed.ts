@@ -194,7 +194,7 @@ export function buildSeedState(now = new Date()): AppState {
     transactions: buildSeedTransactions(now),
     budgets: DEFAULT_BUDGETS,
     goals: buildSeedGoals(now),
-    settings: { name: "Rivardo", theme: "mono", privacy: false, heroMetric: "saldo", homeChart: "laju", avatar: "" },
+    settings: { name: "Rivardo", theme: "langit", privacy: false, heroMetric: "saldo", homeChart: "laju", avatar: "", uiVersion: 2 },
   };
 }
 
@@ -203,6 +203,6 @@ export function emptyState(): AppState {
     transactions: [],
     budgets: DEFAULT_BUDGETS,
     goals: [],
-    settings: { name: "Kamu", theme: "mono", privacy: false, heroMetric: "saldo", homeChart: "laju", avatar: "" },
+    settings: { name: "Kamu", theme: "langit", privacy: false, heroMetric: "saldo", homeChart: "laju", avatar: "", uiVersion: 2 },
   };
 }

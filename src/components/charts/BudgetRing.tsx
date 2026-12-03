@@ -134,7 +134,7 @@ export function BudgetRing({
               strokeDasharray={`${animate ? length * circumference : 0} ${circumference}`}
               strokeDashoffset={-offset * circumference}
               opacity={dimmed ? 0.32 : 1}
-              className="cursor-pointer transition-all duration-500 ease-out"
+              className="cursor-pointer transition duration-500 ease-out"
               onMouseEnter={() => setActive(row.categoryId)}
               onMouseLeave={() => setActive(null)}
               onFocus={() => setActive(row.categoryId)}
@@ -156,11 +156,11 @@ export function BudgetRing({
                 className="size-2 rounded-full"
                 style={{ background: `var(${activeRow.colorVar})` }}
               />
-              <p className="truncate text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+              <p className="truncate text-xs font-bold text-ink-muted">
                 {activeRow.label}
               </p>
             </div>
-            <p className="mt-1 text-2xl font-extrabold tracking-tight text-ink">
+            <p className="mt-1 text-2xl font-bold tracking-tight text-ink">
               {privacy ? "••••" : formatCompact(activeRow.spent)}
             </p>
             <p className="mt-0.5 text-xs text-ink-muted">
@@ -169,17 +169,17 @@ export function BudgetRing({
           </div>
         ) : (
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Terpakai</p>
+            <p className="text-xs font-bold text-ink-muted">Terpakai</p>
             <Percent
               value={overallPct}
-              className="mt-0.5 block text-[42px] font-extrabold leading-none tracking-tighter text-ink"
+              className="mt-0.5 block text-[32px] font-bold leading-none tracking-tight text-ink"
             />
             <p className="mt-1.5 text-xs font-medium text-ink-muted">
               {privacy ? "••••" : formatCompact(summary.spent)} /{" "}
               {privacy ? "••••" : formatCompact(summary.limit)}
             </p>
             <span
-              className="mt-2 inline-flex items-center gap-1.5 rounded-pill px-2.5 py-1 text-[11px] font-bold"
+              className="mt-2 inline-flex items-center gap-1.5 rounded-pill px-2.5 py-1 text-xs font-bold"
               style={{ color: `var(${status.colorVar})`, background: `var(${status.softVar})` }}
             >
               <span className="size-1.5 rounded-full" style={{ background: `var(${status.colorVar})` }} />

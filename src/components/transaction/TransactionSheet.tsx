@@ -13,6 +13,9 @@ import { ConfirmDialog } from "@/components/ui/Feedback";
 import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
+import { useReducedMotion } from "@/lib/hooks";
+import { emitTxSaved, takeFullCelebration, type TxSavedDetail } from "@/lib/motion-events";
+import type { SheetOrigin } from "./TransactionSheetProvider";
 
 const QUICK = [10_000, 25_000, 50_000, 100_000, 250_000];
 
@@ -34,16 +37,23 @@ function initialForm(editing: Transaction | null): FormState {
 
 /** Quick-input bottom sheet from PRD §3A: nominal, in/out, kategori, catatan, tanggal. */
 export function TransactionSheet({
+  open,
   onClose,
   editing,
+  origin,
 }: {
+  open: boolean;
   onClose: () => void;
   editing: Transaction | null;
+  origin: SheetOrigin | null;
 }) {
   const toast = useToast();
+  const reduced = useReducedMotion();
   const [form, setForm] = useState<FormState>(() => initialForm(editing));
   const [touched, setTouched] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  /** Tombol simpan sedang berubah jadi tanda centang. */
+  const [saved, setSaved] = useState(false);
 
   const categories = categoriesOfType(form.type);
   const amountError = touched && form.amount <= 0 ? "Nominal harus lebih dari 0." : undefined;
@@ -74,13 +84,47 @@ export function TransactionSheet({
     if (editing) {
       actions.updateTransaction(editing.id, payload);
       toast.success("Transaksi diperbarui");
-    } else {
-      actions.addTransaction(payload);
-      toast.success(
-        `${form.type === "in" ? "Pemasukan" : "Pengeluaran"} ${formatIDR(form.amount)} dicatat`,
-      );
+      onClose();
+      return;
     }
-    onClose();
+
+    /*
+     * Transaksi baru. Sinyal dikirim SEBELUM data disimpan, supaya kartu saldo
+     * sempat menahan angka lamanya; setelah nominal yang terbang mendarat,
+     * barulah odometer berguling ke angka baru.
+     *
+     * Transaksi pertama dalam sesi mendapat versi penuh: tombol simpan berubah
+     * jadi centang, sheet kembali masuk ke tombol catat, lalu nominal terbang
+     * ke kartu saldo. Berikutnya cukup kartu saldo yang berdenyut, supaya
+     * mencatat lima transaksi beruntun tetap cepat.
+     */
+    const commit = (full: boolean, delay = 0) => {
+      const detail: TxSavedDetail = {
+        amount: payload.amount,
+        type: payload.type,
+        origin,
+        full,
+        delay,
+      };
+      emitTxSaved(detail);
+      actions.addTransaction(payload);
+      // Kartu saldo tidak ada di layar (halaman lain): toast yang memberi tahu.
+      if (!detail.handled) {
+        toast.success(
+          `${form.type === "in" ? "Pemasukan" : "Pengeluaran"} ${formatIDR(form.amount)} dicatat`,
+        );
+      }
+    };
+
+    const full = Boolean(origin) && !reduced && takeFullCelebration();
+    if (!full) {
+      commit(false);
+      onClose();
+      return;
+    }
+    setSaved(true);
+    commit(true, 680);
+    window.setTimeout(onClose, 680);
   }
 
   function remove() {
@@ -97,8 +141,9 @@ export function TransactionSheet({
   return (
     <>
       <Sheet
-        open
-        onClose={onClose}
+        open={open}
+        origin={origin}
+        onClose={saved ? () => {} : onClose}
         title={isEdit ? "Edit Transaksi" : "Catat Transaksi"}
         description={isEdit ? "Perbarui detail catatan ini." : "Isi nominal dulu, sisanya opsional."}
         footer={
@@ -114,9 +159,19 @@ export function TransactionSheet({
                 <Trash2 className="size-[18px]" />
               </Button>
             ) : null}
-            <Button size="lg" className="flex-1" onClick={submit}>
-              {isEdit ? "Simpan Perubahan" : "Simpan Transaksi"}
-            </Button>
+            <div className="flex flex-1 justify-center">
+              <Button
+                size="lg"
+                onClick={saved ? undefined : submit}
+                aria-label={saved ? "Tersimpan" : undefined}
+                className={cn("dp-save relative w-full overflow-hidden", saved && "dp-save-ok")}
+              >
+                <span className="dp-save-text">{isEdit ? "Simpan Perubahan" : "Simpan Transaksi"}</span>
+                <svg aria-hidden viewBox="0 0 24 24" className="dp-save-check absolute size-6" fill="none">
+                  <path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </Button>
+            </div>
           </div>
         }
       >
@@ -131,8 +186,9 @@ export function TransactionSheet({
             ]}
           />
 
-          <Field label="Nominal" error={amountError}>
+          <Field label="Nominal" htmlFor="tx-amount" error={amountError}>
             <AmountInput
+              id="tx-amount"
               value={form.amount}
               onValueChange={(amount) => patch({ amount })}
               autoFocus={!isEdit}
@@ -154,7 +210,7 @@ export function TransactionSheet({
                     aria-pressed={active}
                     className={cn(
                       "flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border p-2.5",
-                      "transition-all duration-200 ease-out active:scale-95",
+                      "transition duration-200 ease-out active:scale-95",
                       active
                         ? "border-transparent shadow-soft"
                         : "border-line bg-surface-2 hover:border-line-strong",
@@ -174,7 +230,7 @@ export function TransactionSheet({
                     />
                     <span
                       className={cn(
-                        "line-clamp-2 text-center text-[10px] font-semibold leading-tight",
+                        "line-clamp-2 text-center text-xs font-semibold leading-tight",
                         active ? "text-ink" : "text-ink-muted",
                       )}
                     >

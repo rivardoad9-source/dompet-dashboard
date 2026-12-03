@@ -45,7 +45,7 @@ function ChartTooltip({
   if (!active || !payload?.length) return null;
   return (
     <div className="rounded-xl border border-line bg-surface px-3 py-2.5 shadow-float">
-      <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-faint">{label}</p>
+      <p className="mb-1.5 text-xs font-bold text-ink-faint">{label}</p>
       <ul className="space-y-1">
         {payload.map((row) => (
           <li key={String(row.dataKey)} className="flex items-center gap-2 text-xs">

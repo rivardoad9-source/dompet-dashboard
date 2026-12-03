@@ -22,6 +22,7 @@ import { BudgetOverviewCard } from "@/components/home/BudgetOverviewCard";
 import { DailyCalendar } from "@/components/home/DailyCalendar";
 import { GoalsPreviewCard } from "@/components/home/GoalsPreviewCard";
 import { RecentActivityCard } from "@/components/home/RecentActivityCard";
+import { WeekCard } from "@/components/home/WeekCard";
 import { StatTiles } from "@/components/home/StatTiles";
 import { DeltaBadge } from "@/components/ui/Badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
@@ -60,8 +61,14 @@ export default function BerandaPage() {
         ? `Bulan ini ${Math.round(((current - average) / average) * 100)}% di atas rata-rata ${past.length} bulan sebelumnya.`
         : `Bulan ini ${Math.round(((average - current) / average) * 100)}% di bawah rata-rata ${past.length} bulan sebelumnya.`;
 
+    // Plafon bulan berjalan, bukan bulan yang dipilih: kartu minggu ini selalu
+    // tentang minggu ini, apa pun bulan yang sedang dibuka di pemilih.
+    const currentLimit = budgetSummary(state.transactions, state.budgets, monthKey(now)).limit;
+
     return {
       summary,
+      now,
+      currentLimit,
       totals,
       trend,
       burn,
@@ -83,32 +90,48 @@ export default function BerandaPage() {
   const kalender = homeChart === "kalender";
 
   return (
+    /*
+     * Urutan di ponsel mengikuti pertanyaan yang muncul saat membuka aplikasi:
+     * sisa uangku berapa, minggu ini sudah keluar berapa, anggaran mana yang
+     * menipis, dan apa saja yang baru dicatat. Analisis yang lebih dalam
+     * (laju, arus kas, sisa per bulan) menyusul di bawah.
+     *
+     * Di layar lebar kolom kanan memuat anggaran dan transaksi terakhir di
+     * samping kartu saldo; wadahnya ditempatkan eksplisit di baris pertama
+     * grid sehingga urutan DOM tetap urutan ponsel.
+     */
     <div className="space-y-4 lg:space-y-5">
-      {/* --- Saldo + metrik + ring --- */}
-      <div className="grid grid-cols-12 gap-4 lg:gap-5">
-        <div className="col-span-12 space-y-4 lg:space-y-5 xl:col-span-8">
+      <div className="grid grid-cols-1 gap-4 lg:gap-5 xl:grid-cols-12">
+        <div className="space-y-4 lg:space-y-5 xl:col-span-8">
           <BalanceHero
             balance={data.balance}
             saved={data.saved}
             totals={data.totals}
             summary={data.summary}
-            breakdown={data.breakdown}
             metric={heroMetric}
             monthKey={key}
             privacy={privacy}
           />
-          {/* Pemilih bulan duduk tepat di bawah kartu saldo, bukan di atasnya.
-              Kartu itu harus menempel di bawah topbar supaya terbaca sebagai
-              satu bidang hitam yang menutup layar, dan apa pun yang diletakkan
-              di atasnya merusak efek itu. Kontrolnya tetap terlihat tanpa
-              menggulir, dan tetap mengatur seluruh angka di halaman ini. */}
           <div className="flex items-center justify-between gap-3">
-            <p className="text-xs font-semibold text-ink-muted">
+            <p className="text-[13px] font-semibold text-ink-muted">
               Ringkasan <span className="text-ink">{monthLabel(key)}</span>
             </p>
             <MonthPicker value={key} onChange={setKey} compact />
           </div>
+          <WeekCard
+            transactions={state.transactions}
+            monthlyLimit={data.currentLimit}
+            privacy={privacy}
+            now={data.now}
+          />
+        </div>
 
+        <div className="space-y-4 lg:space-y-5 xl:col-span-4 xl:col-start-9 xl:row-span-2 xl:row-start-1">
+          <BudgetOverviewCard summary={data.summary} monthKey={key} privacy={privacy} />
+          <RecentActivityCard transactions={state.transactions} privacy={privacy} />
+        </div>
+
+        <div className="space-y-4 lg:space-y-5 xl:col-span-8 xl:col-start-1">
           <StatTiles
             summary={data.summary}
             expenseDelta={data.expenseDelta}
@@ -118,9 +141,8 @@ export default function BerandaPage() {
 
           {/* Tiga pertanyaan serumpun, satu kartu: "apakah saya belanja terlalu
               cepat bulan ini", "apakah bulan ini memang lebih boros dari
-              biasanya", dan "hari apa saja uangnya keluar". Digabung supaya
-              Beranda tidak bertambah panjang setiap kali ada sudut pandang
-              baru — pilihannya tersimpan, jadi tiap orang menetap di miliknya. */}
+              biasanya", dan "hari apa saja uangnya keluar". Pilihannya
+              tersimpan, jadi tiap orang menetap di miliknya. */}
           <Card>
             <CardHeader
               title={
@@ -138,7 +160,7 @@ export default function BerandaPage() {
                   <DeltaBadge value={data.expenseDelta} invert />
                 ) : (
                   <span
-                    className="inline-flex items-center gap-1.5 rounded-pill px-2.5 py-1 text-[11px] font-bold"
+                    className="inline-flex items-center gap-1.5 rounded-pill px-2.5 py-1 text-xs font-bold"
                     style={{
                       color: data.summary.pct > 100 ? "var(--danger)" : "var(--success)",
                       background:
@@ -175,7 +197,7 @@ export default function BerandaPage() {
               ) : banding ? (
                 <>
                   <ExpenseBarChart data={data.trend} activeKey={key} privacy={privacy} />
-                  <p className="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-ink-muted">
+                  <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-ink-muted">
                     <Activity className="mt-0.5 size-3.5 shrink-0 text-ink-faint" />
                     {data.compareText}
                   </p>
@@ -183,7 +205,7 @@ export default function BerandaPage() {
               ) : (
                 <>
                   <BurnChart data={data.burn} limit={data.summary.limit} privacy={privacy} />
-                  <p className="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-ink-muted">
+                  <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-ink-muted">
                     <Activity className="mt-0.5 size-3.5 shrink-0 text-ink-faint" />
                     Garis putus-putus adalah laju ideal. Kalau garis solid ada di atasnya, kamu
                     belanja lebih cepat dari plafon bulan ini.
@@ -192,10 +214,6 @@ export default function BerandaPage() {
               )}
             </CardBody>
           </Card>
-        </div>
-
-        <div className="col-span-12 xl:col-span-4">
-          <BudgetOverviewCard summary={data.summary} monthKey={key} privacy={privacy} />
         </div>
       </div>
 
@@ -206,7 +224,7 @@ export default function BerandaPage() {
             title="Arus Kas 6 Bulan"
             subtitle="Pemasukan vs pengeluaran"
             action={
-              <span className="hidden items-center gap-3 text-[11px] font-semibold text-ink-muted sm:flex">
+              <span className="hidden items-center gap-3 text-xs font-semibold text-ink-muted sm:flex">
                 <span className="flex items-center gap-1.5">
                   <span className="size-2 rounded-full" style={{ background: "var(--success)" }} />
                   Masuk
@@ -228,7 +246,7 @@ export default function BerandaPage() {
             title="Sisa per Bulan"
             subtitle="Pemasukan dikurangi pengeluaran"
             action={
-              <span className="text-[11px] font-semibold text-ink-muted">
+              <span className="text-xs font-semibold text-ink-muted">
                 {data.savingMonths} dari {data.trend.length} bulan surplus
               </span>
             }
@@ -239,15 +257,7 @@ export default function BerandaPage() {
         </Card>
       </div>
 
-      {/* --- Aktivitas & target --- */}
-      <div className="grid grid-cols-12 gap-4 lg:gap-5">
-        <div className="col-span-12 xl:col-span-7">
-          <RecentActivityCard transactions={state.transactions} privacy={privacy} />
-        </div>
-        <div className="col-span-12 xl:col-span-5">
-          <GoalsPreviewCard goals={state.goals} privacy={privacy} />
-        </div>
-      </div>
+      <GoalsPreviewCard goals={state.goals} privacy={privacy} />
     </div>
   );
 }

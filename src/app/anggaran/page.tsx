@@ -73,13 +73,13 @@ export default function AnggaranPage() {
           <CardBody className="pt-2">
             <div className="flex items-end justify-between gap-3">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                <p className="text-xs font-bold text-ink-muted">
                   Realisasi
                 </p>
                 <Money
                   value={summary.spent}
                   privacy={privacy}
-                  className="mt-0.5 block text-3xl font-extrabold tracking-tighter text-ink"
+                  className="mt-0.5 block text-3xl font-bold tracking-tight text-ink"
                 />
               </div>
               <p className="pb-1 text-sm font-semibold text-ink-muted">
@@ -122,7 +122,7 @@ export default function AnggaranPage() {
                   <AlertTriangle className="size-4" />
                   {alerts.length} kategori perlu perhatian
                 </p>
-                <ul className="mt-2 space-y-1 pl-6 text-[11px]" style={{ color: "var(--warning)" }}>
+                <ul className="mt-2 space-y-1 pl-6 text-xs" style={{ color: "var(--warning)" }}>
                   {alerts.slice(0, 3).map((r) => (
                     <li key={r.categoryId} className="list-disc">
                       {r.label} — {Math.round(r.pct)}% terpakai
@@ -139,7 +139,7 @@ export default function AnggaranPage() {
 
             {summary.limit > 0 ? (
               <div className="mt-6 border-t border-line pt-5">
-                <p className="mb-1 text-center text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                <p className="mb-1 text-center text-xs font-bold text-ink-muted">
                   Sebaran realisasi
                 </p>
                 <BudgetRing summary={summary} privacy={privacy} size={210} thickness={18} />
@@ -200,7 +200,7 @@ export default function AnggaranPage() {
                               className="mt-2"
                             />
 
-                            <span className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
+                            <span className="mt-1.5 flex items-center justify-between gap-2 text-xs">
                               <span className="text-ink-faint">
                                 {row.txCount} transaksi
                                 {row.remaining >= 0
@@ -221,7 +221,7 @@ export default function AnggaranPage() {
                               pengaturan plafon jadi tidak pernah ditemukan. */}
                           <span
                             aria-hidden
-                            className="grid size-7 shrink-0 place-items-center rounded-lg bg-surface-2 text-ink-faint transition-all duration-200 group-hover:bg-brand-soft group-hover:text-brand"
+                            className="grid size-7 shrink-0 place-items-center rounded-lg bg-surface-2 text-ink-faint transition duration-200 group-hover:bg-brand-soft group-hover:text-brand"
                           >
                             <Pencil className="size-3.5" />
                           </span>
@@ -286,7 +286,7 @@ export default function AnggaranPage() {
                     </span>
                   </span>
 
-                  <span className="w-9 shrink-0 text-right text-[11px] font-bold tabular-nums text-ink-faint">
+                  <span className="w-9 shrink-0 text-right text-xs font-bold tabular-nums text-ink-faint">
                     {Math.round(slice.share)}%
                   </span>
                 </li>
@@ -339,8 +339,8 @@ function Metric({
 }) {
   return (
     <div className="rounded-xl bg-surface-2 p-3">
-      <dt className="text-[10px] font-bold uppercase tracking-wider text-ink-muted">{label}</dt>
-      <dd className="mt-0.5 text-sm font-extrabold tabular-nums" style={{ color: `var(${colorVar})` }}>
+      <dt className="text-xs font-bold text-ink-muted">{label}</dt>
+      <dd className="mt-0.5 text-sm font-bold tabular-nums" style={{ color: `var(${colorVar})` }}>
         {privacy ? "••••••" : value}
       </dd>
     </div>
@@ -371,7 +371,7 @@ function CategoryPickerSheet({
               key={cat.id}
               type="button"
               onClick={() => onPick(cat.id)}
-              className="flex cursor-pointer flex-col items-start gap-2 rounded-xl border border-line bg-surface-2 p-3 text-left transition-all duration-200 hover:border-brand hover:bg-surface active:scale-95"
+              className="flex cursor-pointer flex-col items-start gap-2 rounded-xl border border-line bg-surface-2 p-3 text-left transition duration-200 hover:border-brand hover:bg-surface active:scale-95"
             >
               <Icon className="size-[18px]" style={{ color: `var(${cat.colorVar})` }} />
               <span className="text-xs font-semibold text-ink">{cat.label}</span>

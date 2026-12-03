@@ -37,7 +37,7 @@ export function PrintStatement({
     <div className="dp-print-only text-[11pt] text-black">
       {/* Kop */}
       <header style={{ borderBottom: "2px solid #000", paddingBottom: "8pt" }}>
-        <h1 className="text-[20pt] font-extrabold leading-tight">Laporan Keuangan</h1>
+        <h1 className="text-[20pt] font-bold leading-tight">Laporan Keuangan</h1>
         <p className="mt-1 text-[11pt]">
           {ownerName ? `${ownerName} · ` : ""}
           {scopeLabel}

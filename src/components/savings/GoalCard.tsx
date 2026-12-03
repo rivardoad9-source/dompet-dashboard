@@ -52,7 +52,7 @@ export function GoalCard({
         <Money
           value={p.saved}
           privacy={privacy}
-          className="text-2xl font-extrabold tracking-tighter text-ink"
+          className="text-2xl font-bold tracking-tight text-ink"
         />
         <span className="pb-0.5 text-xs font-semibold text-ink-muted">
           / {privacy ? "••••" : formatCompact(goal.target)}
@@ -67,7 +67,7 @@ export function GoalCard({
         label={`Progres ${goal.name}`}
       />
 
-      <div className="mt-2 flex items-center justify-between gap-2 text-[11px]">
+      <div className="mt-2 flex items-center justify-between gap-2 text-xs">
         <span className="font-bold tabular-nums" style={{ color: `var(${goal.colorVar})` }}>
           {Math.round(p.pct)}% tercapai
         </span>
@@ -88,14 +88,14 @@ export function GoalCard({
           </p>
         ) : (
           <>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+            <p className="text-xs font-bold text-ink-muted">
               Rekomendasi setoran
             </p>
-            <p className="mt-0.5 text-sm font-extrabold tabular-nums text-ink">
+            <p className="mt-0.5 text-sm font-bold tabular-nums text-ink">
               {privacy ? "••••••" : formatIDR(p.suggested)}
               <span className="text-xs font-medium text-ink-faint"> / bulan</span>
             </p>
-            <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-ink-faint">
+            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-ink-faint">
               <CalendarClock className="size-3.5 shrink-0" />
               {goal.deadline
                 ? `${p.monthsLeft} bulan lagi · target ${formatDate(goal.deadline)}`

@@ -41,7 +41,7 @@ export const viewport: Viewport = {
   // bawaan sekarang gelap, dan `applyTheme()` menimpa isi meta ini begitu tema
   // tersimpan dibaca. Dua tag `theme-color` justru membuat penimpaan itu meleset
   // ke tag yang salah, karena `querySelector` hanya mengambil yang pertama.
-  themeColor: "#f5f5f4",
+  themeColor: "#3f6fa9",
 };
 
 /**
@@ -49,19 +49,20 @@ export const viewport: Viewport = {
  * palette. It mutates `data-theme` on <html>, which is why the element below
  * carries `suppressHydrationWarning`.
  */
-const THEME_BOOTSTRAP = `(function(){try{var s=localStorage.getItem("dompet.state.v1");var t=s?JSON.parse(s).settings.theme:null;if(!t||t==="warm"||t==="noir"){t="mono";}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme="mono";}})();`;
+const THEME_BOOTSTRAP = `(function(){var d=document.documentElement;try{if(sessionStorage.getItem("dompet.seen")){d.classList.add("dp-seen");}}catch(e){}try{var s=localStorage.getItem("dompet.state.v1");var g=s?JSON.parse(s).settings:null;var t=g?g.theme:null;if(!t||t==="warm"||t==="noir"||t==="glass"||(t==="mono"&&!(g.uiVersion>=2))){t="langit";}d.dataset.theme=t;}catch(e){d.dataset.theme="langit";}})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="id"
-      data-theme="mono"
+      data-theme="langit"
       suppressHydrationWarning
       className={`${jakarta.variable} h-full antialiased`}
     >
       <head>
-        {/* Runs before first paint so a Midnight or Glass user never sees a flash
-            of Mono. `suppressHydrationWarning`: React must not reconcile a script
+        {/* Runs before first paint so a Mono or Midnight user never sees a flash
+            of Langit. It also marks a session that has already played the
+            opening animation, so revisiting a tab does not replay it. `suppressHydrationWarning`: React must not reconcile a script
             whose side effect (mutating data-theme) it did not perform itself. */}
         <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
       </head>

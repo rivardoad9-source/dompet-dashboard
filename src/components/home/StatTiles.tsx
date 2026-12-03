@@ -59,11 +59,11 @@ function Tile({
             />
           )}
         </div>
-        <p className="mt-3 flex items-center gap-1 truncate text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+        <p className="mt-3 flex items-center gap-1 truncate text-xs font-bold text-ink-muted">
           {label}
         </p>
-        <p className="mt-0.5 truncate text-xl font-extrabold tracking-tight text-ink">{value}</p>
-        <p className="mt-1 truncate text-[11px] text-ink-faint">{hint}</p>
+        <p className="mt-0.5 truncate text-xl font-bold tracking-tight text-ink">{value}</p>
+        <p className="mt-1 truncate text-xs text-ink-faint">{hint}</p>
       </Link>
     </Card>
   );
@@ -116,7 +116,7 @@ export function StatTiles({
               >
                 <Flame className="size-[18px]" />
               </span>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+              <span className="text-xs font-bold text-ink-muted">
                 Anggaran bulan ini
               </span>
             </span>
@@ -124,7 +124,7 @@ export function StatTiles({
           </div>
 
           <div className="mt-3 flex items-baseline gap-1.5">
-            <span className="text-2xl font-extrabold tracking-tight text-ink">
+            <span className="text-2xl font-bold tracking-tight text-ink">
               {mask(summary.spent)}
             </span>
             <span className="text-sm font-semibold text-ink-faint">
@@ -147,7 +147,7 @@ export function StatTiles({
             className="mt-2.5"
           />
 
-          <p className="mt-2 flex items-center gap-1 text-[11px] text-ink-faint">
+          <p className="mt-2 flex items-center gap-1 text-xs text-ink-faint">
             {txCount} transaksi · {summary.rows.length} kategori aktif
             <ChevronRight
               aria-hidden

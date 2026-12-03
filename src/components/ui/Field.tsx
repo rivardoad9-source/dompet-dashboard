@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 import { formatNumberInput, parseNumberInput } from "@/lib/format";
 
 const CONTROL =
-  "w-full rounded-xl border border-line bg-surface-2 px-3.5 text-sm text-ink placeholder:text-ink-faint " +
+  "w-full rounded-xl border border-line bg-surface-2 px-3.5 text-base text-ink placeholder:text-ink-faint sm:text-sm " +
   "transition-colors duration-200 hover:border-line-strong focus:border-brand focus:bg-surface focus:outline-none";
 
 /** Label is always visible — placeholders alone fail once a field is filled. */
@@ -102,7 +102,7 @@ export function AmountInput({
         onChange={(e) => onValueChange(parseNumberInput(e.target.value))}
         className={cn(
           CONTROL,
-          "h-16 pl-12 pr-4 text-right text-2xl font-extrabold tabular-nums tracking-tight",
+          "h-16 pl-12 pr-4 text-right text-2xl font-bold tabular-nums tracking-tight",
         )}
       />
     </div>

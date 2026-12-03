@@ -4,38 +4,57 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import type { Transaction } from "@/lib/types";
 import { TransactionSheet } from "./TransactionSheet";
 
+/** Titik layar tempat sheet "mekar" — biasanya pusat tombol catat. */
+export interface SheetOrigin {
+  x: number;
+  y: number;
+}
+
 interface SheetApi {
   /** Call with no argument to create, or with a transaction to edit it. */
-  open: (tx?: Transaction) => void;
+  open: (tx?: Transaction, opts?: { origin?: SheetOrigin }) => void;
   close: () => void;
+}
+
+interface Session {
+  key: number;
+  editing: Transaction | null;
+  origin: SheetOrigin | null;
+  open: boolean;
 }
 
 const Ctx = createContext<SheetApi | null>(null);
 
 export function TransactionSheetProvider({ children }: { children: ReactNode }) {
-  const [editing, setEditing] = useState<Transaction | null>(null);
-  const [open, setOpen] = useState(false);
+  /*
+   * Sheet tetap terpasang setelah ditutup supaya animasi keluarnya sempat
+   * berjalan; `key` baru di setiap pembukaan membuat isian formulir selalu
+   * mulai dari props, tanpa efek reset.
+   */
+  const [session, setSession] = useState<Session | null>(null);
 
   const api = useMemo<SheetApi>(
     () => ({
-      open: (tx) => {
-        setEditing(tx ?? null);
-        setOpen(true);
-      },
-      close: () => setOpen(false),
+      open: (tx, opts) =>
+        setSession({ key: Date.now(), editing: tx ?? null, origin: opts?.origin ?? null, open: true }),
+      close: () => setSession((s) => (s ? { ...s, open: false } : s)),
     }),
     [],
   );
 
-  const handleClose = useCallback(() => setOpen(false), []);
+  const handleClose = useCallback(() => setSession((s) => (s ? { ...s, open: false } : s)), []);
 
   return (
     <Ctx.Provider value={api}>
       {children}
-      {/* Mounted only while open, and keyed per record, so the form state
-          initialises from props instead of needing a reset effect. */}
-      {open ? (
-        <TransactionSheet key={editing?.id ?? "new"} onClose={handleClose} editing={editing} />
+      {session ? (
+        <TransactionSheet
+          key={session.key}
+          open={session.open}
+          onClose={handleClose}
+          editing={session.editing}
+          origin={session.origin}
+        />
       ) : null}
     </Ctx.Provider>
   );

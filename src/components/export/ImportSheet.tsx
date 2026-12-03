@@ -256,7 +256,7 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
             <span className="text-sm font-bold text-ink">
               {busy ? "Membaca…" : "Pilih file"}
             </span>
-            <span className="text-center text-[11px] leading-relaxed text-ink-muted">
+            <span className="text-center text-xs leading-relaxed text-ink-muted">
               <strong className="text-ink-muted">Excel (.xlsx)</strong> atau CSV dari aplikasi
               pencatat keuangan lain, rekening koran <strong className="text-ink-muted">PDF</strong>{" "}
               dari bank — juga file backup .json dari Dompet.
@@ -265,7 +265,7 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
 
           <div className="flex items-start gap-2.5 rounded-xl bg-surface-2 p-3">
             <FileText className="mt-0.5 size-4 shrink-0 text-ink-faint" />
-            <p className="text-[11px] leading-relaxed text-ink-muted">
+            <p className="text-xs leading-relaxed text-ink-muted">
               PDF-nya harus yang asli dari bank atau internet banking, bukan hasil scan atau
               foto — teksnya perlu bisa diseleksi. Kalau filenya terkunci password, buka dulu
               lalu simpan ulang tanpa password.
@@ -274,7 +274,7 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
 
           <div className="flex items-start gap-2.5 rounded-xl bg-surface-2 p-3">
             <Table2 className="mt-0.5 size-4 shrink-0 text-ink-faint" />
-            <p className="text-[11px] leading-relaxed text-ink-muted">
+            <p className="text-xs leading-relaxed text-ink-muted">
               Ekspor dari <em>Money Manager</em>, <em>Wallet</em>, dan sejenisnya bisa langsung
               dipilih tanpa dikonversi dulu. Kategori ber-emoji seperti <em>🍔 Food</em>, kolom{" "}
               <em>Income/Expense</em>, dan nominal seperti <em>Rp 25.000</em> atau{" "}
@@ -284,7 +284,7 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
         </div>
       ) : (
         <div className="space-y-5 pb-4">
-          <p className="text-[11px] leading-relaxed text-ink-muted">
+          <p className="text-xs leading-relaxed text-ink-muted">
             {pdf
               ? "Kolom di bawah dibaca dari tata letak tabel di PDF-mu. Periksa sekilas, betulkan yang keliru — tidak ada yang tersimpan sampai kamu menekan Impor."
               : "Ini tebakan otomatis dari judul kolom di filemu. Periksa sekilas, betulkan yang keliru — tidak ada yang tersimpan sampai kamu menekan Impor."}
@@ -293,7 +293,7 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
           {/* Dua hal yang khas rekening koran dan bisa diam-diam merusak hasil. */}
           {pdf?.hasBalance ? (
             <p
-              className="rounded-xl px-3 py-2.5 text-[11px] leading-relaxed"
+              className="rounded-xl px-3 py-2.5 text-xs leading-relaxed"
               style={{ background: "var(--warning-soft)", color: "var(--warning)" }}
             >
               <strong>Kolom Saldo terdeteksi dan sengaja dibiarkan kosong.</strong> Itu saldo
@@ -304,7 +304,7 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
 
           {pdf?.yearFilled ? (
             <p
-              className="rounded-xl px-3 py-2.5 text-[11px] leading-relaxed"
+              className="rounded-xl px-3 py-2.5 text-xs leading-relaxed"
               style={{ background: "var(--warning-soft)", color: "var(--warning)" }}
             >
               <strong>Tanggal di PDF ini ditulis tanpa tahun.</strong> Tahunnya diambil dari
@@ -379,13 +379,13 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
             </div>
 
             {preview?.skipped.length ? (
-              <p className="text-[11px] leading-relaxed text-ink-muted">
+              <p className="text-xs leading-relaxed text-ink-muted">
                 {preview.skipped.length} baris dilewati ({preview.skipped[0].reason}
                 {preview.skipped.length > 1 ? ", dan lainnya" : ""}).
               </p>
             ) : null}
 
-            <p className="text-[11px] text-ink-faint">
+            <p className="text-xs text-ink-faint">
               Tanggal dibaca sebagai{" "}
               <strong className="text-ink-muted">
                 {preview?.dayFirst ? "hari/bulan/tahun" : "bulan/hari/tahun"}
@@ -397,7 +397,7 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
           {/* Pratinjau */}
           {preview?.transactions.length ? (
             <div>
-              <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+              <p className="mb-2 text-xs font-bold text-ink-muted">
                 Pratinjau 5 baris pertama
               </p>
               <ul className="space-y-1.5">
@@ -406,14 +406,14 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
                     key={t.id}
                     className="flex items-center gap-3 rounded-xl bg-surface-2 px-3 py-2.5"
                   >
-                    <span className="w-24 shrink-0 text-[11px] font-semibold text-ink-muted">
+                    <span className="w-24 shrink-0 text-xs font-semibold text-ink-muted">
                       {formatDate(t.date)}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs font-semibold text-ink">
                         {t.note || getCategory(t.categoryId).label}
                       </span>
-                      <span className="block text-[10px] text-ink-faint">
+                      <span className="block text-xs text-ink-faint">
                         {getCategory(t.categoryId).label}
                       </span>
                     </span>
@@ -444,7 +444,7 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
 
           {mode === "replace" ? (
             <p
-              className="rounded-xl px-3 py-2.5 text-[11px] font-medium leading-relaxed"
+              className="rounded-xl px-3 py-2.5 text-xs font-medium leading-relaxed"
               style={{ background: "var(--danger-soft)", color: "var(--danger)" }}
             >
               Semua transaksi yang ada sekarang akan dihapus dan diganti isi file ini. Anggaran

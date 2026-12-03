@@ -1,6 +1,6 @@
 "use client";
 
-import { Sparkles, TrendingUp } from "lucide-react";
+import { TrendingUp, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
@@ -36,7 +36,7 @@ export function Sidebar() {
               aria-current={active ? "page" : undefined}
               className={cn(
                 "group relative flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold",
-                "transition-all duration-200 ease-out",
+                "transition duration-200 ease-out",
                 active
                   ? "bg-brand text-on-brand shadow-soft"
                   : "text-ink-muted hover:bg-surface-2 hover:text-ink",
@@ -61,17 +61,17 @@ export function Sidebar() {
           />
           <div className="relative">
             <div className="flex items-center gap-1.5">
-              <Sparkles className="size-3.5" />
-              <p className="text-[11px] font-bold uppercase tracking-wider">Saldo likuid</p>
+              <Wallet className="size-3.5" />
+              <p className="text-xs font-bold">Saldo likuid</p>
             </div>
-            <p className="mt-2 text-2xl font-extrabold tracking-tight">
+            <p className="mt-2 text-2xl font-bold tracking-tight">
               {hydrated
                 ? state.settings.privacy
                   ? "••••••"
                   : formatCompact(balance)
                 : "—"}
             </p>
-            <div className="mt-3 flex items-center gap-1.5 text-[11px] font-medium text-hero-ink-muted">
+            <div className="mt-3 flex items-center gap-1.5 text-xs font-medium text-hero-ink-muted">
               <TrendingUp className="size-3.5" />
               <span>
                 {hydrated ? `${Math.round(summary.pct)}% anggaran terpakai` : "Memuat…"}
@@ -81,7 +81,7 @@ export function Sidebar() {
         </div>
       </div>
 
-      <p className="border-t border-line px-6 py-4 text-[11px] text-ink-faint">
+      <p className="border-t border-line px-6 py-4 text-xs text-ink-faint">
         Dompet v1.1 · Data tersimpan lokal
       </p>
     </aside>

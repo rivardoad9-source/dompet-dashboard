@@ -40,7 +40,7 @@ export function Segmented<T extends string>({
             key={opt.value}
             className={cn(
               "relative flex flex-1 cursor-pointer items-center justify-center rounded-xl font-semibold",
-              "transition-all duration-200 ease-out",
+              "transition duration-200 ease-out",
               size === "sm" ? "h-8 text-xs" : "h-10 text-sm",
               active ? "shadow-sm" : "text-ink-muted hover:text-ink",
             )}
@@ -99,7 +99,7 @@ export function ChipRow<T extends string>({
             aria-pressed={active}
             className={cn(
               "shrink-0 cursor-pointer rounded-pill border px-3.5 py-2 text-xs font-semibold",
-              "transition-all duration-200 ease-out",
+              "transition duration-200 ease-out",
               active
                 ? "border-brand bg-brand text-on-brand"
                 : "border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink",

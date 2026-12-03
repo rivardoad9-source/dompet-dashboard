@@ -114,7 +114,7 @@ export function GoalEditorSheet({
                 aria-pressed={c === colorVar}
                 onClick={() => setColorVar(c)}
                 className={cn(
-                  "size-9 cursor-pointer rounded-xl transition-all duration-200",
+                  "size-9 cursor-pointer rounded-xl transition duration-200",
                   c === colorVar ? "ring-2 ring-offset-2" : "opacity-60 hover:opacity-100",
                 )}
                 style={
@@ -233,7 +233,7 @@ export function GoalHistorySheet({ goal, onClose }: { goal: Goal; onClose: () =>
                     </span>
                     <span className="block text-xs text-ink-muted">{formatDateHuman(d.date)}</span>
                   </span>
-                  <span className="shrink-0 text-sm font-extrabold tabular-nums text-ink">
+                  <span className="shrink-0 text-sm font-bold tabular-nums text-ink">
                     {formatIDR(d.amount)}
                   </span>
                   <button

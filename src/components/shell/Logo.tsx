@@ -33,8 +33,8 @@ export function Logo({ href = "/", className }: { href?: string; className?: str
     >
       <LogoMark className="transition-transform duration-200 group-hover:scale-105" />
       <span className="leading-tight">
-        <span className="block text-[17px] font-extrabold tracking-tight text-ink">Dompet</span>
-        <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-faint">
+        <span className="block text-[17px] font-bold tracking-tight text-ink">Dompet</span>
+        <span className="block text-xs font-semibold text-ink-faint">
           Personal Finance
         </span>
       </span>

@@ -83,7 +83,7 @@ export default function TabunganPage() {
                 <Money
                   value={totals.saved}
                   privacy={privacy}
-                  className="text-3xl font-extrabold tracking-tighter text-ink"
+                  className="text-3xl font-bold tracking-tight text-ink"
                 />
                 <span className="pb-1 text-sm font-semibold text-ink-muted">
                   / {privacy ? "••••" : formatCompact(totals.target)}
@@ -96,7 +96,7 @@ export default function TabunganPage() {
                 className="mt-3"
                 label="Total progres tabungan"
               />
-              <p className="mt-2 text-[11px] font-semibold text-ink-faint">
+              <p className="mt-2 text-xs font-semibold text-ink-faint">
                 {Math.round(totals.pct)}% dari total target terkumpul
               </p>
             </div>
@@ -192,9 +192,9 @@ function SummaryTile({
       >
         {icon}
       </span>
-      <p className="mt-2.5 text-[10px] font-bold uppercase tracking-wider text-ink-muted">{label}</p>
-      <p className="mt-0.5 truncate text-base font-extrabold tabular-nums text-ink">{value}</p>
-      <p className="mt-0.5 truncate text-[10px] text-ink-faint">{hint}</p>
+      <p className="mt-2.5 text-xs font-bold text-ink-muted">{label}</p>
+      <p className="mt-0.5 truncate text-base font-bold tabular-nums text-ink">{value}</p>
+      <p className="mt-0.5 truncate text-xs text-ink-faint">{hint}</p>
     </div>
   );
 }

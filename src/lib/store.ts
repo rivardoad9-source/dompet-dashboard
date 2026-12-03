@@ -109,7 +109,7 @@ function reconcile(raw: unknown): AppState {
     settings: { ...base.settings, ...(parsed.settings ?? {}) },
   };
 
-  return sanitizeAmounts(migrateIds(migrateTheme(state)));
+  return sanitizeAmounts(migrateIds(migrateTheme(state, parsed.settings?.uiVersion ?? 1)));
 }
 
 /**
@@ -121,12 +121,21 @@ function reconcile(raw: unknown): AppState {
  * CSS-nya memang jatuh ke `:root` (yang sekarang Mono), tapi pemilih tema di
  * Pengaturan tampil kosong dan tombol putar tema mulai dari awal daftar.
  */
-const RETIRED_THEMES: Record<string, ThemeName> = { warm: "mono", noir: "mono" };
+const RETIRED_THEMES: Record<string, ThemeName> = { warm: "langit", noir: "langit", glass: "langit" };
 
-function migrateTheme(state: AppState): AppState {
-  const next = RETIRED_THEMES[state.settings.theme as string];
-  if (!next) return state;
-  return { ...state, settings: { ...state.settings, theme: next } };
+/**
+ * Versi tampilan 2: Langit menggantikan Mono sebagai default.
+ *
+ * Data versi 1 yang masih memakai Mono dipindahkan ke Langit satu kali —
+ * Mono adalah default lama, jadi hampir pasti tidak pernah dipilih secara
+ * sadar. Midnight dibiarkan: itu pilihan aktif. Setelah `uiVersion` 2
+ * tersimpan, memilih Mono lagi di Pengaturan tidak akan ditimpa.
+ */
+function migrateTheme(state: AppState, storedVersion: number): AppState {
+  let theme = RETIRED_THEMES[state.settings.theme as string] ?? state.settings.theme;
+  if (storedVersion < 2 && theme === "mono") theme = "langit";
+  if (theme === state.settings.theme && state.settings.uiVersion === 2) return state;
+  return { ...state, settings: { ...state.settings, theme, uiVersion: 2 } };
 }
 
 /**
@@ -230,7 +239,11 @@ export function hydrateStore() {
     const blank = !stored || (!stored.transactions.length && !stored.goals.length);
 
     const next = wantsDemo && blank ? buildSeedState() : (stored ?? emptyState());
-    commit(next, !raw || (wantsDemo && blank));
+    // Data dari versi tampilan lama baru saja dimigrasi (tema → Langit);
+    // simpan sekali supaya migrasinya tidak diulang dan pilihan berikutnya
+    // dihormati. Isinya sendiri tidak berubah.
+    const upgraded = Boolean(raw) && stored?.settings.uiVersion === 2 && !raw!.includes('"uiVersion":2');
+    commit(next, !raw || (wantsDemo && blank) || upgraded);
   } catch {
     // Data tersimpan rusak. Tampilkan sesuatu, tapi JANGAN menyimpan —
     // menimpanya akan menghapus satu-satunya sisa yang mungkin masih bisa
@@ -252,9 +265,9 @@ export function hydrateStore() {
 }
 
 const THEME_COLORS: Record<string, string> = {
+  langit: "#3f6fa9",
   mono: "#f5f5f4",
   midnight: "#0d1230",
-  glass: "#0b1024",
 };
 
 export function applyTheme(theme: Settings["theme"]) {
@@ -262,7 +275,7 @@ export function applyTheme(theme: Settings["theme"]) {
   document.documentElement.dataset.theme = theme;
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", THEME_COLORS[theme] ?? THEME_COLORS.mono);
+    ?.setAttribute("content", THEME_COLORS[theme] ?? THEME_COLORS.langit);
 }
 
 /* ==========================================================================

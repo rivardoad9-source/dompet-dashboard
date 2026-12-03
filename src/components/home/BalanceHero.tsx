@@ -1,32 +1,40 @@
 "use client";
 
-import { ChevronDown, LayoutGrid, Plus, PiggyBank, type LucideIcon } from "lucide-react";
+import { ChevronDown, Eye, EyeOff, PiggyBank } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
-import { cn } from "@/lib/cn";
-import { formatCompact, monthLabel } from "@/lib/format";
-import { getCategory } from "@/lib/categories";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { formatCompact, formatIDR } from "@/lib/format";
+import { publishHero, resetHero } from "@/lib/hero-bus";
 import { getHeroMetric, heroLabel, type HeroContext, type HeroStat } from "@/lib/hero-metrics";
-import type { BudgetSummary, CategorySlice, MonthTotals } from "@/lib/stats";
+import { useReducedMotion } from "@/lib/hooks";
+import { TX_SAVED, type TxSavedDetail } from "@/lib/motion-events";
+import type { BudgetSummary, MonthTotals } from "@/lib/stats";
 import { actions } from "@/lib/store";
 import type { HeroMetric } from "@/lib/types";
-import { Money } from "@/components/ui/Money";
-import { useTransactionSheet } from "@/components/transaction/TransactionSheetProvider";
+import { Odometer } from "@/components/ui/Odometer";
 import { HeroMetricSheet } from "./HeroMetricSheet";
 
 /**
- * The "Header Saldo" from PRD §3A — the one card that anchors the dashboard.
+ * Kartu saldo — jangkar Beranda.
  *
- * Angka besarnya bisa diganti pengguna lewat label yang berfungsi sebagai
- * tombol; dua angka pendampingnya ikut menyesuaikan supaya tidak ada nominal
- * yang tampil dua kali dalam satu kartu. Tabelnya di `lib/hero-metrics.ts`.
+ * Angka besarnya bisa diganti lewat label yang berfungsi sebagai tombol; dua
+ * pendampingnya tampil sebagai kapsul ringkas di bawahnya. Tabel metriknya di
+ * `lib/hero-metrics.ts`.
+ *
+ * Gerakan yang hidup di kartu ini:
+ * - angka besar berguling (Odometer), termasuk dari nol saat pembukaan;
+ * - di tema Langit kartu ini kaca: kilau menyapu sesekali, dan cahaya serta
+ *   kemiringan kecil mengikuti kursor atau jari;
+ * - saat transaksi baru tersimpan untuk pertama kali dalam sesi, nominalnya
+ *   terbang dari tombol catat ke angka ini, lalu kartu memancarkan gelombang.
+ *   Selama nominal itu masih terbang, angka lama ditahan supaya gulirannya
+ *   terjadi tepat saat nominal mendarat.
  */
 export function BalanceHero({
   balance,
   saved,
   totals,
   summary,
-  breakdown,
   metric,
   monthKey: key,
   privacy,
@@ -35,24 +43,12 @@ export function BalanceHero({
   saved: number;
   totals: MonthTotals;
   summary: BudgetSummary;
-  breakdown: CategorySlice[];
   metric: HeroMetric;
   monthKey: string;
   privacy: boolean;
 }) {
-  const sheet = useTransactionSheet();
   const [picking, setPicking] = useState(false);
-
-  /*
-   * Filter kategori hidup di state komponen, bukan di pengaturan tersimpan.
-   *
-   * Metrik besar (`heroMetric`) adalah pilihan menetap — dipilih sekali, dipakai
-   * setiap hari. Menelusuri satu kategori adalah gerakan sekali pakai: dilihat,
-   * lalu ditinggalkan. Menyimpannya berarti pengguna membuka aplikasi besok dan
-   * menemukan angka utamanya masih tersaring tanpa ingat kenapa.
-   */
-  const [category, setCategory] = useState<string | null>(null);
-  const slice = category ? (breakdown.find((b) => b.categoryId === category) ?? null) : null;
+  const reduced = useReducedMotion();
 
   const context: HeroContext = {
     balance,
@@ -62,98 +58,159 @@ export function BalanceHero({
     budgetRemaining: summary.remaining,
     budgetLimit: summary.limit,
   };
-
   const active = getHeroMetric(metric);
+  const value = active.value(context);
+  const label = heroLabel(active, key);
+
+  /* ---- Tahan angka selama nominal terbang ---- */
+  const [held, setHeld] = useState<number | null>(null);
+  const valueRef = useRef(value);
+  useEffect(() => {
+    valueRef.current = value;
+  }, [value]);
+
+  const cardRef = useRef<HTMLDivElement>(null);
+  const amountRef = useRef<HTMLDivElement>(null);
+  const ringRef = useRef<HTMLDivElement>(null);
+  const deltaRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function onSaved(e: Event) {
+      const d = (e as CustomEvent<TxSavedDetail>).detail;
+      const amountEl = amountRef.current;
+      const ring = ringRef.current;
+      const delta = deltaRef.current;
+      if (!amountEl || !ring || !delta) return;
+
+      const pulse = () => {
+        replay(ring, "dp-hero-ring-go");
+        delta.textContent = `${d.type === "in" ? "+" : "−"} ${formatIDR(d.amount)}`;
+        delta.dataset.type = d.type;
+        replay(delta, "dp-hero-delta-go");
+      };
+
+      const target = amountEl.getBoundingClientRect();
+      const onScreen = target.bottom > 0 && target.top < window.innerHeight;
+      if (onScreen) d.handled = true;
+      if (!d.full || reduced || !d.origin || !onScreen) {
+        if (!reduced && onScreen) pulse();
+        return;
+      }
+
+      setHeld(valueRef.current);
+      window.setTimeout(() => {
+        const from = d.origin!;
+        const t2 = amountEl.getBoundingClientRect();
+        const token = document.createElement("div");
+        token.className = "dp-token";
+        token.textContent = `${d.type === "in" ? "+" : "−"} ${formatIDR(d.amount)}`;
+        document.body.appendChild(token);
+        const tx = t2.left + Math.min(t2.width, 220) / 2;
+        const ty = t2.top + t2.height / 2;
+        const mx = (from.x + tx) / 2 - 60;
+        const my = Math.min(from.y, ty) + (from.y - ty) * 0.3;
+        const at = (x: number, y: number, s: number) => `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${s})`;
+        const anim = token.animate(
+          [
+            { transform: at(from.x, from.y, 0.5), opacity: 0 },
+            { transform: at(mx, my, 1.05), opacity: 1, offset: 0.45 },
+            { transform: at(tx, ty, 0.45), opacity: 0 },
+          ],
+          { duration: 760, easing: "cubic-bezier(.45,0,.2,1)" },
+        );
+        anim.onfinish = anim.oncancel = () => {
+          token.remove();
+          setHeld(null);
+          pulse();
+        };
+      }, d.delay ?? 0);
+    }
+    window.addEventListener(TX_SAVED, onSaved);
+    return () => window.removeEventListener(TX_SAVED, onSaved);
+  }, [reduced]);
+
+  /* ---- Ringkasan untuk topbar saat kartu tergulir keluar ---- */
+  useEffect(() => {
+    publishHero({ label, text: privacy ? "Rp ••••••" : formatIDR(value), mounted: true });
+  }, [label, value, privacy]);
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([entry]) => publishHero({ visible: entry.isIntersecting }), {
+      rootMargin: "-64px 0px 0px 0px",
+    });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      resetHero();
+    };
+  }, []);
+
+  /* ---- Cahaya dan kemiringan yang mengikuti jari (hanya tema Langit) ---- */
+  usePointerGlow(cardRef, reduced);
+
+  /* Pembukaan: angka berguling dari nol, sekali per sesi. */
+  const [openingFrom] = useState(() => {
+    if (typeof document === "undefined") return undefined;
+    return document.documentElement.classList.contains("dp-seen") ? undefined : 0;
+  });
 
   return (
-    /*
-     * Di layar kecil kartu ini menembus padding halaman dan menempel di bawah
-     * topbar: sudut atas siku, sudut bawah membulat. Itu yang membuatnya
-     * terbaca sebagai satu bidang hitam yang menutup layar, bukan sebagai kartu
-     * pertama dari sebuah daftar. Di layar lebar ia kembali jadi kartu biasa,
-     * karena di sana ia duduk di dalam kolom grid bersama kartu lain.
-     */
-    <div className="dp-hero dp-rise relative -mx-4 -mt-4 overflow-hidden rounded-b-[28px] p-5 pt-6 text-hero-ink sm:p-6 lg:mx-0 lg:mt-0 lg:rounded-card lg:shadow-float">
-      {/* Ambient blobs — depth without an image request */}
-      <div aria-hidden className="absolute -right-16 -top-20 size-56 rounded-full bg-hero-ink/10 blur-2xl" />
-      <div aria-hidden className="absolute -bottom-24 -left-10 size-48 rounded-full bg-hero-ink/[0.07] blur-2xl" />
+    <div className="relative">
+      <div
+        ref={cardRef}
+        className="dp-hero dp-hero-card dp-rise relative -mx-4 -mt-4 overflow-hidden rounded-b-[28px] p-5 pt-6 text-hero-ink sm:p-6 lg:mx-0 lg:mt-0 lg:rounded-card lg:shadow-float"
+      >
+        <span aria-hidden className="dp-hero-glow" />
 
-      <div className="relative">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            {slice ? (
-              /* Saat disaring, label ini melaporkan kategorinya — bukan lagi
-                 pemilih metrik. Pemilihnya kembali begitu chip "Semua" ditekan. */
-              <p className="flex max-w-full items-center gap-1.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-hero-ink-muted">
-                <span className="truncate">
-                  {slice.label} · {monthLabel(key, true)}
-                </span>
-              </p>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setPicking(true)}
-                aria-haspopup="dialog"
-                aria-expanded={picking}
-                className={cn(
-                  "flex max-w-full cursor-pointer items-center gap-1.5 rounded-lg py-0.5 pr-1",
-                  "text-[11px] font-bold uppercase tracking-[0.14em] text-hero-ink-muted",
-                  "transition-colors duration-200 hover:text-hero-ink",
-                  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current",
-                )}
-              >
-                <span className="truncate">{heroLabel(active, key)}</span>
-                <ChevronDown className="size-3.5 shrink-0" strokeWidth={3} />
-              </button>
-            )}
-
-            <Money
-              value={slice ? slice.amount : active.value(context)}
-              privacy={privacy}
-              signed={slice ? false : active.signed}
-              className="mt-1.5 block text-[34px] font-extrabold leading-none tracking-tighter sm:text-[40px]"
-            />
-          </div>
-
-          <Link
-            href="/tabungan"
-            className="hidden shrink-0 items-center gap-2 rounded-xl bg-hero-ink/15 px-3 py-2 text-xs font-bold backdrop-blur transition-colors duration-200 hover:bg-hero-ink/25 sm:inline-flex"
+        <div className="relative flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setPicking(true)}
+            aria-haspopup="dialog"
+            aria-expanded={picking}
+            className="-ml-1 flex min-h-11 max-w-full cursor-pointer items-center gap-1.5 rounded-lg px-1 text-[13px] font-medium text-hero-ink-muted transition-colors duration-200 hover:text-hero-ink"
           >
-            <PiggyBank className="size-4" />
-            {privacy ? "••••" : formatCompact(saved)} tersimpan
-          </Link>
+            <span className="truncate">{label}</span>
+            <ChevronDown aria-hidden className="size-4 shrink-0" strokeWidth={2.4} />
+          </button>
+          <div className="flex shrink-0 items-center gap-1">
+            <Link
+              href="/tabungan"
+              className="hidden items-center gap-2 rounded-xl bg-hero-ink/10 px-3 py-2 text-xs font-semibold transition-colors duration-200 hover:bg-hero-ink/15 sm:inline-flex"
+            >
+              <PiggyBank aria-hidden className="size-4" />
+              {privacy ? "••••" : formatCompact(saved)} tersimpan
+            </Link>
+            <button
+              type="button"
+              onClick={() => actions.setSettings({ privacy: !privacy })}
+              aria-pressed={privacy}
+              aria-label={privacy ? "Tampilkan nominal" : "Sembunyikan nominal"}
+              className="-mr-2 grid size-11 cursor-pointer place-items-center rounded-full text-hero-ink-muted transition duration-150 ease-[var(--ease-out)] hover:bg-hero-ink/10 hover:text-hero-ink active:scale-90"
+            >
+              {privacy ? <EyeOff aria-hidden className="size-5" /> : <Eye aria-hidden className="size-5" />}
+            </button>
+          </div>
         </div>
 
-        <CategoryRow breakdown={breakdown} value={category} onChange={setCategory} />
-
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          {slice ? (
-            <>
-              <PlainStat label="Transaksi" value={`${slice.count}`} />
-              <PlainStat label="Dari pengeluaran" value={`${Math.round(slice.share)}%`} />
-            </>
-          ) : (
-            active.companions.map((stat) => (
-              <Stat
-                key={stat.label}
-                stat={stat}
-                context={context}
-                monthKey={key}
-                privacy={privacy}
-              />
-            ))
-          )}
+        <div ref={amountRef} className="relative mt-1 inline-block">
+          <Odometer
+            value={held ?? value}
+            from={openingFrom}
+            privacy={privacy}
+            className="text-[32px] font-bold tracking-tight"
+          />
         </div>
 
-        <button
-          type="button"
-          onClick={() => sheet.open()}
-          className="mt-5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-hero-ink/15 py-3 text-sm font-bold backdrop-blur transition-all duration-200 hover:bg-hero-ink/25 active:scale-[0.99] lg:hidden"
-        >
-          <Plus className="size-4" strokeWidth={2.6} />
-          Catat Transaksi
-        </button>
+        <div className="relative mt-4 flex flex-wrap gap-2">
+          {active.companions.map((stat) => (
+            <Capsule key={stat.label} stat={stat} context={context} monthKey={key} privacy={privacy} />
+          ))}
+        </div>
       </div>
+      <div ref={ringRef} aria-hidden className="dp-hero-ring pointer-events-none absolute inset-0" />
+      <div ref={deltaRef} aria-hidden className="dp-hero-delta pointer-events-none absolute right-5 top-14" />
 
       <HeroMetricSheet
         open={picking}
@@ -168,84 +225,18 @@ export function BalanceHero({
   );
 }
 
+function replay(el: HTMLElement, cls: string) {
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+
 /**
- * Deret kategori yang menyaring angka besar di atasnya.
- *
- * Isinya hanya kategori yang benar-benar punya pengeluaran bulan ini, urut dari
- * yang terbesar — deret tetap berisi delapan kategori memaksa pengguna
- * menggulir melewati chip yang semuanya nol. Kalau bulan itu belum ada
- * pengeluaran sama sekali, deretnya tidak digambar: tidak ada yang bisa
- * disaring, dan baris kosong hanya menambah tinggi kartu.
+ * Kapsul pendamping: ikon arah dan nominal. Labelnya tetap dibacakan pembaca
+ * layar, tapi tidak ditulis — ikon panah masuk/keluar sudah cukup jelas dan
+ * kapsul jadi muat berdua dalam satu baris.
  */
-function CategoryRow({
-  breakdown,
-  value,
-  onChange,
-}: {
-  breakdown: CategorySlice[];
-  value: string | null;
-  onChange: (value: string | null) => void;
-}) {
-  if (!breakdown.length) return null;
-
-  const chips: Array<{ id: string | null; label: string; icon: LucideIcon }> = [
-    { id: null, label: "Semua", icon: LayoutGrid },
-    ...breakdown.map((b) => ({
-      id: b.categoryId,
-      label: getCategory(b.categoryId).label,
-      icon: getCategory(b.categoryId).icon,
-    })),
-  ];
-
-  return (
-    <div
-      className="dp-no-scrollbar -mx-5 mt-5 flex gap-2 overflow-x-auto px-5 sm:-mx-6 sm:px-6"
-      role="group"
-      aria-label="Saring angka utama per kategori"
-    >
-      {chips.map((chip) => {
-        const active = chip.id === value;
-        const Icon = chip.icon;
-        return (
-          <button
-            key={chip.id ?? "all"}
-            type="button"
-            onClick={() => onChange(chip.id)}
-            aria-pressed={active}
-            className={cn(
-              "w-[76px] shrink-0 cursor-pointer rounded-2xl px-1.5 py-2.5",
-              "transition-colors duration-200 ease-out",
-              active ? "bg-brand text-on-brand" : "bg-hero-ink/10 hover:bg-hero-ink/20",
-            )}
-          >
-            <Icon className="mx-auto size-5" strokeWidth={2.2} />
-            {/* Dua baris, bukan dipotong: label kategori di sini panjang-panjang
-                ("Tagihan & Utilitas"), dan dipotong di satu baris membuat
-                beberapa chip terbaca sama persis. Tingginya dikunci supaya
-                chip satu baris dan dua baris tetap sejajar. */}
-            <span className="mt-1.5 flex h-[26px] items-center justify-center text-center text-[10px] font-bold leading-[1.15] [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] overflow-hidden">
-              {chip.label}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/** Kembaran `Stat` untuk angka yang bukan nominal — jumlah transaksi, persentase. */
-function PlainStat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl bg-hero-ink/10 p-3 backdrop-blur">
-      <span className="block truncate text-[10px] font-bold uppercase tracking-wider text-hero-ink-muted">
-        {label}
-      </span>
-      <span className="mt-1 block text-lg font-extrabold tracking-tight">{value}</span>
-    </div>
-  );
-}
-
-function Stat({
+function Capsule({
   stat,
   context,
   monthKey: key,
@@ -257,22 +248,94 @@ function Stat({
   privacy: boolean;
 }) {
   const Icon = stat.icon;
-
+  const v = stat.value(context);
+  const tone = /masuk/i.test(stat.label) ? "in" : /keluar|realisasi/i.test(stat.label) ? "out" : "neutral";
   return (
-    <div className="rounded-xl bg-hero-ink/10 p-3 backdrop-blur">
-      <div className="flex items-center gap-1.5 text-hero-ink-muted">
-        <Icon className="size-3.5 shrink-0" />
-        <span className="truncate text-[10px] font-bold uppercase tracking-wider">
-          {heroLabel(stat, key)}
-        </span>
-      </div>
-      <Money
-        value={stat.value(context)}
-        privacy={privacy}
-        compact
-        signed={stat.signed}
-        className="mt-1 block text-lg font-extrabold tracking-tight"
-      />
-    </div>
+    <span className="dp-capsule inline-flex min-w-0 items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-[15px] font-semibold">
+      <span aria-hidden className="dp-capsule-icon grid size-7 shrink-0 place-items-center rounded-full" data-tone={tone}>
+        <Icon className="size-3.5" strokeWidth={2.4} />
+      </span>
+      <span className="sr-only">{heroLabel(stat, key)}: </span>
+      <span className="truncate tabular-nums">
+        {privacy ? "Rp ••••" : `${stat.signed && v > 0 ? "+" : ""}${formatIDR(v)}`}
+      </span>
+    </span>
   );
+}
+
+/**
+ * Cahaya lembut dan kemiringan kecil yang mengikuti penunjuk di atas kartu.
+ * Nilainya didekati per frame (bukan langsung disetel), jadi gerakannya
+ * mengalir dan tidak pernah melompat. Hanya aktif di tema Langit; tema lain
+ * tidak punya lapisan kilau, dan CSS-nya mengabaikan variabel ini.
+ */
+function usePointerGlow(ref: RefObject<HTMLDivElement | null>, reduced: boolean) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const P = { tx: 50, ty: 0, x: 50, y: 0, trx: 0, try_: 0, rx: 0, ry: 0, raf: 0, lt: 0 };
+    const langit = () => document.documentElement.dataset.theme === "langit";
+
+    const tick = (now: number) => {
+      const dt = P.lt ? Math.min(64, now - P.lt) : 16.7;
+      P.lt = now;
+      const k = 1 - Math.pow(0.86, dt / 16.7);
+      P.x += (P.tx - P.x) * k;
+      P.y += (P.ty - P.y) * k;
+      P.rx += (P.trx - P.rx) * k;
+      P.ry += (P.try_ - P.ry) * k;
+      el.style.setProperty("--px", `${P.x.toFixed(2)}%`);
+      el.style.setProperty("--py", `${P.y.toFixed(2)}%`);
+      el.style.setProperty("--rx", `${P.rx.toFixed(3)}deg`);
+      el.style.setProperty("--ry", `${P.ry.toFixed(3)}deg`);
+      const moving =
+        Math.abs(P.tx - P.x) + Math.abs(P.ty - P.y) + Math.abs(P.trx - P.rx) + Math.abs(P.try_ - P.ry) > 0.02;
+      if (moving) P.raf = requestAnimationFrame(tick);
+      else {
+        P.raf = 0;
+        P.lt = 0;
+      }
+    };
+    const kick = () => {
+      if (!P.raf) P.raf = requestAnimationFrame(tick);
+    };
+    const aim = (e: PointerEvent) => {
+      if (!langit()) return;
+      const r = el.getBoundingClientRect();
+      const u = (e.clientX - r.left) / r.width;
+      const v = (e.clientY - r.top) / r.height;
+      P.tx = u * 100;
+      P.ty = v * 100;
+      if (!reduced) {
+        P.try_ = (u - 0.5) * 6;
+        P.trx = -(v - 0.5) * 6;
+      }
+      kick();
+    };
+    const enter = (e: PointerEvent) => {
+      if (!langit()) return;
+      const r = el.getBoundingClientRect();
+      P.x = P.tx = ((e.clientX - r.left) / r.width) * 100;
+      P.y = P.ty = ((e.clientY - r.top) / r.height) * 100;
+      el.classList.add("dp-hov");
+      aim(e);
+    };
+    const leave = () => {
+      el.classList.remove("dp-hov");
+      P.trx = 0;
+      P.try_ = 0;
+      kick();
+    };
+    el.addEventListener("pointerenter", enter);
+    el.addEventListener("pointermove", aim);
+    el.addEventListener("pointerleave", leave);
+    el.addEventListener("pointercancel", leave);
+    return () => {
+      cancelAnimationFrame(P.raf);
+      el.removeEventListener("pointerenter", enter);
+      el.removeEventListener("pointermove", aim);
+      el.removeEventListener("pointerleave", leave);
+      el.removeEventListener("pointercancel", leave);
+    };
+  }, [ref, reduced]);
 }

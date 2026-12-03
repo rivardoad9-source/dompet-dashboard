@@ -43,7 +43,7 @@ export function Button({
       type={type}
       className={cn(
         "inline-flex cursor-pointer select-none items-center justify-center font-semibold",
-        "transition-all duration-200 ease-out",
+        "transition duration-200 ease-out",
         "disabled:pointer-events-none disabled:opacity-45",
         "[touch-action:manipulation]",
         VARIANTS[variant],
