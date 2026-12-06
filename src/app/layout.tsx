@@ -12,16 +12,16 @@ const jakarta = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: "Dompet — Personal Finance Dashboard",
-    template: "%s · Dompet",
+    default: "ZWallet",
+    template: "%s · ZWallet",
   },
   description:
-    "Mobile-first personal finance dashboard: log daily transactions, set monthly budgets, and reach your savings goals. Your data stays on your device.",
-  applicationName: "Dompet",
+    "Track cash spending, spot recurring bills, and see what you can safely spend today. Your data stays on your device.",
+  applicationName: "ZWallet",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: "Dompet",
+    title: "ZWallet",
     statusBarStyle: "default",
   },
   formatDetection: { telephone: false },
@@ -49,7 +49,7 @@ export const viewport: Viewport = {
  * palette. It mutates `data-theme` on <html>, which is why the element below
  * carries `suppressHydrationWarning`.
  */
-const THEME_BOOTSTRAP = `(function(){var d=document.documentElement;try{var s=localStorage.getItem("dompet.state.v1");var g=s?JSON.parse(s).settings:null;var t=g?g.theme:null;if(!t||t==="warm"||t==="noir"||t==="glass"||(t==="mono"&&!(g.uiVersion>=2))){t="langit";}d.dataset.theme=t;d.lang=g&&g.language==="id"?"id":"en";}catch(e){d.dataset.theme="langit";}})();`;
+const THEME_BOOTSTRAP = `(function(){var d=document.documentElement;try{var s=localStorage.getItem("dompet.state.v1");var g=s?JSON.parse(s).settings:null;d.dataset.theme="langit";d.lang=g&&g.language==="id"?"id":"en";}catch(e){d.dataset.theme="langit";}})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

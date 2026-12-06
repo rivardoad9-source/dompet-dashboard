@@ -1,6 +1,5 @@
 "use client";
 
-import { ThemePicker } from "@/components/settings/ThemePicker";
 import { useT } from "@/lib/use-t";
 import {
   Database,
@@ -9,8 +8,6 @@ import {
   FileJson,
   ImagePlus,
   Info,
-  Moon,
-  Palette,
   RotateCcw,
   Share2,
   ShieldAlert,
@@ -37,17 +34,14 @@ import {
 } from "@/lib/durability";
 import { exportBackupJson, readBackupFile, shareBackupJson } from "@/lib/export";
 import { monthKey } from "@/lib/format";
-import { HERO_METRICS } from "@/lib/hero-metrics";
 import { STORAGE_KEY, actions, useStore } from "@/lib/store";
-import type { HeroMetric } from "@/lib/types";
-import { PageIntro } from "@/components/shell/AppShell";
 import { AvatarCropSheet } from "@/components/shell/AvatarCropSheet";
 import { ExportSheet } from "@/components/export/ExportSheet";
 import { ImportSheet } from "@/components/export/ImportSheet";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { ConfirmDialog, Skeleton } from "@/components/ui/Feedback";
-import { Field, Input, Select } from "@/components/ui/Field";
+import { Field, Input } from "@/components/ui/Field";
 import { Segmented } from "@/components/ui/Segmented";
 import { useToast } from "@/components/ui/Toast";
 import { dateLocale, tr } from "@/lib/i18n";
@@ -90,7 +84,6 @@ export default function PengaturanPage() {
 
   return (
     <div className="space-y-4 lg:space-y-5">
-      <PageIntro title={tr("Pengaturan")} description={tr("Profil, tampilan, dan data")} />
 
       <div className="grid grid-cols-12 gap-4 lg:gap-5">
         {/* --- Data ---
@@ -206,7 +199,7 @@ export default function PengaturanPage() {
 
         {/* --- Profil --- */}
         <Card className="dp-rise col-span-12 xl:col-span-5">
-          <CardHeader title={tr("Profil")} subtitle={tr("Foto dan nama yang muncul di sapaan beranda")} />
+          <CardHeader title={tr("Profil")} subtitle={tr("Foto dan nama di aplikasi ini")} />
           <CardBody className="space-y-4 pt-2">
             <div className="flex items-center gap-4">
               {settings.avatar ? (
@@ -283,21 +276,8 @@ export default function PengaturanPage() {
 
         {/* --- Tampilan --- */}
         <Card className="dp-rise col-span-12 xl:col-span-6">
-          <CardHeader title={tr("Tampilan")} subtitle={tr("Tema dan privasi layar")} />
+          <CardHeader title={tr("Tampilan")} subtitle={tr("Bahasa dan privasi layar")} />
           <CardBody className="space-y-4 pt-2">
-            <Field label={t("Tema")}>
-              <ThemePicker
-                value={settings.theme}
-                onChange={(theme) => actions.setSettings({ theme })}
-                labels={{
-                  group: t("Tema"),
-                  byDefault: t("Bawaan"),
-                  name: (id) => (id === "langit" ? t("Biru Muda") : id === "mono" ? "Mono" : "Midnight"),
-                  hint: (id) => (id === "mono" ? t("Kartu arang, aksen lime") : t("Indigo gelap")),
-                }}
-              />
-            </Field>
-
             <Field label={t("Bahasa")}>
               <Segmented
                 name={t("Bahasa")}
@@ -310,24 +290,6 @@ export default function PengaturanPage() {
               />
             </Field>
 
-            <Field
-              label={tr("Angka utama di Beranda")}
-              htmlFor="hero-metric"
-              hint={tr("Bisa juga diganti dengan mengetuk labelnya langsung di kartu Beranda.")}
-            >
-              <Select
-                id="hero-metric"
-                value={settings.heroMetric}
-                onChange={(e) => actions.setSettings({ heroMetric: e.target.value as HeroMetric })}
-              >
-                {HERO_METRICS.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.label}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-
             <ToggleRow
               icon={<Eye className="size-4" />}
               title={tr("Sembunyikan nominal")}
@@ -336,18 +298,6 @@ export default function PengaturanPage() {
               onChange={(privacy) => actions.setSettings({ privacy })}
             />
 
-            <div className="flex items-start gap-2.5 rounded-xl bg-surface-2 p-3">
-              {settings.theme === "midnight" ? (
-                <Moon className="mt-0.5 size-4 shrink-0 text-ink-faint" />
-              ) : (
-                <Palette className="mt-0.5 size-4 shrink-0 text-ink-faint" />
-              )}
-              <p className="text-xs leading-relaxed text-ink-muted">
-                {tr("Warna diambil dari satu blok token di")}{" "}
-                <code className="rounded bg-surface-3 px-1 py-0.5 text-xs">src/app/globals.css</code>.{" "}
-                {tr("Ubah di sana untuk mengganti brand seluruh aplikasi.")}
-              </p>
-            </div>
           </CardBody>
         </Card>
 
@@ -569,8 +519,6 @@ function DataSafetyCard({
 
         <dl className="space-y-2.5">
           <InfoRow label={tr("Transaksi")} value={tr("{v0} catatan", { v0: transactions })} />
-          <InfoRow label={tr("Kategori dianggarkan")} value={tr("{v0} kategori", { v0: budgets })} />
-          <InfoRow label={tr("Target tabungan")} value={tr("{v0} target", { v0: goals })} />
           <InfoRow label={tr("Ukuran data")} value={`${(bytes / 1024).toFixed(1)} KB`} />
           <InfoRow
             label={tr("Backup terakhir")}

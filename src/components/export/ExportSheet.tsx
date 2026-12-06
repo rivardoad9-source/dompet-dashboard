@@ -98,7 +98,7 @@ export function ExportSheet({
   const [busy, setBusy] = useState<Format | null>(null);
   const [printing, setPrinting] = useState(false);
 
-  const summary = budgetSummary(state.transactions, state.budgets, monthKey);
+  const summary = budgetSummary(state.transactions, [], monthKey);
   const totals = monthTotals(state.transactions, monthKey);
   const breakdown = categoryBreakdown(state.transactions, monthKey);
 
@@ -148,7 +148,7 @@ export function ExportSheet({
         const outcome = await deliverBlob(
           blob,
           exportFilename("xlsx"),
-          tr("Transaksi {v0} dari Dompet", { v0: scopeLabel }),
+          tr("Transaksi {v0} dari ZWallet", { v0: scopeLabel }),
         );
         if (outcome !== "cancelled") {
           toast.success(tr("{v0} transaksi diekspor ke Excel", { v0: transactions.length }));
@@ -167,7 +167,7 @@ export function ExportSheet({
         const outcome = await deliverBlob(
           blob,
           exportFilename("png", "rekap"),
-          tr("Rekap {v0} dari Dompet", { v0: monthLabel(monthKey) }),
+          tr("Rekap {v0} dari ZWallet", { v0: monthLabel(monthKey) }),
         );
         if (outcome !== "cancelled") toast.success(tr("Gambar rekap dibuat"));
         return;

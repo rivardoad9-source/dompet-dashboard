@@ -17,7 +17,6 @@ import { tr } from "@/lib/i18n";
 export function PrintStatement({
   monthKey,
   transactions,
-  summary,
   totals,
   ownerName,
   scopeLabel,
@@ -32,7 +31,6 @@ export function PrintStatement({
   const rows = [...transactions].sort(
     (a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt,
   );
-  const budgeted = summary.rows.filter((r) => r.limit > 0 || r.spent > 0);
 
   return (
     <div className="dp-print-only text-[11pt] text-black">
@@ -44,7 +42,7 @@ export function PrintStatement({
           {scopeLabel}
         </p>
         <p className="mt-0.5 text-[9pt]" style={{ color: "#555" }}>
-          Dibuat {formatDate(new Date().toISOString().slice(0, 10))} · Dompet Personal Finance
+          {tr("Dibuat {v0} · ZWallet", { v0: formatDate(new Date().toISOString().slice(0, 10)) })}
         </p>
       </header>
 
@@ -60,50 +58,14 @@ export function PrintStatement({
               value={formatIDR(totals.net)}
               bold
             />
-            <SummaryRow
-              label={tr("Plafon anggaran")}
-              value={summary.limit > 0 ? formatIDR(summary.limit) : "—"}
-            />
-            <SummaryRow
-              label={tr("Realisasi terhadap plafon")}
-              value={summary.limit > 0 ? `${Math.round(summary.pct)}%` : "—"}
-            />
           </tbody>
         </table>
       </section>
 
-      {/* Anggaran per kategori */}
-      {budgeted.length > 0 ? (
-        <section style={{ marginTop: "16pt" }}>
-          <h2 className="text-[13pt] font-bold">{tr("Anggaran per Kategori")}</h2>
-          <table className="mt-2 w-full text-[10pt]" style={{ borderCollapse: "collapse" }}>
-            <thead className="dp-print-head">
-              <tr>
-                <Th>{tr("Kategori")}</Th>
-                <Th align="right">{tr("Plafon")}</Th>
-                <Th align="right">{tr("Realisasi")}</Th>
-                <Th align="right">{tr("Sisa")}</Th>
-                <Th align="right">%</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {budgeted.map((r) => (
-                <tr key={r.categoryId} className="dp-print-row">
-                  <Td>{r.label}</Td>
-                  <Td align="right">{r.limit > 0 ? formatIDR(r.limit) : "—"}</Td>
-                  <Td align="right">{formatIDR(r.spent)}</Td>
-                  <Td align="right">{r.limit > 0 ? formatIDR(r.remaining) : "—"}</Td>
-                  <Td align="right">{r.limit > 0 ? `${Math.round(r.pct)}%` : "—"}</Td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      ) : null}
 
       {/* Transaksi */}
       <section style={{ marginTop: "16pt" }}>
-        <h2 className="text-[13pt] font-bold">Rincian Transaksi ({rows.length})</h2>
+        <h2 className="text-[13pt] font-bold">{tr("Rincian Transaksi ({v0})", { v0: rows.length })}</h2>
         {rows.length ? (
           <table className="mt-2 w-full text-[9.5pt]" style={{ borderCollapse: "collapse" }}>
             <thead className="dp-print-head">

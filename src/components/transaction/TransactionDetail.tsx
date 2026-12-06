@@ -18,7 +18,7 @@ import { getCategory } from "@/lib/categories";
 import { formatDate, formatDateHuman, formatIDR, MASK, monthKey, monthLabel } from "@/lib/format";
 import { useMounted, useReducedMotion } from "@/lib/hooks";
 import { revealNav } from "@/lib/hero-bus";
-import { budgetSummary, monthTotals } from "@/lib/stats";
+import { monthTotals } from "@/lib/stats";
 import { actions, useStore } from "@/lib/store";
 import type { Transaction } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
@@ -393,10 +393,10 @@ function buildInsight(tx: Transaction, state: ReturnType<typeof useStore>["state
     return tr("{v0}% dari pemasukan {v1}, yang totalnya {v2}.", { v0: share, v1: monthLabel(key), v2: formatIDR(totals.income) });
   }
   const share = totals.expense ? Math.round((tx.amount / totals.expense) * 100) : 100;
-  const row = budgetSummary(state.transactions, state.budgets, key).rows.find((r) => r.categoryId === tx.categoryId);
   const base = tr("{v0}% dari pengeluaran {v1}.", { v0: share, v1: monthLabel(key) });
-  if (!row || !row.limit) return tr("{v0} Kategori ini belum punya plafon.", { v0: base });
-  return tr("{v0} Plafon {v1} terpakai {v2}% ({v3} dari {v4}).", { v0: base, v1: getCategory(tx.categoryId).label, v2: Math.round((row.spent / row.limit) * 100), v3: formatIDR(row.spent), v4: formatIDR(row.limit) });
+  const same = state.transactions.filter((t) => t.type === "out" && t.categoryId === tx.categoryId && t.date.startsWith(key));
+  const catTotal = same.reduce((s, t) => s + t.amount, 0);
+  return tr("{v0} {v1} bulan ini: {v2} kali, total {v3}.", { v0: base, v1: getCategory(tx.categoryId).label, v2: same.length, v3: formatIDR(catTotal) });
 }
 
 /* ==========================================================================
@@ -435,7 +435,7 @@ function ShareSheet({
     };
   }, [open, tx, privacy]);
 
-  const fileName = `dompet-${tx.date}-${(tx.note || getCategory(tx.categoryId).label).toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 30)}.png`;
+  const fileName = `zwallet-${tx.date}-${(tx.note || getCategory(tx.categoryId).label).toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 30)}.png`;
 
   function save() {
     if (!url) return;
@@ -453,7 +453,7 @@ function ShareSheet({
     const file = new File([blob], fileName, { type: "image/png" });
     if (navigator.canShare?.({ files: [file] })) {
       try {
-        await navigator.share({ files: [file], title: tr("Transaksi Dompet") });
+        await navigator.share({ files: [file], title: tr("Transaksi ZWallet") });
         onClose();
       } catch {
         /* dibatalkan pengguna */
@@ -527,7 +527,7 @@ async function drawReceipt(tx: Transaction, privacy: boolean): Promise<Blob | nu
   g.textAlign = "center";
   g.fillStyle = "#0f2438";
   g.font = `600 40px ${font}`;
-  g.fillText("Dompet", W / 2, 120);
+  g.fillText("ZWallet", W / 2, 120);
 
   // Kotak ikon kategori: huruf awal kategori di atas putih.
   g.fillStyle = "#ffffff";
@@ -572,7 +572,7 @@ async function drawReceipt(tx: Transaction, privacy: boolean): Promise<Blob | nu
   g.textAlign = "center";
   g.fillStyle = "#5a6d84";
   g.font = `500 30px ${font}`;
-  g.fillText("Dicatat di Dompet", W / 2, 1250);
+  g.fillText(tr("Dicatat dengan ZWallet"), W / 2, 1250);
 
   return new Promise((resolve) => c.toBlob(resolve, "image/png"));
 }

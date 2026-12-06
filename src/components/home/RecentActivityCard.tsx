@@ -41,7 +41,7 @@ export function RecentActivityCard({
           href="/riwayat"
           className="-mr-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-[13px] font-semibold text-brand transition-colors duration-200 hover:bg-brand-soft"
         >
-          Lihat semua
+          {tr("Lihat semua")}
           <ArrowRight aria-hidden className="size-3.5" />
         </Link>
       </div>

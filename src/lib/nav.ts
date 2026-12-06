@@ -1,4 +1,4 @@
-import { History, LayoutGrid, PiggyBank, Settings, Wallet, type LucideIcon } from "lucide-react";
+import { History, House, Repeat, Settings, SquarePlay, type LucideIcon } from "lucide-react";
 import { tr } from "./i18n";
 
 export interface NavItem {
@@ -18,10 +18,10 @@ function item(href: string, label: string, icon: LucideIcon, primary: boolean): 
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  item("/", "Beranda", LayoutGrid, true),
-  item("/anggaran", "Anggaran", Wallet, true),
-  item("/tabungan", "Tabungan", PiggyBank, true),
+  item("/", "Beranda", House, true),
+  item("/tagihan", "Tagihan", Repeat, true),
   item("/riwayat", "Riwayat", History, true),
+  item("/rekap", "Rekap", SquarePlay, true),
   item("/pengaturan", "Pengaturan", Settings, false),
 ];
 
@@ -32,5 +32,5 @@ export function isActivePath(pathname: string, href: string): boolean {
 }
 
 export function pageTitle(pathname: string): string {
-  return NAV_ITEMS.find((i) => isActivePath(pathname, i.href))?.label ?? "Dompet";
+  return NAV_ITEMS.find((i) => isActivePath(pathname, i.href))?.label ?? "ZWallet";
 }

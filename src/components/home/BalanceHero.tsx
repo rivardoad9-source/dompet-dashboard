@@ -1,18 +1,15 @@
 "use client";
 
-import { ChevronDown, Eye, EyeOff, PiggyBank } from "lucide-react";
-import Link from "next/link";
+import { Eye, EyeOff } from "lucide-react";
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { formatCompact, formatIDR } from "@/lib/format";
+import { formatIDR } from "@/lib/format";
 import { publishHero, resetHero } from "@/lib/hero-bus";
 import { getHeroMetric, heroLabel, type HeroContext, type HeroStat } from "@/lib/hero-metrics";
 import { useReducedMotion } from "@/lib/hooks";
 import { TX_SAVED, type TxSavedDetail } from "@/lib/motion-events";
-import type { BudgetSummary, MonthTotals } from "@/lib/stats";
+import type { MonthTotals } from "@/lib/stats";
 import { actions } from "@/lib/store";
-import type { HeroMetric } from "@/lib/types";
 import { Odometer } from "@/components/ui/Odometer";
-import { HeroMetricSheet } from "./HeroMetricSheet";
 import { tr } from "@/lib/i18n";
 
 /**
@@ -33,22 +30,18 @@ import { tr } from "@/lib/i18n";
  */
 export function BalanceHero({
   balance,
-  saved,
   totals,
-  summary,
-  metric,
   monthKey: key,
   privacy,
+  setAside = 0,
 }: {
   balance: number;
-  saved: number;
   totals: MonthTotals;
-  summary: BudgetSummary;
-  metric: HeroMetric;
   monthKey: string;
   privacy: boolean;
+  /** Setoran Tabungan dari versi lama: masih dikurangkan, jadi harus terlihat. */
+  setAside?: number;
 }) {
-  const [picking, setPicking] = useState(false);
   const reduced = useReducedMotion();
 
   const context: HeroContext = {
@@ -56,10 +49,10 @@ export function BalanceHero({
     income: totals.income,
     expense: totals.expense,
     net: totals.net,
-    budgetRemaining: summary.remaining,
-    budgetLimit: summary.limit,
+    budgetRemaining: 0,
+    budgetLimit: 0,
   };
-  const active = getHeroMetric(metric);
+  const active = getHeroMetric("saldo");
   const value = active.value(context);
   const label = heroLabel(active, key);
 
@@ -165,24 +158,8 @@ export function BalanceHero({
         <span aria-hidden className="dp-hero-glow" />
 
         <div className="relative flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => setPicking(true)}
-            aria-haspopup="dialog"
-            aria-expanded={picking}
-            className="-ml-1 flex min-h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-lg px-1 text-[13px] font-medium text-hero-ink-muted transition-colors duration-200 hover:text-hero-ink"
-          >
-            <span className="truncate">{label}</span>
-            <ChevronDown aria-hidden className="size-4 shrink-0" strokeWidth={2.4} />
-          </button>
+          <p className="min-h-9 truncate py-2 text-[13px] font-medium text-hero-ink-muted">{label}</p>
           <div className="flex shrink-0 items-center gap-1">
-            <Link
-              href="/tabungan"
-              className="hidden items-center gap-2 rounded-xl bg-hero-ink/10 px-3 py-2 text-xs font-semibold transition-colors duration-200 hover:bg-hero-ink/15 sm:inline-flex"
-            >
-              <PiggyBank aria-hidden className="size-4" />
-              {tr("{v0} tersimpan", { v0: privacy ? "••••" : formatCompact(saved) })}
-            </Link>
             <button
               type="button"
               onClick={() => actions.setSettings({ privacy: !privacy })}
@@ -209,19 +186,17 @@ export function BalanceHero({
             <Capsule key={stat.label} stat={stat} context={context} monthKey={key} privacy={privacy} />
           ))}
         </div>
+        {setAside > 0 ? (
+          <p className="relative mt-2.5 text-xs text-hero-ink-muted">
+            {tr("{v0} disisihkan di Tabungan versi lama, tidak dihitung di saldo.", {
+              v0: privacy ? "Rp ••••" : formatIDR(setAside),
+            })}
+          </p>
+        ) : null}
       </div>
       <div ref={ringRef} aria-hidden className="dp-hero-ring pointer-events-none absolute inset-0" />
       <div ref={deltaRef} aria-hidden className="dp-hero-delta pointer-events-none absolute right-5 top-14" />
 
-      <HeroMetricSheet
-        open={picking}
-        onClose={() => setPicking(false)}
-        value={active.id}
-        onChange={(heroMetric) => actions.setSettings({ heroMetric })}
-        context={context}
-        monthKey={key}
-        privacy={privacy}
-      />
     </div>
   );
 }

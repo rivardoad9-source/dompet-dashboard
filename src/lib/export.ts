@@ -64,7 +64,7 @@ export function exportTransactionsCsv(transactions: Transaction[], filename?: st
   const { csv, count } = buildTransactionsCsv(transactions);
   download(
     new Blob([`﻿${csv}`], { type: "text/csv;charset=utf-8;" }),
-    filename ?? `dompet-transaksi-${stamp()}.csv`,
+    filename ?? `zwallet-transaksi-${stamp()}.csv`,
   );
   return count;
 }
@@ -78,7 +78,7 @@ function backupPayload(state: AppState): { json: string; filename: string } {
   };
   return {
     json: JSON.stringify(payload, null, 2),
-    filename: `dompet-backup-${stamp()}.json`,
+    filename: `zwallet-backup-${stamp()}.json`,
   };
 }
 
@@ -164,7 +164,7 @@ export async function deliverBlob(
 
 /** Nama berkas berstempel tanggal, dipakai semua format ekspor. */
 export function exportFilename(extension: string, scope = "transaksi"): string {
-  return `dompet-${scope}-${stamp()}.${extension}`;
+  return `zwallet-${scope}-${stamp()}.${extension}`;
 }
 
 /**
@@ -182,7 +182,7 @@ export async function shareBackupJson(state: AppState): Promise<ShareOutcome> {
   const outcome = await deliverBlob(
     new Blob([json], { type: "application/json" }),
     filename,
-    tr("Backup data keuangan Dompet. Simpan filenya, lalu pulihkan lewat Pengaturan di perangkat baru."),
+    tr("Backup data keuangan ZWallet. Simpan filenya, lalu pulihkan lewat Pengaturan di perangkat baru."),
   );
 
   // Dibatalkan berarti tidak ada berkas yang benar-benar keluar, jadi jangan

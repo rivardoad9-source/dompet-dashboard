@@ -10,9 +10,17 @@ export interface SheetOrigin {
   y: number;
 }
 
+/** Isian awal untuk transaksi baru — dipakai "Record payment" di Bills. */
+export interface SheetPreset {
+  type: Transaction["type"];
+  amount: number;
+  categoryId: string;
+  note: string;
+}
+
 interface SheetApi {
   /** Call with no argument to create, or with a transaction to edit it. */
-  open: (tx?: Transaction, opts?: { origin?: SheetOrigin }) => void;
+  open: (tx?: Transaction, opts?: { origin?: SheetOrigin; preset?: SheetPreset }) => void;
   close: () => void;
 }
 
@@ -20,6 +28,7 @@ interface Session {
   key: number;
   editing: Transaction | null;
   origin: SheetOrigin | null;
+  preset: SheetPreset | null;
   open: boolean;
 }
 
@@ -36,7 +45,13 @@ export function TransactionSheetProvider({ children }: { children: ReactNode }) 
   const api = useMemo<SheetApi>(
     () => ({
       open: (tx, opts) =>
-        setSession({ key: Date.now(), editing: tx ?? null, origin: opts?.origin ?? null, open: true }),
+        setSession({
+          key: Date.now(),
+          editing: tx ?? null,
+          origin: opts?.origin ?? null,
+          preset: opts?.preset ?? null,
+          open: true,
+        }),
       close: () => setSession((s) => (s ? { ...s, open: false } : s)),
     }),
     [],
@@ -54,6 +69,7 @@ export function TransactionSheetProvider({ children }: { children: ReactNode }) 
           onClose={handleClose}
           editing={session.editing}
           origin={session.origin}
+          preset={session.preset}
         />
       ) : null}
     </Ctx.Provider>

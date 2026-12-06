@@ -1,13 +1,12 @@
 "use client";
 
-import { TrendingUp, Wallet } from "lucide-react";
+import { Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { formatCompact } from "@/lib/format";
 import { isActivePath, NAV_ITEMS } from "@/lib/nav";
-import { budgetSummary, liquidBalance } from "@/lib/stats";
-import { monthKey } from "@/lib/format";
+import { liquidBalance } from "@/lib/stats";
 import { useStore } from "@/lib/store";
 import { Logo } from "./Logo";
 import { tr } from "@/lib/i18n";
@@ -16,8 +15,6 @@ import { tr } from "@/lib/i18n";
 export function Sidebar() {
   const pathname = usePathname();
   const { state, hydrated } = useStore();
-  const key = monthKey(new Date());
-  const summary = budgetSummary(state.transactions, state.budgets, key);
   const balance = liquidBalance(state);
 
   return (
@@ -63,7 +60,7 @@ export function Sidebar() {
           <div className="relative">
             <div className="flex items-center gap-1.5">
               <Wallet className="size-3.5" />
-              <p className="text-xs font-bold">{tr("Saldo likuid")}</p>
+              <p className="text-xs font-bold">{tr("Saldo")}</p>
             </div>
             <p className="mt-2 text-2xl font-bold tracking-tight">
               {hydrated
@@ -72,18 +69,12 @@ export function Sidebar() {
                   : formatCompact(balance)
                 : "—"}
             </p>
-            <div className="mt-3 flex items-center gap-1.5 text-xs font-medium text-hero-ink-muted">
-              <TrendingUp className="size-3.5" />
-              <span>
-                {hydrated ? tr("{v0}% anggaran terpakai", { v0: Math.round(summary.pct) }) : tr("Memuat…")}
-              </span>
-            </div>
           </div>
         </div>
       </div>
 
       <p className="border-t border-line px-6 py-4 text-xs text-ink-faint">
-        {tr("Dompet v1.1 · Data tersimpan lokal")}
+        {tr("ZWallet 2.0 · Data tersimpan di perangkat ini")}
       </p>
     </aside>
   );

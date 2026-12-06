@@ -76,10 +76,36 @@ export interface Settings {
   language: "en" | "id";
 }
 
+/** Tagihan yang ditambahkan sendiri, bukan hasil deteksi dari riwayat. */
+export interface ManualBill {
+  /** Nama dalam huruf kecil — kunci yang sama dipakai untuk mencocokkan transaksi. */
+  key: string;
+  name: string;
+  categoryId: string;
+  amount: number;
+  /** Tanggal jatuh tempo setiap bulan, 1–31. */
+  day: number;
+}
+
+/**
+ * Keputusan pengguna atas tagihan rutin. Tagihannya sendiri tidak disimpan:
+ * setiap kali dibaca, `lib/bills.ts` mendeteksinya ulang dari riwayat, jadi
+ * yang perlu diingat hanya mana yang dilacak, mana yang ditolak, dan mana
+ * yang ditambahkan manual.
+ */
+export interface BillsState {
+  tracked: string[];
+  dismissed: string[];
+  manual: ManualBill[];
+}
+
 export interface AppState {
   transactions: Transaction[];
+  /** Fitur Anggaran sudah dihapus. Data lama dibiarkan apa adanya, tidak dibaca lagi. */
   budgets: Budget[];
+  /** Fitur Tabungan sudah dihapus. Setoran lama tetap dikurangkan dari saldo. */
   goals: Goal[];
+  bills: BillsState;
   settings: Settings;
 }
 

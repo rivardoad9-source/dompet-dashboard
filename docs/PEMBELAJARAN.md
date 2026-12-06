@@ -73,3 +73,26 @@ mengerjakan perubahan UI berikutnya.
 - Safari iPhone tidak bisa dijalankan dari lingkungan cloud; efek kaca dan
   morph perlu dicek pemilik di perangkat.
 - Masih ada jeda ±120 ms saat tombol simpan diketuk di CPU 4× lebih lambat.
+
+## ZWallet 2.0 (6 Desember 2026)
+
+- Nama aplikasi ZWallet, logo Card (dua kartu, Z di kartu depan). Hanya satu
+  tema: Langit. Mono dan Midnight dihapus, data lama dipindah otomatis
+  (`UI_VERSION` 3 di `store.ts`).
+- Budget dan Savings dihapus. Penggantinya Bills (deteksi tagihan rutin dari
+  riwayat: catatan sama, sekali per bulan, nominal ±20%, tanggal ±4 hari),
+  Recap (6 kartu cerita per bulan), dan Safe to spend (rata-rata pemasukan
+  3 bulan, dibatasi cash). Semua logikanya di `src/lib/bills.ts`.
+- Pemilik memakai cash dan pemasukannya tidak menentu. Angka harian harus
+  mengambil yang lebih kecil antara jalur rata-rata dan jalur cash.
+- Data Budget dan Savings lama tidak dihapus. Setoran Savings lama masih
+  dikurangkan dari saldo, jadi kartu saldo menampilkan keterangannya.
+  Jangan mengubah angka yang dilihat pengguna secara diam-diam.
+- Sheet catat memakai keypad sendiri. Tanggal: Hari ini, Kemarin, atau
+  pemilih tanggal asli (`showPicker`). Pemilik sempat melapor tanggal tidak
+  bisa diatur; field tanggal di bawah lipatan sama dengan tidak ada.
+- Saat membangun dari prototype, bandingkan hasil build dengan prototype
+  layar per layar. Kesalahan sebelumnya: warna diganti, tapi kerangka
+  template lama dibiarkan.
+- Teks baru wajib masuk `i18n-en.ts`. Waspadai kunci yang sudah dipakai
+  dengan arti lain ("Belanja" = kategori Shopping, bukan "Spent").

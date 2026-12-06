@@ -39,6 +39,7 @@ export function Sheet({
   footer,
   size = "md",
   origin = null,
+  bare = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -48,6 +49,8 @@ export function Sheet({
   footer?: ReactNode;
   size?: "md" | "lg";
   origin?: { x: number; y: number } | null;
+  /** Tanpa kepala bawaan: judul hanya untuk pembaca layar, isi mengatur tombol tutupnya sendiri. */
+  bare?: boolean;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const scrimRef = useRef<HTMLButtonElement>(null);
@@ -242,6 +245,11 @@ export function Sheet({
           <span aria-hidden className="h-1.5 w-11 rounded-full bg-line-strong" />
         </div>
 
+        {bare ? (
+          <h2 id={titleId} className="sr-only">
+            {title}
+          </h2>
+        ) : (
         <header className="flex items-start justify-between gap-3 px-5 pb-3 pt-4">
           <div className="min-w-0">
             <h2 id={titleId} className="text-[17px] font-semibold tracking-tight text-ink">
@@ -257,6 +265,7 @@ export function Sheet({
             <X className="size-5" />
           </IconButton>
         </header>
+        )}
 
         <div className="dp-no-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pb-2">{children}</div>
 

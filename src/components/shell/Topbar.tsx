@@ -1,16 +1,6 @@
 "use client";
 
-import {
-  Eye,
-  EyeOff,
-  Contrast,
-  Moon,
-  Plus,
-  Search,
-  Settings,
-  Sun,
-  type LucideIcon,
-} from "lucide-react";
+import { Eye, EyeOff, Plus, Search, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -18,10 +8,9 @@ import { cn } from "@/lib/cn";
 import { useHeroSnapshot, useScrollState } from "@/lib/hero-bus";
 import { pageTitle } from "@/lib/nav";
 import { actions, useStore } from "@/lib/store";
-import type { ThemeName } from "@/lib/types";
 import { Button, IconButton } from "@/components/ui/Button";
 import { useTransactionSheet } from "@/components/transaction/TransactionSheetProvider";
-import { Logo } from "./Logo";
+import { LogoMark } from "./Logo";
 import { tr } from "@/lib/i18n";
 
 /**
@@ -36,34 +25,6 @@ function greeting(hydrated: boolean): string {
   if (h < 15) return tr("Selamat siang");
   if (h < 19) return tr("Selamat sore");
   return tr("Selamat malam");
-}
-
-/**
- * Tombol tema berputar melewati ketiga tema.
- *
- * Tabelnya di sini, bukan tersebar di dalam JSX, supaya menambah tema keempat
- * cukup menambah satu entri — ikon dan labelnya ikut sendiri.
- */
-const THEME_CYCLE: Array<{ id: ThemeName; next: ThemeName; icon: LucideIcon; label: string }> = [
-  { id: "langit", next: "mono", icon: Contrast, label: tr("Ganti ke tema Mono") },
-  { id: "mono", next: "midnight", icon: Moon, label: tr("Ganti ke tema Midnight") },
-  { id: "midnight", next: "langit", icon: Sun, label: tr("Ganti ke tema Langit") },
-];
-
-export function ThemeToggle({ className }: { className?: string }) {
-  const { state } = useStore();
-  const step = THEME_CYCLE.find((t) => t.id === state.settings.theme) ?? THEME_CYCLE[0];
-  const Icon = step.icon;
-
-  return (
-    <IconButton
-      label={step.label}
-      className={className}
-      onClick={() => actions.setSettings({ theme: step.next })}
-    >
-      <Icon className="size-[18px]" />
-    </IconButton>
-  );
 }
 
 export function PrivacyToggle({ className }: { className?: string }) {
@@ -244,14 +205,12 @@ export function Topbar() {
             aria-hidden={showHero || undefined}
           >
             {onHome ? (
-              <>
-                <p className="truncate text-xs font-semibold text-ink-muted">{greeting(hydrated)},</p>
-                <p className="truncate text-[17px] font-bold leading-tight tracking-tight text-ink">
-                  {state.settings.name}
-                </p>
-              </>
+              <span className="flex items-center gap-2.5">
+                <LogoMark size={34} />
+                <span className="text-[17px] font-bold tracking-tight text-ink">ZWallet</span>
+              </span>
             ) : (
-              <Logo />
+              <h1 className="truncate text-[22px] font-bold tracking-tight text-ink">{title}</h1>
             )}
           </div>
           {onHome ? (
@@ -269,9 +228,6 @@ export function Topbar() {
             </div>
           ) : null}
         </div>
-        {/* Di Beranda tombol mata ada di kartu saldo, tepat di sebelah angkanya. */}
-        {onHome ? null : <PrivacyToggle className="dp-tb-btn" />}
-        <ThemeToggle className="dp-tb-btn" />
         <MobileProfileButton
           name={state.settings.name}
           avatar={state.settings.avatar}
@@ -291,7 +247,6 @@ export function Topbar() {
         <div className="ml-auto flex items-center gap-2">
           <SearchBox />
           <PrivacyToggle />
-          <ThemeToggle />
           <Button onClick={() => sheet.open()} className="ml-1">
             <Plus className="size-4" />
             {tr("Catat Transaksi")}

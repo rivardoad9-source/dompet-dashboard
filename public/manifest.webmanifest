@@ -1,7 +1,7 @@
 {
-  "name": "Dompet — Personal Finance Dashboard",
-  "short_name": "Dompet",
-  "description": "Log daily transactions, set monthly budgets, and reach your savings goals. Mobile-first, your data stays on your device.",
+  "name": "ZWallet",
+  "short_name": "ZWallet",
+  "description": "Track cash spending, spot recurring bills, and see what you can safely spend today. Your data stays on your device.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "/",
@@ -11,7 +11,11 @@
   "orientation": "portrait-primary",
   "background_color": "#ffffff",
   "theme_color": "#8cc4f5",
-  "categories": ["finance", "productivity", "lifestyle"],
+  "categories": [
+    "finance",
+    "productivity",
+    "lifestyle"
+  ],
   "icons": [
     {
       "src": "/icons/icon-192.png",
@@ -34,22 +38,37 @@
   ],
   "shortcuts": [
     {
-      "name": "Budget",
-      "short_name": "Budget",
-      "url": "/anggaran",
-      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
-    },
-    {
-      "name": "Savings",
-      "short_name": "Savings",
-      "url": "/tabungan",
-      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+      "name": "Bills",
+      "short_name": "Bills",
+      "url": "/tagihan",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     },
     {
       "name": "History",
       "short_name": "History",
       "url": "/riwayat",
-      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Recap",
+      "short_name": "Recap",
+      "url": "/rekap",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

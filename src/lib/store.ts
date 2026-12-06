@@ -7,7 +7,8 @@ import { clearUndo, readUndo, requestPersistence, saveUndo } from "./durability"
 import { clampAmount } from "./format";
 import { isUuid, newId } from "./ids";
 import { buildSeedState, emptyState } from "./seed";
-import type { AppState, Budget, Deposit, Goal, Settings, ThemeName, Transaction } from "./types";
+import { EMPTY_BILLS } from "./bills";
+import type { AppState, Budget, BillsState, Deposit, Goal, ManualBill, Settings, ThemeName, Transaction } from "./types";
 import { tr } from "./i18n";
 
 /**
@@ -109,10 +110,24 @@ function reconcile(raw: unknown): AppState {
     transactions: Array.isArray(parsed.transactions) ? parsed.transactions : base.transactions,
     budgets: Array.isArray(parsed.budgets) && parsed.budgets.length ? parsed.budgets : base.budgets,
     goals: Array.isArray(parsed.goals) ? parsed.goals : base.goals,
+    bills: reconcileBills(parsed.bills),
     settings: { ...base.settings, ...(parsed.settings ?? {}) },
   };
 
   return sanitizeAmounts(migrateIds(migrateTheme(state, parsed.settings?.uiVersion ?? 1)));
+}
+
+function reconcileBills(raw: unknown): BillsState {
+  if (!raw || typeof raw !== "object") return { ...EMPTY_BILLS };
+  const b = raw as Partial<BillsState>;
+  const strings = (x: unknown) => (Array.isArray(x) ? x.filter((v): v is string => typeof v === "string") : []);
+  const manual = Array.isArray(b.manual)
+    ? b.manual.filter(
+        (m): m is ManualBill =>
+          !!m && typeof m.key === "string" && typeof m.name === "string" && Number.isFinite(m.amount) && m.day >= 1 && m.day <= 31,
+      )
+    : [];
+  return { tracked: strings(b.tracked), dismissed: strings(b.dismissed), manual };
 }
 
 /**
@@ -135,11 +150,14 @@ const RETIRED_THEMES: Record<string, ThemeName> = { warm: "langit", noir: "langi
  * tersimpan, memilih Mono lagi di Pengaturan tidak akan ditimpa.
  */
 function migrateTheme(state: AppState, storedVersion: number): AppState {
-  let theme = RETIRED_THEMES[state.settings.theme as string] ?? state.settings.theme;
-  if (storedVersion < 2 && theme === "mono") theme = "langit";
-  if (theme === state.settings.theme && state.settings.uiVersion === 2) return state;
-  return { ...state, settings: { ...state.settings, theme, uiVersion: 2 } };
+  void storedVersion;
+  void RETIRED_THEMES;
+  // Versi 3 (ZWallet): hanya ada satu tema, Langit. Mono dan Midnight dihapus.
+  if (state.settings.theme === "langit" && state.settings.uiVersion === UI_VERSION) return state;
+  return { ...state, settings: { ...state.settings, theme: "langit", uiVersion: UI_VERSION } };
 }
+
+export const UI_VERSION = 3;
 
 /**
  * Membuang nominal yang tidak masuk akal dari data yang dibaca.
@@ -245,7 +263,7 @@ export function hydrateStore() {
     // Data dari versi tampilan lama baru saja dimigrasi (tema → Langit);
     // simpan sekali supaya migrasinya tidak diulang dan pilihan berikutnya
     // dihormati. Isinya sendiri tidak berubah.
-    const upgraded = Boolean(raw) && stored?.settings.uiVersion === 2 && !raw!.includes('"uiVersion":2');
+    const upgraded = Boolean(raw) && !raw!.includes(`"uiVersion":${UI_VERSION}`);
     commit(next, !raw || (wantsDemo && blank) || upgraded);
   } catch {
     // Data tersimpan rusak. Tampilkan sesuatu, tapi JANGAN menyimpan —
@@ -382,6 +400,56 @@ export const actions = {
         g.id === goalId ? { ...g, deposits: g.deposits.filter((d) => d.id !== depositId) } : g,
       ),
     }));
+  },
+
+  trackBill(key: string) {
+    update((s) => ({
+      ...s,
+      bills: {
+        ...s.bills,
+        tracked: [...new Set([...s.bills.tracked, key])],
+        dismissed: s.bills.dismissed.filter((k) => k !== key),
+      },
+    }));
+  },
+
+  dismissBill(key: string) {
+    update((s) => ({
+      ...s,
+      bills: {
+        ...s.bills,
+        dismissed: [...new Set([...s.bills.dismissed, key])],
+        tracked: s.bills.tracked.filter((k) => k !== key),
+      },
+    }));
+  },
+
+  /** Membatalkan Track atau Not a bill — kembali menjadi saran. */
+  undecideBill(key: string) {
+    update((s) => ({
+      ...s,
+      bills: {
+        ...s.bills,
+        tracked: s.bills.tracked.filter((k) => k !== key),
+        dismissed: s.bills.dismissed.filter((k) => k !== key),
+      },
+    }));
+  },
+
+  addManualBill(bill: ManualBill) {
+    update((s) => ({
+      ...s,
+      bills: { ...s.bills, manual: [...s.bills.manual.filter((b) => b.key !== bill.key), bill] },
+    }));
+  },
+
+  removeManualBill(key: string) {
+    update((s) => ({ ...s, bills: { ...s.bills, manual: s.bills.manual.filter((b) => b.key !== key) } }));
+  },
+
+  /** Mengembalikan keadaan tagihan sebelumnya — untuk tombol Urungkan. */
+  restoreBills(bills: BillsState) {
+    update((s) => ({ ...s, bills }));
   },
 
   setSettings(patch: Partial<Settings>) {

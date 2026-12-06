@@ -1,44 +1,37 @@
 import Link from "next/link";
+import { useId } from "react";
 import { cn } from "@/lib/cn";
 import { tr } from "@/lib/i18n";
 
-/** Inline SVG mark — no image request, and it recolours with the theme. */
-export function LogoMark({ className }: { className?: string }) {
+/**
+ * Logo ZWallet: dua kartu bertumpuk di atas langit, huruf Z di kartu depan.
+ * SVG sebaris — tanpa permintaan gambar, dan tajam di ukuran berapa pun.
+ * `useId` membuat id gradien unik, karena logo bisa tampil dua kali di layar
+ * yang sama (topbar dan sidebar).
+ */
+export function LogoMark({ size = 36, className }: { size?: number; className?: string }) {
+  const id = useId();
   return (
-    <span
-      className={cn(
-        "grid size-9 shrink-0 place-items-center rounded-xl bg-brand text-on-brand",
-        className,
-      )}
-    >
-      <svg viewBox="0 0 24 24" fill="none" className="size-5" aria-hidden>
-        <path
-          d="M4 8.5A2.5 2.5 0 0 1 6.5 6h11A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-9Z"
-          stroke="currentColor"
-          strokeWidth="1.9"
-        />
-        <path d="M4 10.5h13a2 2 0 0 1 0 4H4" stroke="currentColor" strokeWidth="1.9" />
-        <path d="M7 6V5a2 2 0 0 1 2.6-1.9l7 2.2" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
-        <circle cx="16.5" cy="12.5" r="1.15" fill="currentColor" />
-      </svg>
-    </span>
+    <svg viewBox="0 0 64 64" width={size} height={size} className={cn("shrink-0", className)} aria-hidden>
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#8cc4f5" />
+          <stop offset="1" stopColor="#e3f0fc" />
+        </linearGradient>
+      </defs>
+      <rect width="64" height="64" rx="15" fill={`url(#${id})`} />
+      <rect x="12" y="15" width="34" height="23" rx="5" fill="#fff" opacity=".75" transform="rotate(-9 29 26)" />
+      <rect x="17" y="24" width="34" height="23" rx="5" fill="#2f76c8" />
+      <path d="M28 31h12L28 41h12" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 
 export function Logo({ href = "/", className }: { href?: string; className?: string }) {
   return (
-    <Link
-      href={href}
-      className={cn("group inline-flex items-center gap-2.5", className)}
-      aria-label={tr("Dompet — ke Beranda")}
-    >
+    <Link href={href} className={cn("group inline-flex items-center gap-2.5", className)} aria-label={tr("ZWallet, ke Beranda")}>
       <LogoMark className="transition-transform duration-200 group-hover:scale-105" />
-      <span className="leading-tight">
-        <span className="block text-[17px] font-bold tracking-tight text-ink">Dompet</span>
-        <span className="block text-xs font-semibold text-ink-faint">
-          {tr("Personal Finance")}
-        </span>
-      </span>
+      <span className="text-[17px] font-bold tracking-tight text-ink">ZWallet</span>
     </Link>
   );
 }

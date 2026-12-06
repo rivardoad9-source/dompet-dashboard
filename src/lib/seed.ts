@@ -30,10 +30,10 @@ export const DEFAULT_BUDGETS: Budget[] = [
 const expenseNotes = (): Record<string, string[]> => ({
   makanan: [tr("Kopi pagi"), tr("Makan siang kantor"), tr("Belanja bahan masak"), tr("Gofood malam"), tr("Nongkrong")],
   transport: [tr("Isi bensin"), tr("Ojek online"), tr("Tiket KRL"), tr("Parkir"), "Tol"],
-  tagihan: [tr("Listrik"), tr("Internet rumah"), tr("Pulsa & kuota"), tr("Air PDAM"), tr("Langganan streaming")],
-  hiburan: [tr("Nonton bioskop"), tr("Spotify"), tr("Main futsal"), tr("Buku baru"), tr("Konser")],
+  tagihan: [tr("Pulsa & kuota"), tr("Air PDAM"), tr("Token darurat"), tr("Iuran RT")],
+  hiburan: [tr("Nonton bioskop"), tr("Main futsal"), tr("Buku baru"), tr("Konser")],
   belanja: [tr("Kaos baru"), tr("Skincare"), tr("Perabot dapur"), tr("Sepatu lari"), tr("Hadiah teman")],
-  kesehatan: [tr("Vitamin"), tr("Kontrol dokter"), tr("Obat apotek"), tr("Gym bulanan")],
+  kesehatan: [tr("Vitamin"), tr("Kontrol dokter"), tr("Obat apotek")],
   pendidikan: [tr("Kursus online"), tr("Beli e-book"), tr("Seminar"), tr("Alat tulis")],
   lainnya: [tr("Donasi"), tr("Biaya admin bank"), tr("Servis motor"), tr("Titip beli")],
 });
@@ -120,6 +120,21 @@ export function buildSeedTransactions(now = new Date()): Transaction[] {
       });
     }
 
+    // --- Tagihan rutin: tanggal dan nominal tetap, supaya Bills bisa mendeteksinya ---
+    for (const b of recurring()) {
+      if (b.day > lastDay) continue;
+      const amount = b.vary ? roundTo(b.amount * (0.9 + rand() * 0.2), 1_000) : b.amount;
+      out.push({
+        id: id(),
+        type: "out",
+        amount,
+        categoryId: b.categoryId,
+        note: b.note,
+        date: toISO(new Date(year, month, b.day)),
+        createdAt: new Date(year, month, b.day, 10).getTime(),
+      });
+    }
+
     // --- Pengeluaran ---
     const count = 34 + Math.floor(rand() * 14);
     const scaled = isCurrentMonth ? Math.round((count * lastDay) / daysInMonth) : count;
@@ -140,6 +155,23 @@ export function buildSeedTransactions(now = new Date()): Transaction[] {
   }
 
   return out.sort((a, b) => (a.date === b.date ? a.createdAt - b.createdAt : a.date.localeCompare(b.date)));
+}
+
+/** Tagihan bulanan di data contoh. Fungsi, supaya catatannya ikut bahasa saat dibuat. */
+const recurring = () => [
+  { note: tr("Sewa kos"), categoryId: "tagihan", amount: 1_500_000, day: 5, vary: false, tracked: true },
+  { note: tr("Internet rumah"), categoryId: "tagihan", amount: 350_000, day: 10, vary: false, tracked: true },
+  { note: "Netflix", categoryId: "hiburan", amount: 65_000, day: 4, vary: false, tracked: true },
+  { note: tr("Listrik"), categoryId: "tagihan", amount: 330_000, day: 18, vary: true, tracked: true },
+  { note: tr("Gym bulanan"), categoryId: "kesehatan", amount: 250_000, day: 1, vary: false, tracked: false },
+  { note: "Spotify", categoryId: "hiburan", amount: 54_990, day: 12, vary: false, tracked: false },
+];
+
+/** Dua tagihan sengaja tidak dilacak, supaya saran "Looks like a bill" ikut tampil di demo. */
+function seedTracked(): string[] {
+  return recurring()
+    .filter((b) => b.tracked)
+    .map((b) => b.note.trim().toLowerCase());
 }
 
 export function buildSeedGoals(now = new Date()): Goal[] {
@@ -195,8 +227,9 @@ export function buildSeedState(now = new Date()): AppState {
   return {
     transactions: buildSeedTransactions(now),
     budgets: DEFAULT_BUDGETS,
-    goals: buildSeedGoals(now),
-    settings: { name: "Rivardo", theme: "langit", privacy: false, heroMetric: "saldo", homeChart: "laju", avatar: "", uiVersion: 2, language: "en" },
+    goals: [],
+    bills: { tracked: seedTracked(), dismissed: [], manual: [] },
+    settings: { name: "Rivardo", theme: "langit", privacy: false, heroMetric: "saldo", homeChart: "laju", avatar: "", uiVersion: 3, language: "en" },
   };
 }
 
@@ -205,6 +238,7 @@ export function emptyState(): AppState {
     transactions: [],
     budgets: DEFAULT_BUDGETS,
     goals: [],
-    settings: { name: tr("Kamu"), theme: "langit", privacy: false, heroMetric: "saldo", homeChart: "laju", avatar: "", uiVersion: 2, language: "en" },
+    bills: { tracked: [], dismissed: [], manual: [] },
+    settings: { name: tr("Kamu"), theme: "langit", privacy: false, heroMetric: "saldo", homeChart: "laju", avatar: "", uiVersion: 3, language: "en" },
   };
 }
