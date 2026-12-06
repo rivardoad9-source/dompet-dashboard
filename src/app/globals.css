@@ -1613,3 +1613,70 @@ body,
     animation: none;
   }
 }
+
+/* Pengaturan: daftar bergrup */
+.zw-set-card {
+  border-radius: 22px;
+  background: var(--bg);
+  border: 1px solid color-mix(in oklab, var(--line) 60%, var(--bg));
+  box-shadow: 0 12px 30px -26px rgba(15, 36, 56, 0.4);
+}
+.zw-set-row + .zw-set-row,
+.zw-set-card > * + .zw-set-row {
+  border-top: 1px solid var(--surface-2);
+}
+.zw-name-input {
+  border-radius: 8px;
+  outline: none;
+}
+.zw-name-input:focus-visible {
+  box-shadow: 0 0 0 2px var(--brand);
+}
+.zw-switch {
+  position: relative;
+  flex: none;
+  width: 51px;
+  height: 31px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  transition: background-color 200ms var(--ease-out);
+}
+.zw-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 3px 8px rgba(15, 36, 56, 0.18);
+  transition: transform 260ms var(--ease-spring);
+}
+.zw-switch[data-on] {
+  background: var(--success);
+}
+.zw-switch[data-on]::after {
+  transform: translateX(20px);
+}
+.peer:focus-visible + .zw-switch {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.zw-metric {
+  border: 1.5px solid color-mix(in oklab, var(--line) 70%, var(--bg));
+  background: var(--bg);
+  color: var(--ink-muted);
+  transition: border-color 200ms, background-color 200ms, transform 120ms var(--ease-out);
+}
+.zw-metric > span + span {
+  color: var(--ink);
+}
+.zw-metric:active {
+  transform: scale(0.97);
+}
+.zw-metric-on {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand);
+}

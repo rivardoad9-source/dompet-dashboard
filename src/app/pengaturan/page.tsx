@@ -1,25 +1,19 @@
 "use client";
 
-import { useT } from "@/lib/use-t";
 import {
-  Database,
+  Camera,
+  ChevronRight,
   Download,
-  Eye,
   FileJson,
-  ImagePlus,
-  Info,
   RotateCcw,
-  Share2,
-  ShieldAlert,
+  Send,
   ShieldCheck,
-  Smartphone,
   Trash2,
   Undo2,
   Upload,
-  User,
+  type LucideIcon,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
-
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BACKUP_REMINDER_AFTER } from "@/lib/config";
 import {
   checkPersistence,
@@ -28,299 +22,222 @@ import {
   readUndo,
   requestPersistence,
   type PersistenceState,
-  type StorageMeta,
   type StorageUsage,
-  type UndoSnapshot,
 } from "@/lib/durability";
-import { exportBackupJson, readBackupFile, shareBackupJson } from "@/lib/export";
+import { exportBackupJson, shareBackupJson } from "@/lib/export";
 import { formatIDR, monthKey } from "@/lib/format";
 import { cn } from "@/lib/cn";
-import { STORAGE_KEY, actions, useStore } from "@/lib/store";
 import { HERO_METRICS } from "@/lib/hero-metrics";
 import { liquidBalance, monthTotals } from "@/lib/stats";
+import { STORAGE_KEY, actions, useStore } from "@/lib/store";
 import { AvatarCropSheet } from "@/components/shell/AvatarCropSheet";
 import { ExportSheet } from "@/components/export/ExportSheet";
 import { ImportSheet } from "@/components/export/ImportSheet";
-import { Button } from "@/components/ui/Button";
-import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { ConfirmDialog, Skeleton } from "@/components/ui/Feedback";
-import { Field, Input } from "@/components/ui/Field";
-import { Segmented } from "@/components/ui/Segmented";
 import { useToast } from "@/components/ui/Toast";
 import { dateLocale, tr } from "@/lib/i18n";
 
+/**
+ * Pengaturan sebagai daftar bergrup, seperti Settings di ponsel: profil di
+ * atas, lalu Tampilan, Data, Penyimpanan, dan satu tombol berbahaya terpisah
+ * di bawah. Setiap baris satu tindakan; penjelasan panjang hanya muncul di
+ * tempat yang memang butuh keputusan.
+ */
 export default function PengaturanPage() {
   const { state, hydrated } = useStore();
-  const t = useT();
   const toast = useToast();
-  const fileRef = useRef<HTMLInputElement>(null);
   const avatarRef = useRef<HTMLInputElement>(null);
   const [cropping, setCropping] = useState<File | null>(null);
   const [confirm, setConfirm] = useState<"clear" | "demo" | null>(null);
   const [sharing, setSharing] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+
+  const meta = useMemo(
+    () => (hydrated ? readMeta() : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sumbernya localStorage; jumlah transaksi dan refresh menandakan isinya berubah
+    [hydrated, state.transactions.length, refresh],
+  );
 
   if (!hydrated) {
     return (
-      <div className="space-y-4">
-        <Skeleton className="h-8 w-48" />
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-44 rounded-card" />
-        ))}
+      <div className="mx-auto max-w-[560px] space-y-4">
+        <Skeleton className="h-24 rounded-[22px]" />
+        <Skeleton className="h-64 rounded-[22px]" />
+        <Skeleton className="h-56 rounded-[22px]" />
       </div>
     );
   }
 
-  const { settings, transactions, goals, budgets } = state;
-  const bytes = typeof window !== "undefined" ? (window.localStorage.getItem(STORAGE_KEY)?.length ?? 0) : 0;
+  const { settings, transactions } = state;
+  const unbacked =
+    !meta || meta.lastBackupAt === null ? transactions.length : Math.max(0, transactions.length - meta.transactionsAtBackup);
+  const needsBackup = BACKUP_REMINDER_AFTER > 0 && unbacked >= BACKUP_REMINDER_AFTER;
+  const lastBackup = meta?.lastBackupAt
+    ? new Date(meta.lastBackupAt).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" })
+    : null;
 
-  async function onImport(file: File) {
-    const result = await readBackupFile(file);
-    if (!result.ok || !result.state) {
-      toast.error(result.error ?? tr("Gagal membaca file."));
-      return;
-    }
-    actions.replaceState(result.state, tr("Pulihkan dari backup"));
-    toast.success(tr("Data berhasil dipulihkan"));
+  async function sendBackup() {
+    setSharing(true);
+    const outcome = await shareBackupJson(state);
+    setSharing(false);
+    setRefresh((n) => n + 1);
+    if (outcome === "shared") toast.success(tr("Backup dikirim"));
+    else if (outcome === "downloaded") toast.success(tr("Backup JSON diunduh"));
   }
 
   return (
-    <div className="space-y-4 lg:space-y-5">
-
-      <div className="grid grid-cols-12 gap-4 lg:gap-5">
-        {/* --- Data ---
-             Sengaja paling atas: tanpa akun dan tanpa server, backup adalah
-             satu-satunya pengaman data pengguna, jadi inilah yang harus terlihat
-             lebih dulu saat halaman ini dibuka dari HP.
-             Urutannya diatur lewat DOM, bukan CSS order, supaya urutan fokus
-             keyboard dan pembaca layar sama persis dengan yang terlihat mata. */}
-        <Card className="dp-rise col-span-12 xl:col-span-7">
-          <CardHeader
-            title={tr("Data & Backup")}
-            subtitle={tr("Pindah HP, simpan cadangan, atau ekspor ke spreadsheet")}
-          />
-          <CardBody className="space-y-4 pt-2">
-            {/* Dua aksi utama, dibedakan dari yang lain karena inilah jalur
-                pindah perangkat. */}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Button
-                size="lg"
-                className="justify-start"
-                disabled={sharing}
-                onClick={async () => {
-                  setSharing(true);
-                  const outcome = await shareBackupJson(state);
-                  setSharing(false);
-                  if (outcome === "shared") toast.success(tr("Backup dikirim"));
-                  else if (outcome === "downloaded") toast.success(tr("Backup JSON diunduh"));
-                }}
-              >
-                <Share2 className="size-4" />
-                {sharing ? tr("Menyiapkan…") : tr("Backup & Kirim")}
-              </Button>
-
-              <Button
-                variant="secondary"
-                size="lg"
-                className="justify-start"
-                onClick={() => setImporting(true)}
-              >
-                <Upload className="size-4" />
-                {tr("Impor Data")}
-              </Button>
-              <input
-                ref={fileRef}
-                type="file"
-                accept="application/json,.json"
-                className="sr-only"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) void onImport(file);
-                  e.target.value = "";
-                }}
-              />
-            </div>
-
-            <div className="flex items-start gap-2.5 rounded-xl bg-surface-2 p-3">
-              <Smartphone className="mt-0.5 size-4 shrink-0 text-ink-faint" />
-              <p className="text-xs leading-relaxed text-ink-muted">
-                <strong className="font-bold text-ink">{tr("Ganti HP?")}</strong>{" "}
-                {tr(
-                  "Ketuk Backup & Kirim di HP lama — filenya bisa langsung dikirim ke WhatsApp, email, atau Drive. Buka aplikasi di HP baru, ketuk Pulihkan dari JSON, lalu pilih file itu. Selesai.",
-                )}
-              </p>
-            </div>
-
-            <div className="border-t border-line pt-4">
-              <p className="mb-3 text-xs font-bold text-ink-muted">
-                {tr("Lainnya")}
-              </p>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Button
-                  variant="secondary"
-                  className="justify-start"
-                  onClick={() => setExporting(true)}
-                >
-                  <Download className="size-4" />
-                  {tr("Ekspor: PDF, Excel, gambar…")}
-                </Button>
-
-                <Button
-                  variant="secondary"
-                  className="justify-start"
-                  onClick={() => {
-                    exportBackupJson(state);
-                    toast.success(tr("Backup JSON diunduh"));
-                  }}
-                >
-                  <FileJson className="size-4" />
-                  {tr("Unduh backup saja")}
-                </Button>
-
-                <Button
-                  variant="secondary"
-                  className="justify-start"
-                  onClick={() => setConfirm("demo")}
-                >
-                  <RotateCcw className="size-4" />
-                  {tr("Muat ulang data demo")}
-                </Button>
-
-                <Button
-                  variant="danger"
-                  className="justify-start"
-                  onClick={() => setConfirm("clear")}
-                >
-                  <Trash2 className="size-4" />
-                  {tr("Hapus semua data")}
-                </Button>
-              </div>
-            </div>
-          </CardBody>
-        </Card>
-
-        {/* --- Profil --- */}
-        <Card className="dp-rise col-span-12 xl:col-span-5">
-          <CardHeader title={tr("Profil")} subtitle={tr("Foto dan nama di aplikasi ini")} />
-          <CardBody className="space-y-4 pt-2">
-            <div className="flex items-center gap-4">
-              {settings.avatar ? (
-                /* eslint-disable-next-line @next/next/no-img-element -- data URL lokal */
-                <img
-                  src={settings.avatar}
-                  alt={tr("Foto profil sekarang")}
-                  className="size-16 shrink-0 rounded-2xl object-cover"
-                />
-              ) : (
-                <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-brand-soft text-lg font-bold text-brand">
-                  {settings.name.trim().slice(0, 2).toUpperCase() || "DP"}
-                </span>
-              )}
-
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => avatarRef.current?.click()}
-                  >
-                    <ImagePlus className="size-4" />
-                    {settings.avatar ? tr("Ganti foto") : tr("Pilih foto")}
-                  </Button>
-                  {settings.avatar ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        actions.setSettings({ avatar: "" });
-                        toast.success(tr("Foto profil dihapus"));
-                      }}
-                    >
-                      Hapus
-                    </Button>
-                  ) : null}
-                </div>
-                <p className="mt-2 text-xs leading-relaxed text-ink-muted">
-                  {tr("Kamu yang menentukan bagian mana yang dipakai — geser dan atur zoom, lalu disimpan sebagai persegi 128px (sekitar 8 KB).")}
-                </p>
-              </div>
-            </div>
-
+    <div className="mx-auto max-w-[560px] pb-4 lg:grid lg:max-w-[1040px] lg:grid-cols-2 lg:gap-x-8">
+      <div>
+        {/* ---- Profil ---- */}
+        <section className="zw-set-card dp-rise flex items-center gap-4 p-4">
+          <button
+            type="button"
+            onClick={() => avatarRef.current?.click()}
+            aria-label={settings.avatar ? tr("Ganti foto") : tr("Pilih foto")}
+            className="relative shrink-0 transition active:scale-95"
+          >
+            {settings.avatar ? (
+              /* eslint-disable-next-line @next/next/no-img-element -- data URL lokal */
+              <img src={settings.avatar} alt="" className="size-16 rounded-full object-cover" />
+            ) : (
+              <span className="grid size-16 place-items-center rounded-full bg-brand text-lg font-bold text-on-brand">
+                {settings.name.trim().slice(0, 2).toUpperCase() || "ZW"}
+              </span>
+            )}
+            <span className="absolute -bottom-0.5 -right-0.5 grid size-6 place-items-center rounded-full border-2 border-bg bg-ink text-white">
+              <Camera className="size-3" />
+            </span>
+          </button>
+          <div className="min-w-0 flex-1">
             <input
-              ref={avatarRef}
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) setCropping(file);
-                e.target.value = "";
-              }}
+              value={settings.name}
+              maxLength={24}
+              placeholder={tr("Nama kamu")}
+              aria-label={tr("Nama panggilan")}
+              onChange={(e) => actions.setSettings({ name: e.target.value })}
+              className="zw-name-input w-full bg-transparent text-[19px] font-bold tracking-tight text-ink placeholder:text-ink-faint"
             />
+            <p className="mt-0.5 text-[13px] text-ink-muted">
+              {tr("Datamu hanya ada di perangkat ini")}
+              {settings.avatar ? (
+                <>
+                  {" · "}
+                  <button
+                    type="button"
+                    className="font-semibold text-brand"
+                    onClick={() => {
+                      actions.setSettings({ avatar: "" });
+                      toast.success(tr("Foto profil dihapus"));
+                    }}
+                  >
+                    {tr("Hapus foto")}
+                  </button>
+                </>
+              ) : null}
+            </p>
+          </div>
+          <input
+            ref={avatarRef}
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) setCropping(file);
+              e.target.value = "";
+            }}
+          />
+        </section>
 
-            <Field label={tr("Nama panggilan")} htmlFor="nama">
-              <Input
-                id="nama"
-                value={settings.name}
-                maxLength={24}
-                placeholder={tr("Nama kamu")}
-                onChange={(e) => actions.setSettings({ name: e.target.value })}
-              />
-            </Field>
-            <div className="flex items-start gap-2.5 rounded-xl bg-surface-2 p-3">
-              <User className="mt-0.5 size-4 shrink-0 text-ink-faint" />
-              <p className="text-xs leading-relaxed text-ink-muted">
-                {tr("Tidak ada akun, tidak ada server. Semua data hidup di browser perangkat ini saja.")}
-              </p>
+        {/* ---- Tampilan ---- */}
+        <Group title={tr("Tampilan")} i={1}>
+          <div className="px-4 pb-4 pt-3.5">
+            <p className="text-[15px] font-medium text-ink">{tr("Angka utama di Beranda")}</p>
+            <HeroMetricPicker />
+          </div>
+          <div className="zw-set-row px-4 py-3.5">
+            <p className="mb-2.5 text-[15px] font-medium text-ink">{tr("Bahasa")}</p>
+            <div role="radiogroup" aria-label={tr("Bahasa")} className="flex rounded-[14px] bg-surface-2 p-[3px]">
+              {(
+                [
+                  ["en", "English"],
+                  ["id", "Bahasa Indonesia"],
+                ] as const
+              ).map(([v, label]) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={settings.language === v}
+                  onClick={() => actions.setSettings({ language: v })}
+                  className={cn(
+                    "h-9 flex-1 rounded-[11px] text-[13px] font-semibold transition-colors",
+                    settings.language === v ? "bg-bg text-ink shadow-soft" : "text-ink-muted",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
-          </CardBody>
-        </Card>
-
-        {/* --- Tampilan --- */}
-        <Card className="dp-rise col-span-12 xl:col-span-6">
-          <CardHeader title={tr("Tampilan")} subtitle={tr("Bahasa dan privasi layar")} />
-          <CardBody className="space-y-4 pt-2">
-            <Field label={t("Bahasa")}>
-              <Segmented
-                name={t("Bahasa")}
-                value={settings.language}
-                onChange={(language) => actions.setSettings({ language })}
-                options={[
-                  { value: "en", label: "English" },
-                  { value: "id", label: "Bahasa Indonesia" },
-                ]}
-              />
-            </Field>
-
-            <Field label={tr("Angka utama di Beranda")}>
-              <HeroMetricPicker />
-            </Field>
-
-            <ToggleRow
-              icon={<Eye className="size-4" />}
-              title={tr("Sembunyikan nominal")}
-              description={tr("Ganti semua angka rupiah dengan titik — berguna saat screenshot.")}
-              checked={settings.privacy}
-              onChange={(privacy) => actions.setSettings({ privacy })}
-            />
-
-          </CardBody>
-        </Card>
-
-        {/* --- Keamanan data --- */}
-        <DataSafetyCard
-          transactions={transactions.length}
-          budgets={budgets.length}
-          goals={goals.length}
-          bytes={bytes}
-        />
+          </div>
+          <SwitchRow
+            title={tr("Sembunyikan nominal")}
+            hint={tr("Angka rupiah diganti titik, berguna saat screenshot.")}
+            checked={settings.privacy}
+            onChange={(privacy) => actions.setSettings({ privacy })}
+          />
+        </Group>
       </div>
 
-      <p className="flex items-center justify-center gap-2 pb-2 text-xs text-ink-faint">
-        <Database className="size-3.5" />
-        {tr("Dompet v1.1.0 · Personal Finance Dashboard · Data lokal, tanpa server")}
-      </p>
+      <div>
+        {/* ---- Data ---- */}
+        <Group title={tr("Data kamu")} i={2}>
+          <Row
+            icon={Send}
+            title={sharing ? tr("Menyiapkan…") : tr("Backup dan kirim")}
+            hint={
+              needsBackup
+                ? tr("{v0} transaksi belum masuk backup", { v0: unbacked })
+                : lastBackup
+                  ? tr("Terakhir {v0}", { v0: lastBackup })
+                  : tr("Ke WhatsApp, email, atau Drive")
+            }
+            hintTone={needsBackup ? "warn" : undefined}
+            onClick={sharing ? undefined : () => void sendBackup()}
+          />
+          <Row icon={Download} title={tr("Ekspor transaksi")} hint={tr("Excel, CSV, PDF, atau gambar")} onClick={() => setExporting(true)} />
+          <Row icon={Upload} title={tr("Impor dari file")} hint={tr("Backup ZWallet, Excel, CSV, atau PDF bank")} onClick={() => setImporting(true)} />
+          <Row
+            icon={FileJson}
+            title={tr("Unduh backup saja")}
+            hint={tr("Satu file .json untuk disimpan sendiri")}
+            onClick={() => {
+              exportBackupJson(state);
+              setRefresh((n) => n + 1);
+              toast.success(tr("Backup JSON diunduh"));
+            }}
+          />
+          <Row icon={RotateCcw} title={tr("Muat data contoh")} hint={tr("Lihat aplikasi dengan transaksi contoh")} onClick={() => setConfirm("demo")} />
+        </Group>
+
+        {/* ---- Penyimpanan ---- */}
+        <StorageGroup transactions={transactions.length} refresh={refresh} onUndo={() => setRefresh((n) => n + 1)} />
+
+        {/* ---- Berbahaya ---- */}
+        <section className="zw-set-card dp-rise mt-5 overflow-hidden" style={{ ["--i" as string]: 4 }}>
+          <button
+            type="button"
+            onClick={() => setConfirm("clear")}
+            className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-danger transition-colors active:bg-danger-soft"
+          >
+            <Trash2 className="size-5 shrink-0" />
+            <span className="text-[15px] font-semibold">{tr("Hapus semua data")}</span>
+          </button>
+        </section>
+        <p className="mt-5 text-center text-xs text-ink-faint">{tr("ZWallet 2.0 · Data tersimpan di perangkat ini")}</p>
+      </div>
 
       <AvatarCropSheet
         file={cropping}
@@ -348,11 +265,14 @@ export default function PengaturanPage() {
         onClose={() => setConfirm(null)}
         onConfirm={() => {
           const undoable = actions.clearAll();
+          setRefresh((n) => n + 1);
           if (undoable) toast.success(tr("Semua data dihapus — masih bisa diurungkan"));
           else toast.error(tr("Semua data dihapus, tapi cadangan urungkan gagal disimpan."));
         }}
         title={tr("Hapus semua data?")}
-        description={tr("Transaksi, anggaran, dan target tabungan akan dikosongkan. Keadaan sekarang disimpan sekali sebagai cadangan, jadi masih bisa diurungkan dari kartu Keamanan Data — tapi backup JSON tetap pengaman yang paling andal.")}
+        description={tr(
+          "Semua transaksi dan tagihan di perangkat ini dikosongkan. Keadaan sekarang disimpan sekali, jadi masih bisa diurungkan dari bagian Penyimpanan. Backup JSON tetap pengaman paling andal.",
+        )}
         confirmLabel={tr("Hapus semua")}
       />
 
@@ -361,265 +281,200 @@ export default function PengaturanPage() {
         onClose={() => setConfirm(null)}
         onConfirm={() => {
           const undoable = actions.loadDemoData();
+          setRefresh((n) => n + 1);
           if (undoable) toast.success(tr("Data demo dimuat — masih bisa diurungkan"));
           else toast.error(tr("Data demo dimuat, tapi cadangan urungkan gagal disimpan."));
         }}
-        title={tr("Muat ulang data demo?")}
-        description={tr("Data kamu saat ini akan diganti dengan dataset contoh 6 bulan.")}
-        confirmLabel={tr("Muat demo")}
+        title={tr("Muat data contoh?")}
+        description={tr("Data kamu saat ini diganti dengan transaksi contoh 6 bulan. Masih bisa diurungkan dari bagian Penyimpanan.")}
+        confirmLabel={tr("Muat contoh")}
         destructive={false}
       />
     </div>
   );
 }
 
-/**
- * Kartu ketahanan data.
- *
- * Tanpa server, kehilangan data tidak bisa dipulihkan siapa pun — dan sekali
- * terjadi, pengguna tidak akan mempercayai aplikasi keuangan lagi. Kartu ini
- * membuat tiga hal yang biasanya tak terlihat menjadi terlihat: apakah browser
- * sudah berjanji tidak membuang data ini, berapa catatan yang belum ter-backup,
- * dan apakah masih ada tindakan merusak yang bisa diurungkan.
- */
-function DataSafetyCard({
-  transactions,
-  budgets,
-  goals,
-  bytes,
-}: {
-  transactions: number;
-  budgets: number;
-  goals: number;
-  bytes: number;
-}) {
-  const toast = useToast();
-  const [persistence, setPersistence] = useState<PersistenceState | null>(null);
-  const [usage, setUsage] = useState<StorageUsage | null>(null);
-  const [asking, setAsking] = useState(false);
-  // Dinaikkan setelah Urungkan, untuk kasus langka ketika jumlah data kembali
-  // ke angka yang sama persis dan memo di bawah tidak akan terpicu sendiri.
-  const [refresh, setRefresh] = useState(0);
+/* ==========================================================================
+   Bagian-bagian daftar
+   ========================================================================== */
 
-  // Kartu ini hanya dirender setelah store terhidrasi, jadi membaca
-  // localStorage saat render aman dan tidak pernah terjadi di server.
-  const meta: StorageMeta = useMemo(
-    () => readMeta(),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- sumbernya localStorage; kunci ini yang menandakan isinya berubah
-    [transactions, budgets, goals, refresh],
-  );
-  const undo: UndoSnapshot | null = useMemo(
-    () => readUndo(),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- idem
-    [transactions, budgets, goals, refresh],
-  );
-
-  // Status penyimpanan hanya tersedia lewat promise, jadi ini tetap efek.
-  useEffect(() => {
-    void checkPersistence().then(setPersistence);
-    void estimateStorage().then(setUsage);
-  }, [transactions, refresh]);
-
-  const unbacked =
-    meta.lastBackupAt === null ? transactions : Math.max(0, transactions - meta.transactionsAtBackup);
-
-  const needsBackup = BACKUP_REMINDER_AFTER > 0 && unbacked >= BACKUP_REMINDER_AFTER;
-
+function Group({ title, i, children }: { title: string; i: number; children: ReactNode }) {
   return (
-    <Card className="dp-rise col-span-12 xl:col-span-6">
-      <CardHeader title={tr("Keamanan Data")} subtitle={tr("Ketahanan penyimpanan dan cadangan")} />
-      <CardBody className="space-y-4 pt-2">
-        {/* Penyimpanan permanen: satu-satunya pengaman terhadap browser yang
-            membuang data situs saat memori perangkat menipis. */}
-        <div
-          className="flex items-start gap-2.5 rounded-xl p-3"
-          style={
-            persistence === "granted"
-              ? { background: "var(--success-soft)", color: "var(--success)" }
-              : { background: "var(--warning-soft)", color: "var(--warning)" }
-          }
-        >
-          {persistence === "granted" ? (
-            <ShieldCheck className="mt-0.5 size-4 shrink-0" />
-          ) : (
-            <ShieldAlert className="mt-0.5 size-4 shrink-0" />
-          )}
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold">
-              {persistence === "granted"
-                ? tr("Penyimpanan permanen aktif")
-                : persistence === "unsupported"
-                  ? tr("Browser ini tidak mendukung penyimpanan permanen")
-                  : tr("Penyimpanan belum permanen")}
-            </p>
-            <p className="mt-1 text-xs leading-relaxed opacity-90">
-              {persistence === "granted"
-                ? tr("Browser tidak akan membuang data ini sendiri saat memori HP menipis. Hanya kamu yang bisa menghapusnya.")
-                : persistence === "unsupported"
-                  ? tr("Ambil backup lebih sering, karena data bisa dibuang browser tanpa pemberitahuan.")
-                  : tr("Saat memori HP menipis, browser boleh menghapus data ini tanpa bertanya. Pasang aplikasi ke layar utama, lalu aktifkan.")}
-            </p>
-
-            {persistence !== "granted" ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                className="mt-2.5"
-                disabled={asking || persistence === "unsupported"}
-                onClick={async () => {
-                  setAsking(true);
-                  const result = await requestPersistence();
-                  setPersistence(result);
-                  setAsking(false);
-                  if (result === "granted") toast.success(tr("Penyimpanan permanen aktif"));
-                  else
-                    toast.error(
-                      tr("Browser belum mengabulkan. Pasang aplikasi ke layar utama, lalu coba lagi."),
-                    );
-                }}
-              >
-                <ShieldCheck className="size-4" />
-                {asking ? tr("Meminta…") : tr("Aktifkan")}
-              </Button>
-            ) : null}
-          </div>
-        </div>
-
-        {/* Pengingat backup. */}
-        {needsBackup ? (
-          <p
-            className="rounded-xl px-3 py-2.5 text-xs font-medium leading-relaxed"
-            style={{ background: "var(--warning-soft)", color: "var(--warning)" }}
-          >
-            <strong>{tr("{v0} transaksi belum masuk backup.", { v0: unbacked })}</strong>{" "}
-            {tr(
-              "Ketuk Backup & Kirim di atas — filenya bisa langsung disimpan ke Drive atau dikirim ke diri sendiri lewat WhatsApp.",
-            )}
-          </p>
-        ) : null}
-
-        {/* Urungkan tindakan merusak terakhir. */}
-        {undo ? (
-          <div className="rounded-xl border border-line p-3">
-            <p className="text-xs leading-relaxed text-ink-muted">
-              {tr("Tindakan terakhir:")} <strong className="text-ink">{tr(undo.label)}</strong>.{" "}
-              {tr("Keadaan sebelumnya berisi {v0} transaksi dan masih bisa dikembalikan.", {
-                v0: undo.transactions,
-              })}
-            </p>
-            <Button
-              variant="secondary"
-              size="sm"
-              className="mt-2.5"
-              onClick={() => {
-                const ok = actions.undoLast();
-                setRefresh((n) => n + 1);
-                if (ok) toast.success(tr("Data sebelumnya dikembalikan"));
-                else toast.error(tr("Tidak ada yang bisa diurungkan."));
-              }}
-            >
-              <Undo2 className="size-4" />
-              {tr("Urungkan")}
-            </Button>
-          </div>
-        ) : null}
-
-        <dl className="space-y-2.5">
-          <InfoRow label={tr("Transaksi")} value={tr("{v0} catatan", { v0: transactions })} />
-          <InfoRow label={tr("Ukuran data")} value={`${(bytes / 1024).toFixed(1)} KB`} />
-          <InfoRow
-            label={tr("Backup terakhir")}
-            value={
-              meta?.lastBackupAt
-                ? new Date(meta.lastBackupAt).toLocaleString(dateLocale(), {
-                    day: "numeric",
-                    month: "short",
-                    year: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })
-                : tr("Belum pernah")
-            }
-          />
-          {usage ? (
-            <InfoRow
-              label={tr("Kuota terpakai")}
-              value={tr("{v0} MB dari {v1} GB", { v0: (usage.usedBytes / 1024 / 1024).toFixed(1), v1: (
-                usage.quotaBytes /
-                1024 /
-                1024 /
-                1024
-              ).toFixed(1) })}
-            />
-          ) : null}
-          <InfoRow label={tr("Kunci localStorage")} value={STORAGE_KEY} mono />
-        </dl>
-
-        <div className="flex items-start gap-2.5 rounded-xl bg-surface-2 p-3">
-          <Info className="mt-0.5 size-4 shrink-0 text-ink-faint" />
-          <p className="text-xs leading-relaxed text-ink-muted">
-            {tr("Penyimpanan permanen tidak melindungi dari")} <em>{tr("Hapus data situs")}</em> {tr("di pengaturan browser, dan tidak ikut berpindah saat ganti HP. Backup berkala tetap satu-satunya pemulihan yang berlaku di semua keadaan.")}
-          </p>
-        </div>
-      </CardBody>
-    </Card>
+    <section className="dp-rise mt-6" style={{ ["--i" as string]: i }}>
+      <h2 className="mb-2 px-4 text-[13px] font-semibold text-ink-muted">{title}</h2>
+      <div className="zw-set-card overflow-hidden">{children}</div>
+    </section>
   );
 }
 
-function InfoRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
-  return (
-    <div className="flex items-center justify-between gap-3 border-b border-line pb-2.5 last:border-0 last:pb-0">
-      <dt className="text-xs text-ink-muted">{label}</dt>
-      <dd className={`truncate text-xs font-bold text-ink ${mono ? "font-mono text-xs" : ""}`}>
-        {value}
-      </dd>
-    </div>
-  );
-}
-
-function ToggleRow({
-  icon,
+function Row({
+  icon: Icon,
   title,
-  description,
+  hint,
+  hintTone,
+  onClick,
+  trailing,
+}: {
+  icon: LucideIcon;
+  title: string;
+  hint?: string;
+  hintTone?: "warn";
+  onClick?: () => void;
+  trailing?: ReactNode;
+}) {
+  const body = (
+    <>
+      <Icon className="size-5 shrink-0 text-ink-muted" strokeWidth={1.9} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-medium text-ink">{title}</span>
+        {hint ? (
+          <span className={cn("block text-[13px] leading-snug", hintTone === "warn" ? "font-semibold text-warning" : "text-ink-muted")}>
+            {hint}
+          </span>
+        ) : null}
+      </span>
+      {trailing ?? (onClick ? <ChevronRight className="size-4 shrink-0 text-ink-faint" /> : null)}
+    </>
+  );
+  const cls = "zw-set-row flex w-full items-center gap-3.5 px-4 py-3 text-left";
+  return onClick ? (
+    <button type="button" onClick={onClick} className={cn(cls, "transition-colors active:bg-surface")}>
+      {body}
+    </button>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
+}
+
+function SwitchRow({
+  title,
+  hint,
   checked,
   onChange,
 }: {
-  icon: React.ReactNode;
   title: string;
-  description: string;
+  hint: string;
   checked: boolean;
-  onChange: (value: boolean) => void;
+  onChange: (v: boolean) => void;
 }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3 transition-colors duration-200 hover:bg-surface-2">
-      <span className="mt-0.5 text-ink-faint">{icon}</span>
+    <label className="zw-set-row flex cursor-pointer items-center gap-3 px-4 py-3.5">
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold text-ink">{title}</span>
-        <span className="mt-0.5 block text-xs leading-relaxed text-ink-muted">{description}</span>
+        <span className="block text-[15px] font-medium text-ink">{title}</span>
+        <span className="block text-[13px] text-ink-muted">{hint}</span>
       </span>
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="peer sr-only"
-      />
-      <span
-        aria-hidden
-        className="relative mt-0.5 h-6 w-11 shrink-0 rounded-full bg-surface-3 transition-colors duration-200 peer-checked:bg-brand peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--ring)]"
-      >
-        <span
-          className={`absolute top-0.5 size-5 rounded-full bg-surface shadow-sm transition duration-200 ${
-            checked ? "left-[22px]" : "left-0.5"
-          }`}
-        />
-      </span>
+      <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
+      <span aria-hidden className="zw-switch" data-on={checked || undefined} />
     </label>
   );
 }
 
 /**
- * Pilihan angka besar di kartu Beranda. Setiap pilihan menampilkan angkanya
- * sendiri, jadi pengguna melihat hasilnya sebelum memilih.
+ * Penyimpanan. Tanpa server, kehilangan data tidak bisa dipulihkan siapa pun,
+ * jadi hal-hal yang biasanya tidak terlihat dibuat terlihat: apakah browser
+ * berjanji tidak membuang data ini, dan apakah masih ada tindakan merusak yang
+ * bisa diurungkan.
+ */
+function StorageGroup({ transactions, refresh, onUndo }: { transactions: number; refresh: number; onUndo: () => void }) {
+  const toast = useToast();
+  const [persistence, setPersistence] = useState<PersistenceState | null>(null);
+  const [usage, setUsage] = useState<StorageUsage | null>(null);
+  const [asking, setAsking] = useState(false);
+  const undo = useMemo(
+    () => readUndo(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sumbernya localStorage
+    [transactions, refresh],
+  );
+  const bytes = useMemo(
+    () => window.localStorage.getItem(STORAGE_KEY)?.length ?? 0,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- idem
+    [transactions, refresh],
+  );
+
+  useEffect(() => {
+    void checkPersistence().then(setPersistence);
+    void estimateStorage().then(setUsage);
+  }, [transactions, refresh]);
+
+  const granted = persistence === "granted";
+
+  return (
+    <Group title={tr("Penyimpanan")} i={3}>
+      <Row
+        icon={ShieldCheck}
+        title={granted ? tr("Penyimpanan permanen aktif") : tr("Penyimpanan belum permanen")}
+        hint={
+          granted
+            ? tr("Browser tidak akan menghapus data ini sendiri")
+            : persistence === "unsupported"
+              ? tr("Browser ini tidak mendukungnya. Backup lebih sering.")
+              : tr("Browser boleh menghapusnya saat memori penuh")
+        }
+        hintTone={granted ? undefined : "warn"}
+        trailing={
+          !granted && persistence !== "unsupported" ? (
+            <button
+              type="button"
+              disabled={asking}
+              onClick={async () => {
+                setAsking(true);
+                const result = await requestPersistence();
+                setPersistence(result);
+                setAsking(false);
+                if (result === "granted") toast.success(tr("Penyimpanan permanen aktif"));
+                else toast.error(tr("Browser belum mengabulkan. Pasang aplikasi ke layar utama, lalu coba lagi."));
+              }}
+              className="shrink-0 rounded-full bg-brand px-3.5 py-1.5 text-[13px] font-semibold text-on-brand disabled:opacity-50"
+            >
+              {asking ? tr("Meminta…") : tr("Aktifkan")}
+            </button>
+          ) : null
+        }
+      />
+      {undo ? (
+        <Row
+          icon={Undo2}
+          title={tr("Urungkan: {v0}", { v0: tr(undo.label) })}
+          hint={tr("Kembalikan keadaan dengan {v0} transaksi", { v0: undo.transactions })}
+          trailing={
+            <button
+              type="button"
+              onClick={() => {
+                const ok = actions.undoLast();
+                onUndo();
+                if (ok) toast.success(tr("Data sebelumnya dikembalikan"));
+                else toast.error(tr("Tidak ada yang bisa diurungkan."));
+              }}
+              className="shrink-0 rounded-full bg-surface-2 px-3.5 py-1.5 text-[13px] font-semibold text-ink"
+            >
+              {tr("Urungkan")}
+            </button>
+          }
+        />
+      ) : null}
+      <dl className="zw-set-row grid grid-cols-3 gap-2 px-4 py-3.5 text-[13px]">
+        <div className="min-w-0">
+          <dt className="text-ink-muted">{tr("Transaksi")}</dt>
+          <dd className="truncate text-[15px] font-semibold tabular-nums text-ink">{transactions.toLocaleString("id-ID")}</dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-ink-muted">{tr("Ukuran data")}</dt>
+          <dd className="truncate text-[15px] font-semibold tabular-nums text-ink">{(bytes / 1024).toFixed(1)} KB</dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-ink-muted">{tr("Kuota")}</dt>
+          <dd className="truncate text-[15px] font-semibold tabular-nums text-ink">
+            {usage ? `${(usage.quotaBytes / 1024 / 1024 / 1024).toFixed(1)} GB` : "—"}
+          </dd>
+        </div>
+      </dl>
+    </Group>
+  );
+}
+
+/**
+ * Pilihan angka besar di kartu Beranda, tampil sebagai pratinjau kecil:
+ * setiap pilihan memperlihatkan angkamu sendiri sebelum dipilih.
  */
 function HeroMetricPicker() {
   const { state } = useStore();
@@ -633,32 +488,31 @@ function HeroMetricPicker() {
     budgetRemaining: 0,
     budgetLimit: 0,
   };
+  const active = HERO_METRICS.find((m) => m.id === heroMetric) ?? HERO_METRICS[0];
   return (
-    <div role="radiogroup" aria-label={tr("Angka utama di Beranda")} className="grid grid-cols-2 gap-2.5">
-      {HERO_METRICS.map((m) => {
-        const active = m.id === heroMetric;
-        const v = m.value(context);
-        return (
-          <button
-            key={m.id}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            onClick={() => actions.setSettings({ heroMetric: m.id })}
-            className={cn(
-              "min-w-0 rounded-2xl border-2 p-3 text-left transition duration-200 active:scale-[0.97]",
-              active ? "border-brand bg-brand-soft" : "border-line bg-surface hover:border-line-strong",
-            )}
-          >
-            <span className="block truncate text-[13px] font-semibold text-ink">{m.label}</span>
-            <span className="mt-1 block truncate text-[15px] font-bold tabular-nums text-ink">
-              {privacy ? "Rp ••••" : `${v < 0 ? "−" : ""}${formatIDR(Math.abs(v))}`}
-            </span>
-            <span className="mt-0.5 block text-xs leading-snug text-ink-muted">{m.hint}</span>
-          </button>
-        );
-      })}
-    </div>
+    <>
+      <div role="radiogroup" aria-label={tr("Angka utama di Beranda")} className="mt-2.5 grid grid-cols-2 gap-2">
+        {HERO_METRICS.map((m) => {
+          const on = m.id === heroMetric;
+          const v = m.value(context);
+          return (
+            <button
+              key={m.id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => actions.setSettings({ heroMetric: m.id })}
+              className={cn("zw-metric min-w-0 rounded-2xl p-3 text-left", on && "zw-metric-on")}
+            >
+              <span className="block truncate text-xs font-semibold">{m.label}</span>
+              <span className="mt-0.5 block truncate text-[17px] font-bold tabular-nums tracking-tight">
+                {privacy ? "Rp ••••" : `${v < 0 ? "−" : ""}${formatIDR(Math.abs(v))}`}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-[13px] text-ink-muted">{active.hint}</p>
+    </>
   );
 }
-
