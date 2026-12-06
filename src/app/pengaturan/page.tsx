@@ -33,8 +33,11 @@ import {
   type UndoSnapshot,
 } from "@/lib/durability";
 import { exportBackupJson, readBackupFile, shareBackupJson } from "@/lib/export";
-import { monthKey } from "@/lib/format";
+import { formatIDR, monthKey } from "@/lib/format";
+import { cn } from "@/lib/cn";
 import { STORAGE_KEY, actions, useStore } from "@/lib/store";
+import { HERO_METRICS } from "@/lib/hero-metrics";
+import { liquidBalance, monthTotals } from "@/lib/stats";
 import { AvatarCropSheet } from "@/components/shell/AvatarCropSheet";
 import { ExportSheet } from "@/components/export/ExportSheet";
 import { ImportSheet } from "@/components/export/ImportSheet";
@@ -288,6 +291,10 @@ export default function PengaturanPage() {
                   { value: "id", label: "Bahasa Indonesia" },
                 ]}
               />
+            </Field>
+
+            <Field label={tr("Angka utama di Beranda")}>
+              <HeroMetricPicker />
             </Field>
 
             <ToggleRow
@@ -609,3 +616,49 @@ function ToggleRow({
     </label>
   );
 }
+
+/**
+ * Pilihan angka besar di kartu Beranda. Setiap pilihan menampilkan angkanya
+ * sendiri, jadi pengguna melihat hasilnya sebelum memilih.
+ */
+function HeroMetricPicker() {
+  const { state } = useStore();
+  const { privacy, heroMetric } = state.settings;
+  const totals = monthTotals(state.transactions, monthKey(new Date()));
+  const context = {
+    balance: liquidBalance(state),
+    income: totals.income,
+    expense: totals.expense,
+    net: totals.net,
+    budgetRemaining: 0,
+    budgetLimit: 0,
+  };
+  return (
+    <div role="radiogroup" aria-label={tr("Angka utama di Beranda")} className="grid grid-cols-2 gap-2.5">
+      {HERO_METRICS.map((m) => {
+        const active = m.id === heroMetric;
+        const v = m.value(context);
+        return (
+          <button
+            key={m.id}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => actions.setSettings({ heroMetric: m.id })}
+            className={cn(
+              "min-w-0 rounded-2xl border-2 p-3 text-left transition duration-200 active:scale-[0.97]",
+              active ? "border-brand bg-brand-soft" : "border-line bg-surface hover:border-line-strong",
+            )}
+          >
+            <span className="block truncate text-[13px] font-semibold text-ink">{m.label}</span>
+            <span className="mt-1 block truncate text-[15px] font-bold tabular-nums text-ink">
+              {privacy ? "Rp ••••" : `${v < 0 ? "−" : ""}${formatIDR(Math.abs(v))}`}
+            </span>
+            <span className="mt-0.5 block text-xs leading-snug text-ink-muted">{m.hint}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+

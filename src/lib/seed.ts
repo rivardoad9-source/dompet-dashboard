@@ -229,7 +229,7 @@ export function buildSeedState(now = new Date()): AppState {
     budgets: DEFAULT_BUDGETS,
     goals: [],
     bills: { tracked: seedTracked(), dismissed: [], manual: [] },
-    settings: { name: "Rivardo", theme: "langit", privacy: false, heroMetric: "saldo", homeChart: "laju", avatar: "", uiVersion: 3, language: "en" },
+    settings: { name: "Rivardo", theme: "langit", privacy: false, heroMetric: "keluar", homeChart: "laju", avatar: "", uiVersion: 4, language: "en" },
   };
 }
 
@@ -239,6 +239,6 @@ export function emptyState(): AppState {
     budgets: DEFAULT_BUDGETS,
     goals: [],
     bills: { tracked: [], dismissed: [], manual: [] },
-    settings: { name: tr("Kamu"), theme: "langit", privacy: false, heroMetric: "saldo", homeChart: "laju", avatar: "", uiVersion: 3, language: "en" },
+    settings: { name: tr("Kamu"), theme: "langit", privacy: false, heroMetric: "keluar", homeChart: "laju", avatar: "", uiVersion: 4, language: "en" },
   };
 }

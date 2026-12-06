@@ -8,6 +8,7 @@ import { getHeroMetric, heroLabel, type HeroContext, type HeroStat } from "@/lib
 import { useReducedMotion } from "@/lib/hooks";
 import { TX_SAVED, type TxSavedDetail } from "@/lib/motion-events";
 import type { MonthTotals } from "@/lib/stats";
+import type { HeroMetric } from "@/lib/types";
 import { actions } from "@/lib/store";
 import { Odometer } from "@/components/ui/Odometer";
 import { tr } from "@/lib/i18n";
@@ -33,12 +34,15 @@ export function BalanceHero({
   totals,
   monthKey: key,
   privacy,
+  metric = "keluar",
   setAside = 0,
 }: {
   balance: number;
   totals: MonthTotals;
   monthKey: string;
   privacy: boolean;
+  /** Angka utama, dipilih di Pengaturan > Tampilan. */
+  metric?: HeroMetric;
   /** Setoran Tabungan dari versi lama: masih dikurangkan, jadi harus terlihat. */
   setAside?: number;
 }) {
@@ -52,7 +56,7 @@ export function BalanceHero({
     budgetRemaining: 0,
     budgetLimit: 0,
   };
-  const active = getHeroMetric("saldo");
+  const active = getHeroMetric(metric);
   const value = active.value(context);
   const label = heroLabel(active, key);
 
@@ -181,12 +185,12 @@ export function BalanceHero({
           />
         </div>
 
-        <div className="relative mt-3 flex flex-wrap gap-2">
+        <div className="relative mt-3 flex flex-wrap gap-1.5">
           {active.companions.map((stat) => (
             <Capsule key={stat.label} stat={stat} context={context} monthKey={key} privacy={privacy} />
           ))}
         </div>
-        {setAside > 0 ? (
+        {setAside > 0 && active.id === "saldo" ? (
           <p className="relative mt-2.5 text-xs text-hero-ink-muted">
             {tr("{v0} disisihkan di Tabungan versi lama, tidak dihitung di saldo.", {
               v0: privacy ? "Rp ••••" : formatIDR(setAside),
@@ -227,7 +231,7 @@ function Capsule({
   const v = stat.value(context);
   const tone = stat.tone ?? "neutral";
   return (
-    <span className="dp-capsule inline-flex min-w-0 items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-[15px] font-semibold">
+    <span className="dp-capsule inline-flex min-w-0 items-center gap-1.5 rounded-full py-1.5 pl-1.5 pr-3 text-sm font-semibold">
       <span aria-hidden className="dp-capsule-icon grid size-7 shrink-0 place-items-center rounded-full" data-tone={tone}>
         <Icon className="size-3.5" strokeWidth={2.4} />
       </span>

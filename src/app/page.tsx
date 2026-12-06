@@ -29,7 +29,11 @@ export default function BerandaPage() {
     <div className="mx-auto max-w-[560px] xl:max-w-none">
       <div className="xl:grid xl:grid-cols-12 xl:gap-5">
         <div className="xl:col-span-7">
-          <BalanceHero balance={balance} totals={totals} monthKey={key} privacy={privacy} setAside={totalSaved(state.goals)} />
+          <BalanceHero
+            balance={balance} totals={totals} monthKey={key} privacy={privacy}
+            metric={state.settings.heroMetric}
+            setAside={totalSaved(state.goals)}
+          />
           <div className="dp-rise [--i:1]">
             <RecapBanner />
           </div>

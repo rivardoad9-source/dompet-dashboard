@@ -452,7 +452,7 @@ export const EN: Record<string, string> = {
   "Total Anggaran": "Total Budget",
   "Total pemasukan": "Total income",
   "Total pemasukan pada bulan yang sedang dipilih.": "Total income in the selected month.",
-  "Total pengeluaran": "Total spending",
+  "Total pengeluaran": "Total expenses",
   "Total pengeluaran pada bulan yang sedang dipilih.": "Total spending in the selected month.",
   "Total progres tabungan": "Total savings progress",
   "Total Tabungan": "Total Savings",
@@ -642,4 +642,9 @@ export const EN: Record<string, string> = {
   "Total belanja": "Spent",
   "Bulan-bulan lalu": "Past months",
   "{v0} disisihkan di Tabungan versi lama, tidak dihitung di saldo.": "{v0} set aside in the old Savings, not counted in your balance.",
+  "Sisa bulan ini": "Left this month",
+  "Seluruh pemasukan dikurangi seluruh pengeluaran.": "Everything that came in minus everything that went out.",
+  "Semua uang keluar bulan ini, termasuk tagihan.": "Everything that went out this month, bills included.",
+  "Semua uang masuk bulan ini.": "Everything that came in this month.",
+  "Uang masuk dikurangi uang keluar bulan ini.": "Money in minus money out this month.",
 };

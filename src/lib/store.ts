@@ -154,10 +154,15 @@ function migrateTheme(state: AppState, storedVersion: number): AppState {
   void RETIRED_THEMES;
   // Versi 3 (ZWallet): hanya ada satu tema, Langit. Mono dan Midnight dihapus.
   if (state.settings.theme === "langit" && state.settings.uiVersion === UI_VERSION) return state;
-  return { ...state, settings: { ...state.settings, theme: "langit", uiVersion: UI_VERSION } };
+  // Versi 4: kartu Home menampilkan total pengeluaran bulan ini (permintaan
+  // pemilik). Sekali saja, dan "Sisa anggaran" yang fiturnya sudah dihapus
+  // ikut dipindah. Setelah itu pilihan di Pengaturan dihormati.
+  const old = state.settings.heroMetric as string;
+  const heroMetric = (state.settings.uiVersion ?? 1) < 4 && (old === "saldo" || old === "anggaran") ? "keluar" : state.settings.heroMetric;
+  return { ...state, settings: { ...state.settings, theme: "langit", heroMetric, uiVersion: UI_VERSION } };
 }
 
-export const UI_VERSION = 3;
+export const UI_VERSION = 4;
 
 /**
  * Membuang nominal yang tidak masuk akal dari data yang dibaca.
