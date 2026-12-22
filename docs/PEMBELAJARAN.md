@@ -128,3 +128,6 @@ mengerjakan perubahan UI berikutnya.
 - `backdrop-filter: none` bisa hilang saat CSS diperkecil. Pasang filter hanya
   di keadaan yang membutuhkannya, bukan dipasang lalu dibatalkan.
 - `src/lib/i18n.test.ts` gagal kalau ada teks tanpa terjemahan Inggris.
+- "Uangnya ke mana" di Beranda: lapisan air (`Ground.tsx`), hitungannya di
+  `src/lib/strata.ts`, gerak airnya di `src/lib/water.ts`. Pemilik suka gerak
+  yang merespons gulir: halus, dibatasi, lalu berhenti sepenuhnya.

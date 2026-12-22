@@ -10,6 +10,7 @@ import { useToday } from "@/lib/hooks";
 import { dateLocale, tr } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import { billWhen } from "@/components/horizon/billText";
+import { Ground } from "@/components/horizon/Ground";
 import { HorizonHero } from "@/components/horizon/HorizonHero";
 import { Question } from "@/components/horizon/Question";
 import { SafeToday } from "@/components/horizon/SafeToday";
@@ -20,7 +21,7 @@ import { Skeleton } from "@/components/ui/Feedback";
 
 /**
  * Beranda: cakrawala bulan ini, jatah hari ini, satu pertanyaan, tagihan
- * berikutnya, tujuh hari terakhir, dan catatan tiga hari terakhir.
+ * berikutnya, ke mana uangnya pergi, tujuh hari terakhir, dan catatan tiga hari terakhir.
  */
 export default function BerandaPage() {
   const { state, hydrated } = useStore();
@@ -41,6 +42,7 @@ export default function BerandaPage() {
           <div data-flip="rest">
             <RecapReady now={now} />
             <NextBill now={now} />
+            <Ground now={now} />
             <Week now={now} />
             <Latest privacy={privacy} />
           </div>

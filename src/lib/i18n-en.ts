@@ -816,4 +816,10 @@ export const EN: Record<string, string> = {
   "{v0}, tanggal {v1}, {v2}": "{v0}, day {v1}, {v2}",
   "{v0}, tebakan": "{v0}, a guess",
   "Terakhir kali {v0}": "Last time {v0}",
+  "Lihat di Riwayat": "See them in History",
+  "Buka Tagihan": "Open Bills",
+  "Sama dengan {v1} di tanggal {v2}.": "Same as {v1} by day {v2}.",
+  "Belum ada sampai tanggal {v2} di {v1}.": "Nothing here by day {v2} of {v1}.",
+  "{v0}, sejauh ini": "{v0}, so far",
+  "Uangnya ke mana": "Where it went",
 };
