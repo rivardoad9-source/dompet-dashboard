@@ -6,13 +6,13 @@
  *
  * Bump CACHE when you ship a release so old assets get cleaned up.
  */
-const CACHE = "dompet-v2";
+const CACHE = "zwallet-v3";
 const OFFLINE_URL = "/";
 const PRECACHE = [
   "/",
-  "/anggaran",
-  "/tabungan",
+  "/tagihan",
   "/riwayat",
+  "/rekap",
   // Pengaturan memuat Backup & Pulihkan — justru yang paling dibutuhkan
   // saat sedang offline atau saat pengguna panik kehilangan data.
   "/pengaturan",

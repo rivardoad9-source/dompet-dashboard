@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronLeft, Download, Pencil, Share2, Trash2, TrendingUp } from "lucide-react";
+import { ChevronLeft, Download, Pencil, Share2, Trash2 } from "lucide-react";
 import {
   createContext,
   useCallback,
@@ -15,16 +15,19 @@ import {
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
 import { getCategory } from "@/lib/categories";
-import { formatDate, formatDateHuman, formatIDR, MASK, monthKey, monthLabel } from "@/lib/format";
+import { billKey } from "@/lib/bills";
+import { dateInline, formatDate, formatIDR, monthLabel, plain, todayISO, toISO } from "@/lib/format";
 import { useMounted, useReducedMotion } from "@/lib/hooks";
 import { revealNav } from "@/lib/hero-bus";
-import { monthTotals } from "@/lib/stats";
+import { SPRING } from "@/lib/horizon";
+import { useBackToClose } from "@/lib/layers";
 import { actions, useStore } from "@/lib/store";
 import type { Transaction } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
 import { useTransactionSheet } from "./TransactionSheetProvider";
+import { useRecorded } from "./useRecorded";
 import { tr } from "@/lib/i18n";
 
 interface DetailApi {
@@ -40,7 +43,6 @@ export function useTransactionDetail(): DetailApi {
   return ctx;
 }
 
-const SHEET_IN = "cubic-bezier(.32,.72,0,1)";
 const EASE_OUT = "cubic-bezier(.23,1,.32,1)";
 
 /**
@@ -102,6 +104,9 @@ function DetailScreen({
   const { state } = useStore();
   const toast = useToast();
   const editor = useTransactionSheet();
+  const detail = useTransactionDetail();
+  const recorded = useRecorded();
+  useBackToClose(open, onClose);
   const privacy = state.settings.privacy;
 
   // Simpan salinan terakhir: setelah dihapus, layar masih perlu isinya
@@ -112,11 +117,8 @@ function DetailScreen({
   const tx = live ?? last;
 
   const rootRef = useRef<HTMLDivElement>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
   const [solid, setSolid] = useState(false);
-  const [armed, setArmed] = useState(false);
-  const [entered, setEntered] = useState(false);
   const [sharing, setSharing] = useState(false);
 
   const clipFrom = useCallback(() => {
@@ -136,8 +138,8 @@ function DetailScreen({
     const start = reduced ? null : clipFrom();
     const anim = start
       ? root.animate([{ clipPath: start }, { clipPath: "inset(0px 0px 0px 0px round 0px)" }], {
-          duration: 440,
-          easing: SHEET_IN,
+          duration: 540,
+          easing: SPRING,
         })
       : root.animate(
           reduced
@@ -149,9 +151,7 @@ function DetailScreen({
           { duration: reduced ? 150 : 260, easing: EASE_OUT },
         );
     void anim;
-    const t = window.setTimeout(() => setEntered(true), 16);
     backRef.current?.focus({ preventScroll: true });
-    return () => window.clearTimeout(t);
     // Sekali saat dipasang.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -164,12 +164,11 @@ function DetailScreen({
       onGone();
       return;
     }
-    setEntered(false);
     const end = reduced ? null : clipFrom();
     const anim = end
       ? root.animate([{ clipPath: "inset(0px 0px 0px 0px round 0px)" }, { clipPath: end }], {
-          duration: 280,
-          easing: EASE_OUT,
+          duration: 400,
+          easing: SPRING,
           fill: "forwards",
         })
       : root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: reduced ? 120 : 200, easing: EASE_OUT, fill: "forwards" });
@@ -202,34 +201,29 @@ function DetailScreen({
     };
   }, [open, onClose]);
 
-  useEffect(() => {
-    if (!armed) return;
-    const t = window.setTimeout(() => setArmed(false), 3000);
-    return () => window.clearTimeout(t);
-  }, [armed]);
+  const similar = useMemo(() => (tx ? findSimilar(tx, state.transactions) : []), [tx, state.transactions]);
 
-  const info = useMemo(() => (tx ? buildInsight(tx, state) : null), [tx, state]);
-
-  if (!mounted || !tx || !info) return null;
+  if (!mounted || !tx) return null;
 
   const cat = getCategory(tx.categoryId);
-  const Icon = cat.icon;
   const income = tx.type === "in";
   const title = tx.note || cat.label;
-  const amountText = `${income ? "+" : "−"} ${formatIDR(tx.amount)}`;
-  const cut = amountText.lastIndexOf(".");
+  const amount = plain(tx.amount);
+  const cut = amount.lastIndexOf(".");
 
   function remove() {
     if (!tx) return;
     const snapshot = tx;
     onClose();
-    window.setTimeout(() => {
-      actions.deleteTransaction(snapshot.id);
-      toast.show(tr("Transaksi dihapus"), {
-        tone: "success",
-        action: { label: tr("Urungkan"), onClick: () => actions.restoreTransaction(snapshot) },
-      });
-    }, reduced ? 0 : 300);
+    window.setTimeout(
+      () => {
+        actions.deleteTransaction(snapshot.id);
+        toast.show(tr("{v0} dihapus", { v0: title }), {
+          action: { label: tr("Urungkan"), onClick: () => actions.restoreTransaction(snapshot) },
+        });
+      },
+      reduced ? 0 : 300,
+    );
   }
 
   return createPortal(
@@ -238,129 +232,96 @@ function DetailScreen({
       role="dialog"
       aria-modal="false"
       aria-label={tr("Detail transaksi {v0}", { v0: title })}
-      data-entered={entered || undefined}
-      className={cn("dp-detail fixed inset-0 z-40 lg:inset-y-0 lg:left-auto lg:right-0 lg:w-[440px] lg:shadow-float", !open && "pointer-events-none")}
+      className={cn("fixed inset-0 z-40 bg-white lg:inset-y-0 lg:left-auto lg:right-0 lg:w-[440px] lg:shadow-float", !open && "pointer-events-none")}
     >
-      <div
-        className="dp-detail-head dp-safe-top absolute inset-x-0 top-0 z-[2]"
-        data-solid={solid || undefined}
-      >
+      <div className="hz-det-head dp-safe-top" data-solid={solid || undefined}>
         <div className="flex h-16 items-center gap-2 px-4">
-          <button
-            ref={backRef}
-            type="button"
-            onClick={onClose}
-            aria-label={tr("Kembali")}
-            className="dp-detail-btn grid size-11 shrink-0 cursor-pointer place-items-center rounded-full transition duration-150 ease-[var(--ease-out)] active:scale-90"
-          >
-            <ChevronLeft aria-hidden className="size-5" />
+          <button ref={backRef} type="button" onClick={onClose} aria-label={tr("Kembali")} className="hz-ib hz-gl">
+            <ChevronLeft aria-hidden className="size-[22px]" />
           </button>
-          <div className="relative h-6 min-w-0 flex-1 overflow-hidden text-center">
-            <span className="dp-detail-t1 absolute inset-0 truncate text-[17px] font-semibold leading-6">{tr("Detail")}</span>
-            <span aria-hidden className="dp-detail-t2 absolute inset-0 truncate px-2 text-[17px] font-semibold leading-6">
-              {title}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setSharing(true)}
-            aria-label={tr("Bagikan sebagai gambar")}
-            className="dp-detail-btn grid size-11 shrink-0 cursor-pointer place-items-center rounded-full transition duration-150 ease-[var(--ease-out)] active:scale-90"
-          >
+          <span className="min-w-0 flex-1 truncate text-center text-[15px] font-semibold text-ink">{title}</span>
+          <button type="button" onClick={() => setSharing(true)} aria-label={tr("Bagikan sebagai gambar")} className="hz-ib hz-gl">
             <Share2 aria-hidden className="size-[18px]" />
           </button>
         </div>
       </div>
 
-      <div
-        ref={scrollRef}
-        onScroll={(e) => setSolid(e.currentTarget.scrollTop > 24)}
-        className="dp-detail-scroll dp-no-scrollbar absolute inset-0 overflow-y-auto overscroll-contain px-5 pb-36 pt-[calc(env(safe-area-inset-top)+72px)]"
-      >
-        <div className="dp-detail-body mx-auto max-w-app text-center">
-          <span
-            className="dp-detail-in dp-detail-icon mx-auto mt-2 grid size-16 place-items-center rounded-[20px] bg-white shadow-float"
-            style={{ ["--i" as string]: 0, color: `var(${cat.colorVar})` }}
-          >
-            <Icon aria-hidden className="size-7" />
-          </span>
-          <h2 className="dp-detail-in mt-3 text-[20px] font-semibold tracking-tight text-ink" style={{ ["--i" as string]: 1 }}>
-            {title}
-          </h2>
-          <p className="dp-detail-in text-[13px] text-ink-muted" style={{ ["--i" as string]: 2 }}>
-            {cat.label}
-          </p>
-          <p
-            className="dp-detail-in mt-2 text-[32px] font-bold tracking-tight tabular-nums text-ink"
-            style={{ ["--i" as string]: 3 }}
-          >
-            {privacy ? (
-              MASK
-            ) : (
-              <>
-                {amountText.slice(0, cut)}
-                <span className="opacity-45">{amountText.slice(cut)}</span>
-              </>
-            )}
-          </p>
-          <span
-            className="dp-detail-in mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
-            style={{
-              ["--i" as string]: 4,
-              color: income ? "var(--brand)" : "var(--success)",
-              background: income ? "var(--brand-soft)" : "var(--success-soft)",
-            }}
-          >
-            <Check aria-hidden className="size-3.5" strokeWidth={3} />
-            {income ? tr("Uang masuk") : tr("Tercatat")}
-          </span>
-
-          <dl
-            className="dp-detail-in dp-card mt-5 rounded-[20px] bg-surface px-4 py-1 text-left"
-            style={{ ["--i" as string]: 5 }}
-          >
-            <Row label={tr("Kategori")} value={cat.label} />
-            <Row label={tr("Tanggal")} value={`${formatDateHuman(tx.date)}${formatDateHuman(tx.date) === formatDate(tx.date) ? "" : ` · ${formatDate(tx.date)}`}`} />
-            <Row label={tr("Jenis")} value={income ? tr("Pemasukan") : tr("Pengeluaran")} />
-            <Row label={tr("Dicatat")} value={recordedAt(tx.createdAt)} />
-            <Row label={tr("Catatan")} value={tx.note || tr("Tanpa catatan")} />
-          </dl>
-
-          <div
-            className="dp-detail-in mt-3 rounded-[20px] p-4 text-left"
-            style={{ ["--i" as string]: 6, background: "var(--brand-soft)" }}
-          >
-            <p className="flex items-center gap-1.5 text-[13px] font-semibold text-brand">
-              <TrendingUp aria-hidden className="size-4" />
-              {tr("Insight {v0}", { v0: monthLabel(monthKey(tx.date)) })}
+      <div onScroll={(e) => setSolid(e.currentTarget.scrollTop > 40)} className="dp-no-scrollbar absolute inset-0 overflow-y-auto overscroll-contain pb-32">
+        <div className="hz-skybg hz-det-sky">
+          <div className="mx-auto max-w-app">
+            <p className="hz-da hz-in-up">
+              <i>{income ? "+" : ""}Rp</i>
+              {privacy ? (
+                "•••••"
+              ) : cut > 0 ? (
+                <>
+                  {amount.slice(0, cut)}
+                  <s>{amount.slice(cut)}</s>
+                </>
+              ) : (
+                amount
+              )}
             </p>
-            <p className="mt-1 text-[13px] leading-relaxed text-ink">{privacy ? tr("Nominal sedang disembunyikan.") : info}</p>
+            <h2 className="hz-in-up mt-2.5 text-[17px] font-semibold text-ink" style={{ ["--i" as string]: 1 }}>
+              {title}
+            </h2>
+            <p className="hz-in-up mt-1 text-[13px] text-[var(--sky-ink)]" style={{ ["--i" as string]: 2 }}>
+              {cat.label}, {dateInline(tx.date)}
+              {recordedTime(tx)}
+            </p>
+            <Trail tx={tx} list={similar} />
           </div>
+        </div>
+
+        <div className="mx-auto max-w-app px-5">
+          <p className="hz-in-up my-4 text-[15px] leading-relaxed text-ink" style={{ ["--i" as string]: 3 }}>
+            {privacy ? tr("Nominal sedang disembunyikan.") : <Context tx={tx} list={similar} />}
+          </p>
+          {similar
+            .filter((t) => t.id !== tx.id)
+            .slice(0, 6)
+            .map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className="hz-row"
+                style={{ borderRadius: 0, borderTop: "1px solid #e6edf5" }}
+                onClick={(e) => detail.open(t, e.currentTarget)}
+              >
+                <span className="n first-letter:uppercase">{dateInline(t.date)}</span>
+                <span className="a">{plain(t.amount, privacy)}</span>
+              </button>
+            ))}
         </div>
       </div>
 
-      <div className="dp-detail-foot dp-safe-bottom absolute inset-x-0 bottom-0 z-[2] px-5 pt-4">
-        <div className="mx-auto flex max-w-app gap-2.5 pb-5">
-          <button
-            type="button"
-            onClick={() => (armed ? remove() : setArmed(true))}
-            aria-label={armed ? tr("Ketuk lagi untuk menghapus transaksi") : tr("Hapus transaksi")}
-            className={cn(
-              "dp-del flex h-[52px] shrink-0 cursor-pointer items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full text-[15px] font-semibold active:scale-95",
-              armed ? "w-full" : "w-[52px]",
-            )}
-            data-armed={armed || undefined}
-          >
-            <Trash2 aria-hidden className="size-5 shrink-0" />
-            {armed ? <span>{tr("Ketuk lagi untuk hapus")}</span> : null}
+      <div className="hz-det-foot">
+        {income ? (
+          <button type="button" className="hz-bt" data-pri onClick={() => editor.open(tx)}>
+            <Pencil aria-hidden className="size-[17px]" />
+            {tr("Ubah")}
           </button>
-          {armed ? null : (
-            <Button size="lg" className="h-[52px] flex-1 rounded-[18px] text-[15px]" onClick={() => editor.open(tx)}>
-              <Pencil aria-hidden className="size-[17px]" />
-              {tr("Ubah transaksi")}
-            </Button>
-          )}
-        </div>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="hz-bt"
+              data-pri
+              onClick={() => {
+                onClose();
+                recorded({ type: tx.type, amount: tx.amount, categoryId: tx.categoryId, note: tx.note, date: todayISO() });
+              }}
+            >
+              {tr("Catat lagi hari ini")}
+            </button>
+            <button type="button" className="hz-bt" aria-label={tr("Ubah transaksi")} onClick={() => editor.open(tx)}>
+              <Pencil aria-hidden className="size-[18px]" />
+            </button>
+          </>
+        )}
+        <button type="button" className="hz-bt" data-bad aria-label={tr("Hapus transaksi")} onClick={remove}>
+          <Trash2 aria-hidden className="size-[18px]" />
+        </button>
       </div>
 
       <ShareSheet open={sharing} onClose={() => setSharing(false)} tx={tx} privacy={privacy} />
@@ -369,34 +330,59 @@ function DetailScreen({
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+/** Jam hanya ditampilkan kalau dicatat di hari yang sama; catatan susulan tidak punya jam yang benar. */
+function recordedTime(tx: Transaction): string {
+  if (!tx.createdAt) return "";
+  const d = new Date(tx.createdAt);
+  if (toISO(d) !== tx.date) return "";
+  return `, ${String(d.getHours()).padStart(2, "0")}.${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+/** Belanja yang sama sebelumnya: catatan sama, atau kategori sama kalau tanpa catatan. Terbaru dulu. */
+function findSimilar(tx: Transaction, all: Transaction[]): Transaction[] {
+  const key = billKey(tx);
+  return all
+    .filter((t) => t.type === tx.type && billKey(t) === key && (key || t.categoryId === tx.categoryId))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+}
+
+/** Batang nominal dari waktu ke waktu; yang sedang dibuka berwarna biru. */
+function Trail({ tx, list }: { tx: Transaction; list: Transaction[] }) {
+  const at = list.findIndex((t) => t.id === tx.id);
+  const from = Math.max(0, Math.min(at - 12, list.length - 24));
+  const shown = list.slice(from, from + 24).reverse();
+  const max = Math.max(1, ...shown.map((t) => t.amount));
   return (
-    <div className="flex justify-between gap-4 border-t border-line py-3 text-[13px] first:border-t-0">
-      <dt className="shrink-0 text-ink-muted">{label}</dt>
-      <dd className="min-w-0 truncate text-right font-semibold text-ink">{value}</dd>
+    <div aria-hidden className="mt-5 flex h-[104px] items-end justify-center gap-[3px]">
+      {shown.map((t, i) => (
+        <i
+          key={t.id}
+          className="hz-grow max-w-[26px] flex-1 rounded-t-[5px]"
+          style={{
+            ["--i" as string]: i * 1.5,
+            height: `${16 + (t.amount / max) * 84}%`,
+            background: t.id === tx.id ? "linear-gradient(#5ea6ec, #2566b4)" : "rgba(255,255,255,.75)",
+          }}
+        />
+      ))}
     </div>
   );
 }
 
-function recordedAt(ms: number): string {
-  if (!ms) return tr("Tidak diketahui");
-  const d = new Date(ms);
-  return `${formatDate(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`)}, ${String(d.getHours()).padStart(2, "0")}.${String(d.getMinutes()).padStart(2, "0")}`;
-}
-
-/** Satu kalimat konteks: seberapa besar transaksi ini di bulannya. */
-function buildInsight(tx: Transaction, state: ReturnType<typeof useStore>["state"]): string {
-  const key = monthKey(tx.date);
-  const totals = monthTotals(state.transactions, key);
-  if (tx.type === "in") {
-    const share = totals.income ? Math.round((tx.amount / totals.income) * 100) : 100;
-    return tr("{v0}% dari pemasukan {v1}, yang totalnya {v2}.", { v0: share, v1: monthLabel(key), v2: formatIDR(totals.income) });
-  }
-  const share = totals.expense ? Math.round((tx.amount / totals.expense) * 100) : 100;
-  const base = tr("{v0}% dari pengeluaran {v1}.", { v0: share, v1: monthLabel(key) });
-  const same = state.transactions.filter((t) => t.type === "out" && t.categoryId === tx.categoryId && t.date.startsWith(key));
-  const catTotal = same.reduce((s, t) => s + t.amount, 0);
-  return tr("{v0} {v1} bulan ini: {v2} kali, total {v3}.", { v0: base, v1: getCategory(tx.categoryId).label, v2: same.length, v3: formatIDR(catTotal) });
+function Context({ tx, list }: { tx: Transaction; list: Transaction[] }) {
+  const key = tx.date.slice(0, 7);
+  const month = list.filter((t) => t.date.startsWith(key));
+  const sum = (xs: Transaction[]) => xs.reduce((s, t) => s + t.amount, 0);
+  if (list.length < 2) return tr("Pertama kali kamu mencatat ini.");
+  const usual = formatIDR(Math.round(sum(list) / list.length / 1000) * 1000);
+  return (
+    <>
+      {month.length === 1
+        ? tr("Satu-satunya di {v0}.", { v0: monthLabel(key) })
+        : tr("{v0} kali di {v1}, totalnya {v2}.", { v0: month.length, v1: monthLabel(key), v2: formatIDR(sum(month)) })}{" "}
+      {tr("Biasanya sekitar {v0}.", { v0: usual })}
+    </>
+  );
 }
 
 /* ==========================================================================

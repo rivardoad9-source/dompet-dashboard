@@ -1,12 +1,12 @@
 "use client";
 
 import {
+  Banknote,
   Camera,
   ChevronRight,
   Download,
   FileJson,
   RotateCcw,
-  Send,
   ShieldCheck,
   Trash2,
   Undo2,
@@ -25,15 +25,17 @@ import {
   type StorageUsage,
 } from "@/lib/durability";
 import { exportBackupJson, shareBackupJson } from "@/lib/export";
-import { formatIDR, monthKey } from "@/lib/format";
+import { dateInline, formatIDR, monthKey } from "@/lib/format";
 import { cn } from "@/lib/cn";
-import { HERO_METRICS } from "@/lib/hero-metrics";
+import { getHeroMetric, HERO_METRICS } from "@/lib/hero-metrics";
 import { liquidBalance, monthTotals } from "@/lib/stats";
 import { STORAGE_KEY, actions, useStore } from "@/lib/store";
+import { CashCount } from "@/components/horizon/CashCount";
 import { AvatarCropSheet } from "@/components/shell/AvatarCropSheet";
 import { ExportSheet } from "@/components/export/ExportSheet";
 import { ImportSheet } from "@/components/export/ImportSheet";
 import { ConfirmDialog, Skeleton } from "@/components/ui/Feedback";
+import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
 import { dateLocale, tr } from "@/lib/i18n";
 
@@ -52,6 +54,8 @@ export default function PengaturanPage() {
   const [sharing, setSharing] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [pickingMetric, setPickingMetric] = useState(false);
+  const [counting, setCounting] = useState(false);
   const [refresh, setRefresh] = useState(0);
 
   const meta = useMemo(
@@ -88,10 +92,11 @@ export default function PengaturanPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[560px] pb-4 lg:grid lg:max-w-[1040px] lg:grid-cols-2 lg:gap-x-8">
+    <div className="mx-auto max-w-[560px] pb-4 pt-2 lg:grid lg:max-w-[1040px] lg:grid-cols-2 lg:gap-x-8">
+      <div aria-hidden className="hz-setbg" />
       <div>
         {/* ---- Profil ---- */}
-        <section className="zw-set-card dp-rise flex items-center gap-4 p-4">
+        <section className="flex items-center gap-4 px-1 pb-4">
           <button
             type="button"
             onClick={() => avatarRef.current?.click()}
@@ -102,7 +107,7 @@ export default function PengaturanPage() {
               /* eslint-disable-next-line @next/next/no-img-element -- data URL lokal */
               <img src={settings.avatar} alt="" className="size-16 rounded-full object-cover" />
             ) : (
-              <span className="grid size-16 place-items-center rounded-full bg-brand text-lg font-bold text-on-brand">
+              <span className="grid size-16 place-items-center rounded-full bg-white text-lg font-bold text-brand">
                 {settings.name.trim().slice(0, 2).toUpperCase() || "ZW"}
               </span>
             )}
@@ -151,12 +156,34 @@ export default function PengaturanPage() {
           />
         </section>
 
+        {/* ---- Status backup: satu-satunya hal di sini yang bisa membuat data hilang ---- */}
+        {transactions.length ? (
+          <section className="hz-safe" data-ok={!needsBackup || undefined}>
+            <b className="block text-[15px] font-semibold">
+              {needsBackup ? tr("{v0} catatan hanya ada di perangkat ini", { v0: unbacked }) : lastBackup ? tr("Backup terakhir {v0}", { v0: lastBackup }) : tr("Datamu tersimpan di perangkat ini")}
+            </b>
+            <p className="mt-0.5 text-[13px]">
+              {needsBackup
+                ? tr("Kalau ponsel atau data browser hilang, catatannya ikut hilang.")
+                : unbacked
+                  ? tr("{v0} catatan baru sejak itu. ZWallet mengingatkan kalau sudah banyak.", { v0: unbacked })
+                  : tr("Semua catatan sudah masuk backup.")}
+            </p>
+            <button
+              type="button"
+              disabled={sharing}
+              onClick={() => void sendBackup()}
+              className="hz-bt mt-3 w-full"
+              style={needsBackup ? { background: "#5b3d05", color: "#fff" } : { background: "#fff", color: "#14573a" }}
+            >
+              {sharing ? tr("Menyiapkan…") : tr("Kirim backup ke diri sendiri")}
+            </button>
+          </section>
+        ) : null}
+
         {/* ---- Tampilan ---- */}
         <Group title={tr("Tampilan")} i={1}>
-          <div className="px-4 pb-4 pt-3.5">
-            <p className="text-[15px] font-medium text-ink">{tr("Angka utama di Beranda")}</p>
-            <HeroMetricPicker />
-          </div>
+          <Row title={tr("Angka utama di Beranda")} hint={getHeroMetric(settings.heroMetric).label} onClick={() => setPickingMetric(true)} />
           <div className="zw-set-row px-4 py-3.5">
             <p className="mb-2.5 text-[15px] font-medium text-ink">{tr("Bahasa")}</p>
             <div role="radiogroup" aria-label={tr("Bahasa")} className="flex rounded-[14px] bg-surface-2 p-[3px]">
@@ -174,7 +201,7 @@ export default function PengaturanPage() {
                   onClick={() => actions.setSettings({ language: v })}
                   className={cn(
                     "h-9 flex-1 rounded-[11px] text-[13px] font-semibold transition-colors",
-                    settings.language === v ? "bg-bg text-ink shadow-soft" : "text-ink-muted",
+                    settings.language === v ? "bg-white text-ink shadow-soft" : "text-ink-muted",
                   )}
                 >
                   {label}
@@ -194,19 +221,7 @@ export default function PengaturanPage() {
       <div>
         {/* ---- Data ---- */}
         <Group title={tr("Data kamu")} i={2}>
-          <Row
-            icon={Send}
-            title={sharing ? tr("Menyiapkan…") : tr("Backup dan kirim")}
-            hint={
-              needsBackup
-                ? tr("{v0} transaksi belum masuk backup", { v0: unbacked })
-                : lastBackup
-                  ? tr("Terakhir {v0}", { v0: lastBackup })
-                  : tr("Ke WhatsApp, email, atau Drive")
-            }
-            hintTone={needsBackup ? "warn" : undefined}
-            onClick={sharing ? undefined : () => void sendBackup()}
-          />
+          <Row icon={Banknote} title={tr("Hitung uangmu")} hint={settings.cashCheckedAt ? tr("Terakhir cocok {v0}", { v0: dateInline(settings.cashCheckedAt) }) : tr("Cocokkan isi dompet dengan saldo")} onClick={() => setCounting(true)} />
           <Row icon={Download} title={tr("Ekspor transaksi")} hint={tr("Excel, CSV, PDF, atau gambar")} onClick={() => setExporting(true)} />
           <Row icon={Upload} title={tr("Impor dari file")} hint={tr("Backup ZWallet, Excel, CSV, atau PDF bank")} onClick={() => setImporting(true)} />
           <Row
@@ -236,7 +251,7 @@ export default function PengaturanPage() {
             <span className="text-[15px] font-semibold">{tr("Hapus semua data")}</span>
           </button>
         </section>
-        <p className="mt-5 text-center text-xs text-ink-faint">{tr("ZWallet 2.0 · Data tersimpan di perangkat ini")}</p>
+        <p className="mt-5 text-center text-xs text-ink-faint">{tr("ZWallet 3 · Data tersimpan di perangkat ini")}</p>
       </div>
 
       <AvatarCropSheet
@@ -249,6 +264,13 @@ export default function PengaturanPage() {
           toast.success(tr("Foto profil disimpan ({v0} KB)", { v0: Math.max(1, Math.round(bytes / 1024)) }));
         }}
       />
+
+      <CashCount open={counting} onClose={() => setCounting(false)} />
+      <Sheet open={pickingMetric} onClose={() => setPickingMetric(false)} title={tr("Angka utama di Beranda")}>
+        <div className="pb-4">
+          <HeroMetricPicker />
+        </div>
+      </Sheet>
 
       <ImportSheet open={importing} onClose={() => setImporting(false)} />
 
@@ -315,7 +337,7 @@ function Row({
   onClick,
   trailing,
 }: {
-  icon: LucideIcon;
+  icon?: LucideIcon;
   title: string;
   hint?: string;
   hintTone?: "warn";
@@ -324,7 +346,7 @@ function Row({
 }) {
   const body = (
     <>
-      <Icon className="size-5 shrink-0 text-ink-muted" strokeWidth={1.9} />
+      {Icon ? <Icon className="size-5 shrink-0 text-ink-muted" strokeWidth={1.9} /> : null}
       <span className="min-w-0 flex-1">
         <span className="block text-[15px] font-medium text-ink">{title}</span>
         {hint ? (

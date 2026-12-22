@@ -1,4 +1,4 @@
-import { getLang, tr } from "./i18n";
+import { dateLocale, getLang, tr } from "./i18n";
 import type { BudgetStatus } from "./types";
 
 const IDR = new Intl.NumberFormat("id-ID", {
@@ -241,4 +241,41 @@ export function recentMonthKeys(count: number, from = new Date()): string[] {
 export function shiftMonth(key: string, delta: number): string {
   const [y, m] = key.split("-").map(Number);
   return monthKey(new Date(y, m - 1 + delta, 1));
+}
+
+/** Angka tanpa "Rp", untuk daftar yang seluruhnya rupiah. */
+export function plain(value: number, privacy = false): string {
+  return privacy ? "•••••" : Math.round(value).toLocaleString("id-ID");
+}
+
+/** Singkatan pendek: 22k, 1.4M (Inggris) atau 22rb, 1,4jt (Indonesia). */
+export function tiny(value: number, privacy = false): string {
+  if (privacy) return "•••";
+  const id = getLang() === "id";
+  if (value >= 1e6) {
+    const n = (value / 1e6).toFixed(1).replace(/\.0$/, "");
+    return id ? `${n.replace(".", ",")}jt` : `${n}M`;
+  }
+  return value >= 1000 ? `${Math.round(value / 1000)}${id ? "rb" : "k"}` : String(Math.round(value));
+}
+
+/** Tanggal di tengah kalimat: "today", "yesterday", atau "Fri 18 Dec". */
+export function dateInline(iso: string): string {
+  const d = new Date(`${iso}T00:00:00`);
+  const now = new Date();
+  const diff = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - d.getTime()) / 86_400_000);
+  if (diff === 0) return tr("hari ini");
+  if (diff === 1) return tr("kemarin");
+  const text = d.toLocaleDateString(dateLocale(), {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: d.getFullYear() === now.getFullYear() ? undefined : "numeric",
+  });
+  return text.replace(",", "");
+}
+
+export function shiftDay(iso: string, delta: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return toISO(new Date(y, m - 1, d + delta));
 }

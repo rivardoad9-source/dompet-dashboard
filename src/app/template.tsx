@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { SPRING } from "@/lib/horizon";
 import { useReducedMotion } from "@/lib/hooks";
 import { isActivePath, NAV_ITEMS } from "@/lib/nav";
 
@@ -38,10 +39,10 @@ export default function Template({ children }: { children: ReactNode }) {
       reduced
         ? [{ opacity: 0 }, { opacity: 1 }]
         : [
-            { opacity: 0, transform: `translateX(${dir * 28}px)` },
+            { opacity: 0, transform: `translateX(${dir * 40}px)` },
             { opacity: 1, transform: "none" },
           ],
-      { duration: reduced ? 150 : 380, easing: "cubic-bezier(.23,1,.32,1)" },
+      { duration: reduced ? 150 : 460, easing: SPRING },
     );
     // Hanya saat halaman ini dipasang.
     // eslint-disable-next-line react-hooks/exhaustive-deps

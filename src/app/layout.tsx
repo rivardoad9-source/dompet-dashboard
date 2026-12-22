@@ -49,7 +49,7 @@ export const viewport: Viewport = {
  * palette. It mutates `data-theme` on <html>, which is why the element below
  * carries `suppressHydrationWarning`.
  */
-const THEME_BOOTSTRAP = `(function(){var d=document.documentElement;try{var s=localStorage.getItem("dompet.state.v1");var g=s?JSON.parse(s).settings:null;d.dataset.theme="langit";d.lang=g&&g.language==="id"?"id":"en";}catch(e){d.dataset.theme="langit";}})();`;
+const THEME_BOOTSTRAP = `(function(){var d=document.documentElement;try{var s=localStorage.getItem("dompet.state.v1");var g=s?JSON.parse(s).settings:null;d.dataset.theme="langit";var h=new Date().getHours();d.dataset.sky=h<5||h>=19?"night":h<10?"dawn":h<16?"day":"dusk";d.lang=g&&g.language==="id"?"id":"en";}catch(e){d.dataset.theme="langit";}})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

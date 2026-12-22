@@ -1,4 +1,4 @@
-import { History, House, Repeat, Settings, SquarePlay, type LucideIcon } from "lucide-react";
+import { CalendarCheck2, List, MountainSnow, Settings, Sunrise, type LucideIcon } from "lucide-react";
 import { tr } from "./i18n";
 
 export interface NavItem {
@@ -18,10 +18,10 @@ function item(href: string, label: string, icon: LucideIcon, primary: boolean): 
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  item("/", "Beranda", House, true),
-  item("/tagihan", "Tagihan", Repeat, true),
-  item("/riwayat", "Riwayat", History, true),
-  item("/rekap", "Rekap", SquarePlay, true),
+  item("/", "Beranda", Sunrise, true),
+  item("/tagihan", "Tagihan", CalendarCheck2, true),
+  item("/riwayat", "Riwayat", List, true),
+  item("/rekap", "Rekap", MountainSnow, true),
   item("/pengaturan", "Pengaturan", Settings, false),
 ];
 

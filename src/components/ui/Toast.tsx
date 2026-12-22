@@ -26,10 +26,11 @@ interface Toast {
   message: string;
   tone: ToastTone;
   action?: ToastAction;
+  extra?: ToastAction;
 }
 
 interface ToastApi {
-  show: (message: string, options?: { tone?: ToastTone; action?: ToastAction; duration?: number }) => void;
+  show: (message: string, options?: { tone?: ToastTone; action?: ToastAction; extra?: ToastAction; duration?: number }) => void;
   success: (message: string, action?: ToastAction) => void;
   error: (message: string) => void;
 }
@@ -60,9 +61,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback<ToastApi["show"]>(
     (message, options) => {
       const id = nextId.current++;
-      const toast: Toast = { id, message, tone: options?.tone ?? "info", action: options?.action };
-      // Cap at three so a burst of actions can't bury the screen.
-      setToasts((list) => [...list.slice(-2), toast]);
+      const toast: Toast = { id, message, tone: options?.tone ?? "info", action: options?.action, extra: options?.extra };
+      // Yang punya tombol diganti yang baru: dua "Urungkan" bertumpuk membingungkan.
+      setToasts((list) => [...list.filter((t) => !t.action && !t.extra).slice(-1), toast]);
       window.setTimeout(() => dismiss(id), options?.duration ?? (options?.action ? 6000 : 3200));
     },
     [dismiss],
@@ -85,7 +86,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
               aria-live="polite"
               aria-atomic="false"
-              className="dp-safe-bottom pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 px-4 pb-24 sm:items-end sm:px-6 sm:pb-6 lg:pb-6"
+              className="dp-safe-bottom pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 px-4 pb-[100px] sm:items-end sm:px-6 sm:pb-6 lg:pb-6"
             >
               {toasts.map((t) => {
                 const Icon = ICONS[t.tone];
@@ -93,22 +94,26 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   <div
                     key={t.id}
                     role="status"
-                    className="dp-panel dp-toast dp-pop pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-float"
+                    className="dp-panel dp-toast dp-pop pointer-events-auto flex w-full max-w-sm items-center gap-2 rounded-[17px] bg-surface py-1.5 pl-4 pr-2 min-h-[50px] shadow-float"
                   >
-                    <Icon className="size-5 shrink-0" style={{ color: `var(${TONE_VAR[t.tone]})` }} />
-                    <p className="min-w-0 flex-1 text-sm font-medium text-ink">{t.message}</p>
-                    {t.action ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          t.action?.onClick();
-                          dismiss(t.id);
-                        }}
-                        className="shrink-0 cursor-pointer rounded-lg px-2 py-1 text-xs font-bold text-brand transition-colors duration-200 hover:bg-brand-soft"
-                      >
-                        {t.action.label}
-                      </button>
-                    ) : null}
+                    {t.action || t.extra ? null : <Icon className="size-5 shrink-0" style={{ color: `var(${TONE_VAR[t.tone]})` }} />}
+                    <p className="min-w-0 flex-1 text-[15px] font-medium leading-snug text-ink">{t.message}</p>
+                    {[t.action, t.extra].map((a) =>
+                      a ? (
+                        <button
+                          key={a.label}
+                          type="button"
+                          onClick={() => {
+                            dismiss(t.id);
+                            a.onClick();
+                          }}
+                          className="min-h-10 shrink-0 cursor-pointer rounded-xl bg-white/15 px-3.5 text-[13px] font-bold text-ink"
+                        >
+                          {a.label}
+                        </button>
+                      ) : null,
+                    )}
+                    {t.action || t.extra ? null : (
                     <button
                       type="button"
                       aria-label={tr("Tutup notifikasi")}
@@ -117,6 +122,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                     >
                       <X className="size-4" />
                     </button>
+                    )}
                   </div>
                 );
               })}

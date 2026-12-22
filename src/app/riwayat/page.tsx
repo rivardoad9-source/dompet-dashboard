@@ -1,19 +1,23 @@
 "use client";
 
-import { Download, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Search } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { getCategory } from "@/lib/categories";
-import { cn } from "@/lib/cn";
-import { formatIDR, monthKey, monthLabel, monthShort } from "@/lib/format";
-import { useStore } from "@/lib/store";
-import type { TxType } from "@/lib/types";
-import { ExportSheet } from "@/components/export/ExportSheet";
-import { GroupedTransactionList } from "@/components/transaction/TransactionList";
-import { Skeleton } from "@/components/ui/Feedback";
+import { formatIDR, monthLabel, monthName, toISO } from "@/lib/format";
+import { revealNav } from "@/lib/hero-bus";
+import { useToday } from "@/lib/hooks";
+import { spendPerDay } from "@/lib/horizon";
 import { tr } from "@/lib/i18n";
+import { useStore } from "@/lib/store";
+import type { Transaction, TxType } from "@/lib/types";
+import { ExportSheet } from "@/components/export/ExportSheet";
+import { newestFirst, TxRows } from "@/components/horizon/TxRows";
+import { TopAction } from "@/components/shell/TopAction";
+import { Skeleton } from "@/components/ui/Feedback";
 
-type TypeFilter = "all" | TxType;
+const PAGE = 80;
+const TIP_KEY = "dompet.tip.swipe";
 
 export default function RiwayatPage() {
   return (
@@ -23,169 +27,233 @@ export default function RiwayatPage() {
   );
 }
 
+const sum = (xs: Transaction[]) => xs.reduce((s, t) => s + t.amount, 0);
+const tipSeen = () => {
+  try {
+    return window.localStorage.getItem(TIP_KEY) !== null;
+  } catch {
+    return true;
+  }
+};
+
 /**
- * Riwayat: satu pencarian, chip bulan, filter jenis, total dalam satu baris,
- * lalu daftar per hari. Bilah filter menempel di atas saat digulir.
+ * Riwayat satu bulan. Kotak Keluar dan Masuk sekaligus filter, batang harian
+ * sekaligus alat lompat tanggal, dan pencarian menyapu semua bulan.
  */
 function HistoryView() {
   const params = useSearchParams();
   const { state, hydrated } = useStore();
-  const current = monthKey(new Date());
+  const now = useToday();
+  const today = toISO(now);
+  const current = today.slice(0, 7);
+  const wantedDay = params.get("day");
 
   const [query, setQuery] = useState(() => params.get("q") ?? "");
-  const [key, setKey] = useState<string>(current);
-  const [type, setType] = useState<TypeFilter>(() => {
+  const [picked, setPicked] = useState<string | null>(() => (wantedDay && /^\d{4}-\d{2}-\d{2}$/.test(wantedDay) ? wantedDay.slice(0, 7) : null));
+  const key = picked ?? current;
+  const [type, setType] = useState<TxType | null>(() => {
     const initial = params.get("type");
-    return initial === "in" || initial === "out" ? initial : "all";
+    return initial === "in" || initial === "out" ? initial : null;
   });
   const [exporting, setExporting] = useState(false);
+  const [limit, setLimit] = useState(PAGE);
+  const [tip, setTip] = useState(() => typeof window !== "undefined" && !tipSeen());
+  const [marked, setMarked] = useState<string | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
+  const q = query.trim().toLowerCase();
   const months = useMemo(
-    () => [...new Set([current, ...state.transactions.map((t) => t.date.slice(0, 7))])].sort().reverse(),
+    () => [...new Set([current, ...state.transactions.map((t) => t.date.slice(0, 7))])].sort(),
     [state.transactions, current],
   );
-
-  const inMonth = useMemo(
-    () => (key === "all" ? state.transactions : state.transactions.filter((t) => t.date.startsWith(key))),
-    [state.transactions, key],
+  const at = months.indexOf(key);
+  const inMonth = useMemo(() => state.transactions.filter((t) => t.date.startsWith(key)), [state.transactions, key]);
+  const found = useMemo(
+    () =>
+      (q ? state.transactions : inMonth)
+        .filter((t) => !type || t.type === type)
+        .filter((t) => !q || `${t.note} ${getCategory(t.categoryId).label}`.toLowerCase().includes(q))
+        .sort(newestFirst),
+    [state.transactions, inMonth, type, q],
   );
+  const shown = useMemo(() => found.slice(0, limit), [found, limit]);
+  const bars = useMemo(() => spendPerDay(inMonth, key), [inMonth, key]);
+  const max = Math.max(1, ...bars);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return inMonth
-      .filter((t) => (type === "all" ? true : t.type === type))
-      .filter((t) => (q ? `${t.note} ${getCategory(t.categoryId).label}`.toLowerCase().includes(q) : true))
-      .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
-  }, [inMonth, type, query]);
+  function jump(date: string) {
+    const all = [...(listRef.current?.querySelectorAll<HTMLElement>(".hz-day") ?? [])];
+    const target = all.find((s) => (s.dataset.date ?? "") <= date) ?? all[all.length - 1];
+    if (!target) return;
+    all.forEach((s) => s.toggleAttribute("data-mark", s === target));
+    const top = target.getBoundingClientRect().top + window.scrollY - 150;
+    window.scrollTo({ top, behavior: "instant" });
+    // Lompatan bukan gulir turun: navigasi tidak perlu menyingkir.
+    window.setTimeout(revealNav, 80);
+  }
 
-  const totals = useMemo(() => {
-    const income = inMonth.reduce((s, t) => (t.type === "in" ? s + t.amount : s), 0);
-    const expense = inMonth.reduce((s, t) => (t.type === "out" ? s + t.amount : s), 0);
-    return { income, expense, net: income - expense };
-  }, [inMonth]);
+  /* Datang dari batang di Beranda: langsung ke harinya. */
+  const landed = useRef(false);
+  useEffect(() => {
+    if (!hydrated || landed.current || !wantedDay) return;
+    landed.current = true;
+    jump(wantedDay);
+  }, [hydrated, wantedDay]);
 
   if (!hydrated) return <HistorySkeleton />;
   const { privacy } = state.settings;
-  const money = (n: number) => (privacy ? "Rp ••••" : formatIDR(Math.round(n)));
-  const thisYear = new Date().getFullYear();
+  const money = (n: number) => (privacy ? "Rp •••••" : formatIDR(Math.round(n)));
+  const [y, m] = key.split("-").map(Number);
+
+  const change = (k: string | undefined) => {
+    if (!k) return;
+    setPicked(k);
+    setLimit(PAGE);
+    setMarked(null);
+  };
+  const aim = (e: React.PointerEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const d = Math.max(1, Math.min(bars.length, Math.ceil(((e.clientX - r.left) / r.width) * bars.length)));
+    const date = `${key}-${String(d).padStart(2, "0")}`;
+    if (date === marked) return;
+    setMarked(date);
+    if (limit < found.length) setLimit(found.length);
+    jump(date);
+  };
 
   return (
-    <div className="mx-auto max-w-[640px]">
-      <div className="zw-fbar">
-        <div className="flex gap-2">
-          <label className="zw-search flex-1">
-            <Search className="size-[18px] shrink-0 text-ink-muted" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={tr("Cari catatan atau kategori")}
-              aria-label={tr("Cari transaksi")}
-              className="min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-ink-faint focus:outline-none"
-            />
-          </label>
-          <button
-            type="button"
-            onClick={() => setExporting(true)}
-            aria-label={tr("Ekspor")}
-            className="zw-search grid w-[46px] shrink-0 place-items-center px-0 text-ink"
-          >
-            <Download className="size-[19px]" />
+    <div className="mx-auto max-w-[560px]">
+      <TopAction label={tr("Ekspor")} onClick={() => setExporting(true)}>
+        <Download aria-hidden className="size-5" />
+      </TopAction>
+
+      <section className="hz-sky pb-3.5">
+        <div className="hz-mon">
+          <button type="button" className="hz-ib" disabled={at <= 0} aria-label={tr("Bulan sebelumnya")} onClick={() => change(months[at - 1])}>
+            <ChevronLeft aria-hidden className="size-[22px]" />
+          </button>
+          <b aria-live="polite">{y === now.getFullYear() ? monthName(m - 1) : monthLabel(key)}</b>
+          <button type="button" className="hz-ib" disabled={at >= months.length - 1} aria-label={tr("Bulan berikutnya")} onClick={() => change(months[at + 1])}>
+            <ChevronRight aria-hidden className="size-[22px]" />
           </button>
         </div>
-
-        <div className="dp-no-scrollbar -mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4 pb-0.5" role="radiogroup" aria-label={tr("Bulan")}>
-          {months.map((k) => {
-            const [y, m] = k.split("-").map(Number);
-            return (
-              <button
-                key={k}
-                type="button"
-                role="radio"
-                aria-checked={key === k}
-                onClick={() => setKey(k)}
-                className={cn("zw-chip", key === k && "zw-chip-on")}
-              >
-                {monthShort(m - 1)}
-                {y !== thisYear ? ` ${y}` : ""}
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            role="radio"
-            aria-checked={key === "all"}
-            onClick={() => setKey("all")}
-            className={cn("zw-chip", key === "all" && "zw-chip-on")}
-          >
-            {tr("Semua")}
-          </button>
-        </div>
-
-        <div className="mt-2.5 flex rounded-[14px] bg-surface-2 p-[3px]" role="radiogroup" aria-label={tr("Tipe transaksi")}>
+        <div className="hz-io">
           {(
             [
-              ["all", tr("Semua")],
-              ["in", tr("Uang masuk")],
               ["out", tr("Uang keluar")],
+              ["in", tr("Uang masuk")],
             ] as const
-          ).map(([v, label]) => (
-            <button
-              key={v}
-              type="button"
-              role="radio"
-              aria-checked={type === v}
-              onClick={() => setType(v)}
-              className={cn(
-                "h-[34px] flex-1 rounded-[11px] text-[13px] font-semibold transition-colors",
-                type === v ? "bg-surface text-ink shadow-soft" : "text-ink-muted",
-              )}
-            >
+          ).map(([k, label]) => (
+            <button key={k} type="button" aria-pressed={type === k} onClick={() => setType(type === k ? null : k)}>
               {label}
+              <b className="tabular-nums">{money(sum(inMonth.filter((t) => t.type === k)))}</b>
             </button>
           ))}
         </div>
+        <div
+          key={key}
+          className="hz-dbar"
+          role="img"
+          aria-label={tr("Belanja per hari. Geser untuk melompat ke tanggalnya")}
+          onPointerDown={(e) => {
+            if (q) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            aim(e);
+          }}
+          onPointerMove={(e) => e.currentTarget.hasPointerCapture(e.pointerId) && aim(e)}
+        >
+          {bars.map((v, i) => {
+            const date = `${key}-${String(i + 1).padStart(2, "0")}`;
+            return (
+              <i
+                key={i}
+                className="hz-grow"
+                data-on={marked === date || undefined}
+                data-future={date > today || undefined}
+                style={{ ["--i" as string]: i, height: v ? 6 + Math.sqrt(v / max) * 46 : 2 }}
+              />
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="hz-find">
+        <label>
+          <Search aria-hidden className="size-[19px] shrink-0" />
+          <input
+            type="search"
+            value={query}
+            placeholder={tr("Cari di semua bulan")}
+            aria-label={tr("Cari di semua bulan")}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setLimit(PAGE);
+            }}
+          />
+        </label>
+      </div>
+      {q && found.length ? (
+        <p className="hz-tip" role="status">
+          {tr("{v0} catatan, totalnya {v1}", { v0: found.length, v1: money(sum(found)) })}
+        </p>
+      ) : tip && found.length ? (
+        <p className="hz-tip">{tr("Geser catatan ke kiri untuk menghapus, ke kanan untuk mencatatnya lagi.")}</p>
+      ) : null}
+
+      <div ref={listRef}>
+        {!found.length ? (
+          <div className="hz-empty">
+            <b>{q ? tr("Tidak ada yang cocok") : tr("Belum ada catatan")}</b>
+            {q ? tr("Coba kata yang lebih pendek, atau lepas filternya.") : tr("Catatan bulan ini muncul di sini.")}
+          </div>
+        ) : q ? (
+          <ByMonth list={shown} all={found} year={now.getFullYear()} money={money} privacy={privacy} />
+        ) : (
+          <TxRows
+            key={key}
+            list={shown}
+            privacy={privacy}
+            onSwiped={() => {
+              setTip(false);
+              try {
+                window.localStorage.setItem(TIP_KEY, "1");
+              } catch {
+                /* petunjuknya muncul lagi lain kali, tidak apa-apa */
+              }
+            }}
+          />
+        )}
+        {shown.length < found.length ? (
+          <button type="button" className="hz-bt mx-auto mt-4" onClick={() => setLimit(limit + PAGE * 2)}>
+            {tr("Tampilkan lagi")}
+          </button>
+        ) : null}
       </div>
 
-      <div className="mx-1 mt-4 grid grid-cols-3 gap-2.5 text-[13px] text-ink-muted">
-        <span className="min-w-0">
-          {tr("Uang masuk")}
-          <b className="block truncate text-[15px] tabular-nums text-success">+{money(totals.income)}</b>
-        </span>
-        <span className="min-w-0">
-          {tr("Uang keluar")}
-          <b className="block truncate text-[15px] tabular-nums text-ink">−{money(totals.expense)}</b>
-        </span>
-        <span className="min-w-0">
-          {tr("Sisa")}
-          <b className={cn("block truncate text-[15px] tabular-nums", totals.net < 0 ? "text-danger" : "text-ink")}>
-            {totals.net < 0 ? "−" : ""}
-            {money(Math.abs(totals.net))}
-          </b>
-        </span>
-      </div>
-
-      <div className="mt-2">
-        <GroupedTransactionList transactions={filtered} privacy={privacy} />
-      </div>
-
-      <ExportSheet
-        open={exporting}
-        onClose={() => setExporting(false)}
-        transactions={filtered}
-        monthKey={key === "all" ? current : key}
-        scopeLabel={key === "all" ? tr("Semua bulan") : monthLabel(key)}
-      />
+      <ExportSheet open={exporting} onClose={() => setExporting(false)} transactions={found} monthKey={key} scopeLabel={q ? tr("Semua bulan") : monthLabel(key)} />
     </div>
   );
 }
 
+/** Hasil pencarian lintas bulan, dengan total per bulan. */
+function ByMonth({ list, all, year, money, privacy }: { list: Transaction[]; all: Transaction[]; year: number; money: (n: number) => string; privacy: boolean }) {
+  const keys = [...new Set(list.map((t) => t.date.slice(0, 7)))];
+  return keys.map((k) => (
+    <section key={k}>
+      <h2 className="hz-mh">
+        <span>{k.startsWith(String(year)) ? monthName(Number(k.slice(5)) - 1) : monthLabel(k)}</span>
+        <span className="tabular-nums">{money(sum(all.filter((t) => t.date.startsWith(k))))}</span>
+      </h2>
+      <TxRows list={list.filter((t) => t.date.startsWith(k))} privacy={privacy} />
+    </section>
+  ));
+}
+
 function HistorySkeleton() {
   return (
-    <div className="mx-auto max-w-[640px] space-y-3">
-      <Skeleton className="h-12 rounded-2xl" />
-      <Skeleton className="h-9 w-48 rounded-full" />
-      <Skeleton className="h-96 rounded-card" />
+    <div className="mx-auto max-w-[560px]">
+      <div className="hz-sky" style={{ height: "calc(var(--bar-h) + 185px)" }} />
+      <Skeleton className="mt-4 h-11 rounded-[14px]" />
+      <Skeleton className="mt-4 h-96 rounded-[18px]" />
     </div>
   );
 }

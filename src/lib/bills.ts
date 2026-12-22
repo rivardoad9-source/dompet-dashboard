@@ -54,7 +54,7 @@ const newestFirst = (a: Transaction, b: Transaction) =>
 export function detectBills(transactions: Transaction[], tracked: ReadonlySet<string> = new Set()): DetectedBill[] {
   const groups = new Map<string, Transaction[]>();
   for (const t of transactions) {
-    if (t.type !== "out") continue;
+    if (t.type !== "out" || t.adjust) continue;
     const k = billKey(t);
     if (!k) continue;
     const g = groups.get(k);
@@ -159,7 +159,7 @@ export function billKeys(state: Pick<AppState, "transactions" | "bills">): Set<s
    ========================================================================== */
 
 export interface SafeToSpend {
-  /** Bulan yang dipakai untuk rata-rata, terbaru dulu. */
+  /** Bulan yang dipakai untuk rata-rata, terbaru dulu. Kosong = memakai perkiraan pengguna. */
   months: string[];
   avgIncome: number;
   fixedBills: number;
@@ -222,6 +222,7 @@ export function safeToSpend(
   state: Pick<AppState, "transactions" | "bills">,
   balance: number,
   now = new Date(),
+  incomeGuess = 0,
 ): SafeToSpend | null {
   const y = now.getFullYear();
   const m = now.getMonth();
@@ -231,12 +232,11 @@ export function safeToSpend(
 
   const months = [1, 2, 3]
     .map((i) => toISO(new Date(y, m - i, 1)).slice(0, 7))
-    .filter((k) => tx.some((t) => t.date.startsWith(k)));
-  if (!months.length) return null;
+    .filter((k) => tx.some((t) => !t.opening && t.date.startsWith(k)));
 
-  const avgIncome =
-    months.reduce((s, k) => s + tx.filter((t) => t.type === "in" && t.date.startsWith(k)).reduce((a, t) => a + t.amount, 0), 0) /
-    months.length;
+  const avgIncome = months.length
+    ? tx.filter((t) => t.type === "in" && !t.opening && months.includes(t.date.slice(0, 7))).reduce((s, t) => s + t.amount, 0) / months.length
+    : incomeGuess;
   if (avgIncome <= 0) return null;
 
   const bills = trackedBills(state, now);
@@ -300,6 +300,8 @@ export interface CategoryTotal {
 export interface MonthRecap {
   key: string;
   count: number;
+  /** Berapa kali uang keluar. */
+  outCount: number;
   spent: number;
   income: number;
   prevSpent: number;
@@ -351,8 +353,9 @@ export function monthRecap(state: Pick<AppState, "transactions" | "bills">, key:
   return {
     key,
     count: inMonth.length,
+    outCount: outs.length,
     spent: sum(outs),
-    income: sum(inMonth.filter((t) => t.type === "in")),
+    income: sum(inMonth.filter((t) => t.type === "in" && !t.opening)),
     prevSpent: sum(state.transactions.filter((t) => t.type === "out" && t.date.startsWith(prevKey))),
     everyday: sum(everydayTx),
     fixed: sum(outs) - sum(everydayTx),

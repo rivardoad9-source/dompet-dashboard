@@ -74,7 +74,7 @@ export function Sidebar() {
       </div>
 
       <p className="border-t border-line px-6 py-4 text-xs text-ink-faint">
-        {tr("ZWallet 2.0 · Data tersimpan di perangkat ini")}
+        {tr("ZWallet 3 · Data tersimpan di perangkat ini")}
       </p>
     </aside>
   );

@@ -77,6 +77,22 @@ describe("safeToSpend", () => {
   });
 });
 
+describe("pengguna baru", () => {
+  const start = [{ ...tx("in", 900_000, "Uang awal", "2026-12-20"), opening: true }];
+
+  it("perkiraan pemasukan dipakai sampai ada riwayat, uang awal bukan pemasukan", () => {
+    const s = safeToSpend({ transactions: start, bills: bills([]) }, 900_000, at("2026-12-22"), 4_000_000)!;
+    expect(s.months).toEqual([]);
+    expect(s.perDay).toBe(30_000);
+    expect(safeToSpend({ transactions: start, bills: bills([]) }, 900_000, at("2027-01-10"), 4_000_000)!.avgIncome).toBe(4_000_000);
+  });
+
+  it("selisih hitung uang tidak pernah jadi tagihan", () => {
+    const list = ["10", "11", "12"].map((m) => ({ ...tx("out", 50_000, "Selisih", `2026-${m}-05`), adjust: true }));
+    expect(billSuggestions({ transactions: list, bills: bills([]) })).toHaveLength(0);
+  });
+});
+
 describe("tagihan", () => {
   const power = [150_000, 160_000, 155_000].map((a, i) => tx("out", a, "Listrik", `2026-${pad(9 + i)}-18`));
 

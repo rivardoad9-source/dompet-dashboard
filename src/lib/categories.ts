@@ -13,7 +13,7 @@ import {
   Utensils,
   type LucideIcon,
 } from "lucide-react";
-import { tr, translate } from "./i18n";
+import { getLang, tr, translate } from "./i18n";
 import type { TxType } from "./types";
 
 export interface Category {
@@ -92,3 +92,25 @@ export function categoriesOfType(type: TxType): Category[] {
 export const EXPENSE_CATEGORIES = categoriesOfType("out");
 export const INCOME_CATEGORIES = categoriesOfType("in");
 
+
+const SHORT: Record<string, [en: string, id: string]> = {
+  makanan: ["Food", "Makan"],
+  transport: ["Transport", "Transport"],
+  tagihan: ["Bills", "Tagihan"],
+  hiburan: ["Fun", "Hiburan"],
+  belanja: ["Shopping", "Belanja"],
+  kesehatan: ["Health", "Kesehatan"],
+  pendidikan: ["Study", "Pendidikan"],
+  lainnya: ["Other", "Lainnya"],
+  gaji: ["Salary", "Gaji"],
+  freelance: ["Project", "Proyek"],
+  bonus: ["Bonus", "Bonus"],
+  hadiah: ["Gift", "Hadiah"],
+  "lain-masuk": ["Other", "Lainnya"],
+};
+
+/** Nama satu kata, untuk tempat yang sempit seperti petak kategori di lembar catat. */
+export function shortLabel(id: string): string {
+  const pair = SHORT[id];
+  return pair ? pair[getLang() === "id" ? 1 : 0] : getCategory(id).label;
+}

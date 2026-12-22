@@ -10,12 +10,15 @@ export interface SheetOrigin {
   y: number;
 }
 
-/** Isian awal untuk transaksi baru — dipakai "Record payment" di Bills. */
+/** Isian awal untuk transaksi baru. Semua opsional: yang kosong diisi pengguna. */
 export interface SheetPreset {
-  type: Transaction["type"];
-  amount: number;
-  categoryId: string;
-  note: string;
+  type?: Transaction["type"];
+  amount?: number;
+  categoryId?: string;
+  note?: string;
+  date?: string;
+  /** Tagihan yang nominalnya berubah tiap bulan: pembayaran terakhir ditawarkan, tidak diisikan. */
+  lastAmount?: number;
 }
 
 interface SheetApi {

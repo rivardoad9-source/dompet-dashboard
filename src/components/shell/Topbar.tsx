@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, EyeOff, Plus, Search, Settings } from "lucide-react";
+import { Eye, EyeOff, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -11,6 +11,7 @@ import { actions, useStore } from "@/lib/store";
 import { Button, IconButton } from "@/components/ui/Button";
 import { useTransactionSheet } from "@/components/transaction/TransactionSheetProvider";
 import { LogoMark } from "./Logo";
+import { TOP_ACTION, TOP_ACTION_WIDE } from "./TopAction";
 import { tr } from "@/lib/i18n";
 
 /**
@@ -122,8 +123,7 @@ function Avatar({ name, avatar }: { name: string; avatar: string }) {
  *
  * Bottom nav dikunci empat tab sesuai PRD, dan Pengaturan bukan salah satunya —
  * tanpa tombol ini, backup, restore, dan ganti nama sama sekali tidak bisa
- * dijangkau dari HP. Ikon gerigi kecil di pojok membedakannya dari avatar biasa,
- * supaya jelas ini pintu ke pengaturan dan bukan sekadar penanda profil.
+ * dijangkau dari HP.
  */
 function MobileProfileButton({
   name,
@@ -141,13 +141,10 @@ function MobileProfileButton({
       aria-current={active ? "page" : undefined}
       className={cn(
         // 44px: batas minimum target sentuh yang nyaman untuk ibu jari.
-        "dp-tb-btn relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl text-xs font-bold",
+        "relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-full text-[13px] font-bold",
         "transition duration-200 ease-out active:scale-95",
-        avatar
-          ? "bg-surface-2"
-          : active
-            ? "bg-brand text-on-brand"
-            : "bg-brand-soft text-brand hover:bg-brand-tint",
+        "bg-white text-brand",
+        active && "ring-2 ring-brand",
       )}
     >
       {avatar ? (
@@ -156,15 +153,6 @@ function MobileProfileButton({
       ) : (
         initialsOf(name)
       )}
-      <span
-        aria-hidden
-        className={cn(
-          "absolute -bottom-0.5 -right-0.5 grid size-4 place-items-center rounded-full border-2 border-bg",
-          active ? "bg-on-brand text-brand" : "bg-brand text-on-brand",
-        )}
-      >
-        <Settings className="size-2.5" />
-      </span>
     </Link>
   );
 }
@@ -190,12 +178,12 @@ export function Topbar() {
     <header
       data-solid={scrolled || undefined}
       className={cn(
-        "dp-topbar dp-safe-top sticky top-0 z-20 border-b border-line",
-        "bg-bg/85 backdrop-blur-xl supports-[backdrop-filter]:bg-bg/70",
+        "dp-topbar dp-safe-top sticky top-0 z-20 border-line lg:border-b",
+        "lg:bg-bg/70 lg:backdrop-blur-xl",
       )}
     >
       {/* ---- Mobile ---- */}
-      <div className="mx-auto flex h-16 max-w-app items-center gap-2 px-4 lg:hidden">
+      <div className="mx-auto flex h-16 max-w-[600px] items-center gap-1 px-5 lg:hidden">
         <div className="relative min-w-0 flex-1 overflow-hidden">
           <div
             className={cn(
@@ -206,11 +194,11 @@ export function Topbar() {
           >
             {onHome ? (
               <span className="flex items-center gap-2.5">
-                <LogoMark size={34} />
+                <LogoMark size={30} />
                 <span className="text-[17px] font-bold tracking-tight text-ink">ZWallet</span>
               </span>
             ) : (
-              <h1 className="truncate text-[22px] font-bold tracking-tight text-ink">{title}</h1>
+              <h1 className="truncate text-[17px] font-bold tracking-tight text-ink">{title}</h1>
             )}
           </div>
           {onHome ? (
@@ -228,6 +216,7 @@ export function Topbar() {
             </div>
           ) : null}
         </div>
+        <span id={TOP_ACTION} className="contents" />
         <MobileProfileButton
           name={state.settings.name}
           avatar={state.settings.avatar}
@@ -245,6 +234,7 @@ export function Topbar() {
         </div>
 
         <div className="ml-auto flex items-center gap-2">
+          <span id={TOP_ACTION_WIDE} className="contents" />
           <SearchBox />
           <PrivacyToggle />
           <Button onClick={() => sheet.open()} className="ml-1">

@@ -111,3 +111,20 @@ mengerjakan perubahan UI berikutnya.
   menulis. Kalau salinannya gagal, penulisan dikunci.
 - Menambah paket: cek `npm ci` di folder bersih. Lockfile yang lolos
   `npm install` belum tentu lolos `npm ci` (vitest 4 gagal, vitest 3 lolos).
+
+## Horizon di aplikasi asli (22 Desember 2026)
+
+- Gaya ada di `src/app/horizon.css`, hitungan gambarnya di `src/lib/horizon.ts`
+  (tanpa DOM, punya tes), tebakan dari riwayat di `src/lib/guess.ts`.
+- Kepala halaman memakai `.hz-sky`: menembus padding dan naik ke belakang
+  topbar. `.hz-under` menjaga langit tetap ada saat halaman berganti.
+- Warna langit ikut jam lewat `data-sky` di `<html>`, dasarnya biru muda.
+- Grafik Beranda dipasang sekali oleh React, lalu atribut SVG ditulis langsung
+  setiap frame. Jangan memindahkannya ke state React: akan tersendat.
+- Tombol back HP menutup lapisan teratas (`useBackToClose` di `lib/layers.ts`).
+  Layar penuh atau lembar baru wajib memakainya.
+- Efek fokus di `Sheet` memakai ref untuk `onClose`. Kalau fungsinya jadi
+  dependensi, fokus kolom catatan direbut di setiap ketukan.
+- `backdrop-filter: none` bisa hilang saat CSS diperkecil. Pasang filter hanya
+  di keadaan yang membutuhkannya, bukan dipasang lalu dibatalkan.
+- `src/lib/i18n.test.ts` gagal kalau ada teks tanpa terjemahan Inggris.

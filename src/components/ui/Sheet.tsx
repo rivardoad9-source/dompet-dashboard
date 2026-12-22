@@ -5,13 +5,14 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
 import { useReducedMotion } from "@/lib/hooks";
+import { SPRING } from "@/lib/horizon";
+import { useBackToClose } from "@/lib/layers";
 import { IconButton } from "./Button";
 import { tr } from "@/lib/i18n";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-const SHEET_IN = "cubic-bezier(.32,.72,0,1)";
 const EASE_OUT = "cubic-bezier(.23,1,.32,1)";
 
 /** Lembar dari bawah di ponsel, dialog di tengah dari `sm` ke atas. */
@@ -22,9 +23,10 @@ const isPhone = () => typeof window !== "undefined" && window.matchMedia("(max-w
  * dialog from `sm` up.
  *
  * Gerak:
- * - masuk 380 ms dengan kurva sheet; kalau `origin` diberikan (titik tombol
- *   catat), lembarnya mekar sebagai lingkaran dari titik itu;
- * - keluar selalu lebih cepat dari masuk (240 ms), dan tetap dianimasikan
+ * - masuk dengan pegas; kalau `origin` diberikan (tombol catat), lembarnya
+ *   membesar dari bawah alih-alih meluncur penuh;
+ * - bisa ditarik ke bawah, dan tombol back HP menutupnya (`useBackToClose`);
+ * - keluar selalu lebih cepat dari masuk, dan tetap dianimasikan
  *   meskipun penutupnya datang dari induk (`open` jadi false) — komponen ini
  *   menahan dirinya di layar sampai animasi keluar selesai;
  * - semuanya lewat Web Animations, jadi menutup di tengah animasi masuk
@@ -67,16 +69,45 @@ export function Sheet({
     openRef.current = open;
   }, [open]);
 
-  const circle = (panel: HTMLElement, r: number) => {
-    const b = panel.getBoundingClientRect();
-    return `circle(${r}px at ${origin!.x - b.left}px ${origin!.y - b.top}px)`;
-  };
-  const farthest = (panel: HTMLElement) => {
-    const b = panel.getBoundingClientRect();
-    const x = origin!.x - b.left;
-    const y = origin!.y - b.top;
-    return Math.hypot(Math.max(x, b.width - x), Math.max(y, b.height - y));
-  };
+  useBackToClose(open, onClose);
+  // Lewat ref: penutup yang berganti tiap render tidak boleh mengulang efek fokus.
+  const closeRef = useRef(onClose);
+  useLayoutEffect(() => {
+    closeRef.current = onClose;
+  });
+
+  /*
+   * Tarik ke bawah untuk menutup. Berlaku di gagang, kepala lembar, dan bagian
+   * isi yang ditandai `hz-drag` (tidak bisa digulir, jadi tidak berebut gestur).
+   */
+  const dragged = useRef(0);
+  function startDrag(e: React.PointerEvent) {
+    const panel = panelRef.current;
+    const target = e.target as HTMLElement;
+    if (!panel || !isPhone() || !target.closest(".hz-drag") || target.closest("button, input, a")) return;
+    const y0 = e.clientY;
+    const id = e.pointerId;
+    dragged.current = 0;
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== id) return;
+      dragged.current = Math.max(0, ev.clientY - y0);
+      panel.style.transform = `translateY(${dragged.current}px)`;
+    };
+    const end = (ev: PointerEvent) => {
+      if (ev.pointerId !== id) return;
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      const from = dragged.current;
+      if (from > 90 && ev.type === "pointerup") return onClose();
+      dragged.current = 0;
+      panel.style.transform = "";
+      if (from > 4 && !reduced) panel.animate([{ transform: `translateY(${from}px)` }, { transform: "none" }], { duration: 280, easing: SPRING });
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  }
 
   /* ---- Masuk ---- */
   useLayoutEffect(() => {
@@ -85,6 +116,8 @@ export function Sheet({
     const scrim = scrimRef.current;
     if (!panel || !scrim) return;
     panel.getAnimations().forEach((a) => a.cancel());
+    panel.style.transform = "";
+    dragged.current = 0;
     scrim.getAnimations().forEach((a) => a.cancel());
     if (reduced) {
       panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150 });
@@ -93,12 +126,12 @@ export function Sheet({
     scrim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: EASE_OUT });
     const phone = isPhone();
     if (phone && origin) {
-      panel.animate([{ clipPath: circle(panel, 24) }, { clipPath: circle(panel, farthest(panel)) }], {
-        duration: 540,
-        easing: SHEET_IN,
-      });
+      // Hanya transform dan opacity: tetap mulus di ponsel lambat.
+      panel.style.transformOrigin = "50% 100%";
+      panel.animate([{ transform: "translateY(46%) scale(.86)" }, { transform: "none" }], { duration: 560, easing: SPRING });
+      panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 170, easing: "ease-out" });
     } else if (phone) {
-      panel.animate([{ transform: "translateY(100%)" }, { transform: "none" }], { duration: 380, easing: SHEET_IN });
+      panel.animate([{ transform: "translateY(100%)" }, { transform: "none" }], { duration: 520, easing: SPRING });
     } else {
       panel.animate(
         [
@@ -135,16 +168,10 @@ export function Sheet({
     scrim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: EASE_OUT, fill: "forwards" });
     const phone = isPhone();
     const anim =
-      phone && origin
-        ? panel.animate([{ clipPath: circle(panel, farthest(panel)) }, { clipPath: circle(panel, 24) }], {
-            duration: 320,
-            easing: EASE_OUT,
-            fill: "forwards",
-          })
-        : phone
-          ? panel.animate([{ transform: "none" }, { transform: "translateY(105%)" }], {
-              duration: 240,
-              easing: EASE_OUT,
+      phone
+        ? panel.animate([{ transform: `translateY(${dragged.current}px)` }, { transform: "translateY(105%)" }], {
+              duration: 340,
+              easing: SPRING,
               fill: "forwards",
             })
           : panel.animate(
@@ -158,7 +185,6 @@ export function Sheet({
     anim.oncancel = finish;
     const safety = window.setTimeout(finish, 600);
     return () => window.clearTimeout(safety);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, present, reduced]);
 
   /* ---- Fokus, Escape, kunci Tab, kunci gulir ---- */
@@ -181,7 +207,7 @@ export function Sheet({
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
         e.preventDefault();
-        onClose();
+        closeRef.current();
         return;
       }
       if (e.key !== "Tab" || !panel) return;
@@ -207,7 +233,7 @@ export function Sheet({
       document.body.style.overflow = overflow;
       restoreFocusTo.current?.focus?.({ preventScroll: true });
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!present || typeof document === "undefined") return null;
 
@@ -230,19 +256,20 @@ export function Sheet({
 
       <div
         ref={panelRef}
+        onPointerDown={startDrag}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
         className={cn(
           "dp-sheet relative flex max-h-[92dvh] w-full flex-col overflow-hidden bg-surface shadow-float",
-          "rounded-t-[28px] sm:rounded-card",
+          "rounded-t-[30px] sm:rounded-card",
           size === "lg" ? "sm:max-w-2xl" : "sm:max-w-md",
         )}
       >
         {/* Grab handle — a familiar affordance that this panel dismisses downward. */}
-        <div className="flex justify-center pt-3 sm:hidden">
-          <span aria-hidden className="h-1.5 w-11 rounded-full bg-line-strong" />
+        <div className="hz-drag flex justify-center pb-1 pt-2 sm:hidden">
+          <span aria-hidden className="h-1 w-9 rounded-full bg-[#c6d3e0]" />
         </div>
 
         {bare ? (
@@ -250,7 +277,7 @@ export function Sheet({
             {title}
           </h2>
         ) : (
-        <header className="flex items-start justify-between gap-3 px-5 pb-3 pt-4">
+        <header className="hz-drag flex items-start justify-between gap-3 px-5 pb-3 pt-3">
           <div className="min-w-0">
             <h2 id={titleId} className="text-[17px] font-semibold tracking-tight text-ink">
               {title}

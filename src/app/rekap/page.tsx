@@ -1,118 +1,106 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { monthRecap, pastMonths } from "@/lib/bills";
-import { getCategory } from "@/lib/categories";
-import { cn } from "@/lib/cn";
-import { formatIDR, monthKey, monthName } from "@/lib/format";
+import { useMemo, useSyncExternalStore, useState, type CSSProperties } from "react";
+import { formatIDR, monthName } from "@/lib/format";
+import { useToday } from "@/lib/hooks";
+import { curve, mix, ridge, ridgeTone, spendPerDay, type Pt, type Rgb } from "@/lib/horizon";
+import { tr } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import { RecapStory } from "@/components/recap/RecapStory";
-import { Skeleton } from "@/components/ui/Feedback";
-import { tr } from "@/lib/i18n";
+
+const WHITE: Rgb = [255, 255, 255];
+const rgb = (c: Rgb) => `rgb(${c.join(" ")})`;
+const MAX = 12;
+
+function onResize(cb: () => void) {
+  window.addEventListener("resize", cb);
+  return () => window.removeEventListener("resize", cb);
+}
 
 /**
- * Rekap per bulan. Bulan berjalan tampil sebagai pratinjau dengan progres
- * hari; bulan yang sudah selesai menjadi kartu yang membuka cerita enam kartu.
+ * Rekap: setiap bulan satu punggung bukit dari belanja hariannya, yang
+ * terjauh paling pucat. Bulan berjalan paling depan. Ketuk untuk ceritanya.
  */
 export default function RekapPage() {
   const { state, hydrated } = useStore();
-  const privacy = state.settings.privacy;
-  const money = (n: number) => (privacy ? "Rp ••••" : formatIDR(Math.round(n)));
-  const now = useMemo(() => new Date(), []);
-  const current = monthKey(now);
-  const months = useMemo(() => pastMonths(state.transactions, now), [state.transactions, now]);
-  const cur = useMemo(() => monthRecap(state, current, now), [state, current, now]);
+  const { privacy } = state.settings;
+  const now = useToday();
+  const current = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   const [story, setStory] = useState<{ key: string; from: HTMLElement } | null>(null);
+  const vh = useSyncExternalStore(onResize, () => window.innerHeight, () => 800);
 
-  if (!hydrated) {
+  const months = useMemo(() => {
+    const keys = [...new Set(state.transactions.filter((t) => t.type === "out").map((t) => t.date.slice(0, 7)))].filter((k) => k <= current).sort().slice(-MAX);
+    return keys.map((key) => {
+      const days = spendPerDay(state.transactions, key);
+      return { key, days, spent: days.reduce((a, b) => a + b, 0) };
+    });
+  }, [state.transactions, current]);
+
+  const n = months.length;
+  if (!hydrated) return <div className="hz-skybg hz-range" style={{ height: vh }} />;
+  if (!n) {
     return (
-      <div className="mx-auto max-w-[560px] space-y-3">
-        <Skeleton className="h-48 rounded-card" />
-        <Skeleton className="h-40 rounded-card" />
+      <div className="hz-skybg hz-range" style={{ height: vh }}>
+        <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full">
+          {[
+            [56, 0, 0.35],
+            [68, 2, 0.6],
+            [80, 4, 1],
+          ].map(([y, a, o]) => (
+            <path key={y} fill="#fff" opacity={o} d={`${curve(Array.from({ length: 9 }, (_, i): Pt => [(i / 8) * 100, y - Math.abs(Math.sin(i * 1.7 + a)) * 9]))}V100H0Z`} />
+          ))}
+        </svg>
+        <div className="absolute inset-x-0 top-[120px] mx-auto max-w-[300px] text-center text-[15px] text-[var(--sky-ink)]">
+          <b className="mb-1 block text-[17px] text-ink">{tr("Bentang alammu mulai dari sini")}</b>
+          {tr("Setiap bulan jadi satu bukit, dibentuk oleh hari-hari kamu belanja.")}
+        </div>
       </div>
     );
   }
 
-  const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-  const name = (k: string) => monthName(Number(k.slice(5, 7)) - 1);
+  const step = Math.max(86, Math.min(112, (vh - 290) / n));
+  const amp = step - 40;
+  const first = Math.max(112, vh - 138 - n * step);
+  const total = Math.max(vh, first + n * step + 138);
+  const thisYear = String(now.getFullYear());
 
   return (
-    <div className="mx-auto max-w-[560px]">
-      <section className="zw-glass dp-rise p-[18px] px-5">
-        <p className="text-[13px] font-medium text-ink-muted">{tr("{v0} sejauh ini", { v0: name(current) })}</p>
-        <p className="mt-0.5 flex items-baseline gap-1.5 whitespace-nowrap tabular-nums">
-          <span className="text-xl font-semibold text-ink-muted">Rp</span>
-          <span className="text-[32px] font-bold leading-tight tracking-tight text-ink">
-            {privacy ? "••••" : Math.round(cur.spent).toLocaleString("id-ID")}
-          </span>
-          <span className="text-[15px] font-medium text-ink-muted">{tr("terpakai")}</span>
-        </p>
-        <p className="mt-1 text-[13px] text-ink-muted">
-          {tr("Hari ke-{v0} dari {v1}. Rekap lengkap terbuka {v2}.", {
-            v0: cur.daysCounted,
-            v1: cur.byDay.length,
-            v2: `1 ${monthName(next.getMonth())}`,
-          })}
-        </p>
-        <div className="mt-3 h-1.5 overflow-hidden rounded bg-ink/10" aria-hidden>
-          <i className="block h-full rounded bg-brand" style={{ width: `${(cur.daysCounted / cur.byDay.length) * 100}%` }} />
-        </div>
-        <button
-          type="button"
-          className="zw-btn mt-3.5 w-full"
-          onClick={(e) => setStory({ key: current, from: e.currentTarget })}
-          disabled={!cur.count}
-        >
-          {tr("Lihat sejauh ini")}
-        </button>
-      </section>
-
-      {months.length ? (
-        <>
-          <h2 className="mx-1 mb-1 mt-6 text-[17px] font-semibold text-ink">{tr("Bulan-bulan lalu")}</h2>
-          {months.map((k, i) => {
-            const r = monthRecap(state, k, now);
-            const top = r.categories[0] ? getCategory(r.categories[0].categoryId).label : tr("Tidak ada");
-            const max = Math.max(1, ...r.byDay);
-            return (
-              <button
-                key={k}
-                type="button"
-                onClick={(e) => setStory({ key: k, from: e.currentTarget })}
-                className={cn("zw-mcard dp-rise mt-3", i === 0 && "zw-mcard-dark")}
-                style={{ ["--i" as string]: Math.min(i + 1, 6) }}
-              >
-                <span className="zw-mbars" aria-hidden>
-                  {r.byDay.map((v, d) => (
-                    <i key={d} style={{ height: `${Math.max(3, Math.sqrt(v / max) * 100)}%` }} />
-                  ))}
-                </span>
-                <span className="block text-[32px] font-bold leading-tight tracking-tight">{name(k)}</span>
-                <span className="zw-mcard-sub block text-[13px]">
-                  {tr("{v0}, {v1} transaksi", { v0: k.slice(0, 4), v1: r.count })}
-                </span>
-                <span className="zw-mcard-sub mt-5 flex gap-6 text-[13px]">
-                  <span>
-                    {tr("Total belanja")}
-                    <b className="zw-mcard-val block whitespace-nowrap text-[17px]">{money(r.spent)}</b>
-                  </span>
-                  <span className="min-w-0">
-                    {tr("Teratas di luar tagihan")}
-                    <b className="zw-mcard-val block truncate text-[17px]">{top}</b>
-                  </span>
-                </span>
-              </button>
-            );
-          })}
-        </>
-      ) : (
-        <div className="px-3 py-8 text-center text-[15px] text-ink-muted">
-          <b className="mb-1 block text-[17px] text-ink">{tr("Belum ada bulan sebelumnya")}</b>
-          {tr("Rekap pertamamu muncul begitu bulan ini selesai.")}
-        </div>
-      )}
-
+    <>
+      <div className="hz-skybg hz-range" style={{ height: total }}>
+        <p className="absolute top-[calc(var(--bar-h)+4px)] left-[max(20px,calc(50%-280px))] text-[13px] font-medium text-[var(--sky-ink)] lg:top-6">{tr("Ketuk satu bulan untuk membuka ceritanya")}</p>
+        {months.map(({ key, days, spent }, i) => {
+          const tone = ridgeTone(n < 2 ? 1 : i / (n - 1));
+          const front = i === n - 1;
+          const top = first + i * step;
+          const h = front ? total - top : step + amp + 30;
+          const shape = ridge(days);
+          const path = curve(shape.map((v, d): Pt => [(d / (shape.length - 1)) * 100, amp + 6 - v * (amp - 4)]));
+          const id = `rg-${key}`;
+          return (
+            <button key={key} type="button" className="hz-ridge" style={{ top, height: h, "--i": i } as CSSProperties} onClick={(e) => setStory({ key, from: e.currentTarget })}>
+              <svg aria-hidden viewBox={`0 0 100 ${h}`} preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="35" y2={step + amp + 20}>
+                    <stop stopColor={rgb(mix(tone.fill, WHITE, 0.12))} />
+                    <stop offset=".45" stopColor={rgb(tone.fill)} />
+                    <stop offset="1" stopColor={rgb(front ? tone.fill : mix(tone.fill, WHITE, 0.3))} />
+                  </linearGradient>
+                </defs>
+                <path d={`${path}V${h}H0Z`} fill={`url(#${id})`} />
+                <path d={path} fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="1.25" vectorEffect="non-scaling-stroke" />
+              </svg>
+              <span style={{ top: amp + 9, color: tone.ink }}>
+                {monthName(Number(key.slice(5)) - 1)}
+                {key.startsWith(thisYear) ? "" : ` ${key.slice(0, 4)}`}
+                {key === current ? ` ${tr("sejauh ini")}` : ""}
+                <em className="tabular-nums">{privacy ? "Rp •••••" : formatIDR(spent)}</em>
+              </span>
+            </button>
+          );
+        })}
+      </div>
       {story ? <RecapStory monthKey={story.key} from={story.from} onClose={() => setStory(null)} /> : null}
-    </div>
+    </>
   );
 }

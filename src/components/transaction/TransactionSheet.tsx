@@ -1,19 +1,22 @@
 "use client";
 
-import { CalendarDays, Delete, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { cn } from "@/lib/cn";
-import { categoriesOfType } from "@/lib/categories";
-import { clampAmount, formatDateHuman, formatIDR, todayISO, toISO } from "@/lib/format";
-import { categoryFromNote } from "@/lib/guess";
-import { actions, readState } from "@/lib/store";
+import { CalendarDays, ChevronLeft, ChevronRight, Delete, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { safeToSpend } from "@/lib/bills";
+import { categoriesOfType, shortLabel } from "@/lib/categories";
+import { clampAmount, dateInline, formatIDR, monthLabel, shiftDay, shiftMonth, tiny, todayISO } from "@/lib/format";
+import { guessCategory, habits } from "@/lib/guess";
+import { useReducedMotion } from "@/lib/hooks";
+import { daysInMonth } from "@/lib/horizon";
+import { dateLocale, tr } from "@/lib/i18n";
+import { emitTxSaved, takeFullCelebration, type TxSavedDetail } from "@/lib/motion-events";
+import { liquidBalance } from "@/lib/stats";
+import { actions, readState, useStore } from "@/lib/store";
 import type { Transaction, TxType } from "@/lib/types";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
-import { useReducedMotion } from "@/lib/hooks";
-import { emitTxSaved, takeFullCelebration, type TxSavedDetail } from "@/lib/motion-events";
 import type { SheetOrigin, SheetPreset } from "./TransactionSheetProvider";
-import { tr } from "@/lib/i18n";
+import { useRecorded } from "./useRecorded";
 
 interface FormState {
   type: TxType;
@@ -21,7 +24,7 @@ interface FormState {
   digits: string;
   /** Kosong sampai dipilih. Default diam-diam membuat laporan salah tanpa ketahuan. */
   categoryId: string;
-  /** True setelah pengguna memilih sendiri, supaya catatan tidak menggantinya lagi. */
+  /** False selama kategorinya masih tebakan; tebakan ditandai "?" di layar. */
   picked: boolean;
   note: string;
   date: string;
@@ -29,40 +32,39 @@ interface FormState {
 
 const MAX_DIGITS = 12;
 
+/** Isian yang tertutup tak sengaja. Cukup di memori: hilang saat aplikasi dimuat ulang. */
+let draft: FormState | null = null;
+
 function initialForm(editing: Transaction | null, preset: SheetPreset | null): FormState {
   if (editing) {
     const { type, amount, categoryId, note, date } = editing;
     return { type, digits: String(amount), categoryId, picked: true, note, date };
   }
+  if (!preset && draft) return draft;
   return {
     type: preset?.type ?? "out",
     digits: preset?.amount ? String(preset.amount) : "",
     categoryId: preset?.categoryId ?? "",
     picked: Boolean(preset?.categoryId),
     note: preset?.note ?? "",
-    date: todayISO(),
+    date: preset?.date ?? todayISO(),
   };
 }
 
-function yesterdayISO() {
-  const d = new Date();
-  d.setDate(d.getDate() - 1);
-  return toISO(d);
-}
-
-function dateLabel(iso: string) {
-  if (iso === todayISO()) return tr("Hari ini");
-  if (iso === yesterdayISO()) return tr("Kemarin");
-  return formatDateHuman(iso);
+/** Kategori mengikuti catatan dan nominal selama pengguna belum memilih sendiri. */
+function withGuess(form: FormState): FormState {
+  if (form.picked) return form;
+  const amount = clampAmount(Number(form.digits || 0));
+  return { ...form, categoryId: guessCategory(readState().transactions, { type: form.type, amount, note: form.note }) ?? "" };
 }
 
 /**
- * Catat transaksi: nominal besar dengan keypad sendiri, kategori dalam satu
- * baris geser, catatan dan tanggal satu baris, lalu Simpan.
+ * Catat transaksi: nominal, belanja yang sering, delapan kategori, catatan,
+ * lalu keypad dengan tanggal dan Simpan di dekat jempol.
  *
  * Keypad sendiri, bukan keyboard ponsel: keyboard bawaan menutupi separuh
- * layar dan menyembunyikan kategori. Di desktop angka tetap bisa diketik
- * langsung dari keyboard fisik, dan Enter menyimpan.
+ * layar. Di desktop angka tetap bisa diketik dari keyboard fisik, dan Enter
+ * menyimpan.
  */
 export function TransactionSheet({
   open,
@@ -78,63 +80,52 @@ export function TransactionSheet({
   preset: SheetPreset | null;
 }) {
   const toast = useToast();
+  const recorded = useRecorded();
   const reduced = useReducedMotion();
-  const [form, setForm] = useState<FormState>(() => initialForm(editing, preset));
+  const { state } = useStore();
+  const [form, setForm] = useState<FormState>(() => withGuess(initialForm(editing, preset)));
   const [saved, setSaved] = useState(false);
-  const [pickingDate, setPickingDate] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [month, setMonth] = useState(form.date.slice(0, 7));
   const [shake, setShake] = useState(0);
   const [askCategory, setAskCategory] = useState(false);
-  const dateInput = useRef<HTMLInputElement>(null);
-  const catsRef = useRef<HTMLDivElement>(null);
+  const amountRef = useRef<HTMLElement>(null);
 
   const amount = clampAmount(Number(form.digits || 0));
   const categories = categoriesOfType(form.type);
-  const isEdit = Boolean(editing);
+  const today = todayISO();
+  const again = useMemo(() => (editing ? [] : habits(readState().transactions).slice(0, 6)), [editing]);
 
-  function patch(next: Partial<FormState>) {
-    setForm((f) => ({ ...f, ...next }));
-  }
+  /* Draf dibaca sekali saat lembar dibuka, lalu dilepas. */
+  useEffect(() => {
+    if (!editing && !preset) draft = null;
+  }, [editing, preset]);
+
+  const patch = (next: Partial<FormState>) => setForm((f) => withGuess({ ...f, ...next }));
 
   function press(key: string) {
-    setForm((f) => {
-      if (key === "back") return { ...f, digits: f.digits.slice(0, -1) };
-      const next = (f.digits + key).replace(/^0+/, "");
-      if (next.length > MAX_DIGITS) {
-        setShake((n) => n + 1);
-        return f;
-      }
-      return { ...f, digits: next };
-    });
+    if (saved) return;
+    if (key === "back") return patch({ digits: form.digits.slice(0, -1) });
+    const next = (form.digits + key).replace(/^0+/, "");
+    if (next.length > MAX_DIGITS) return setShake((n) => n + 1);
+    patch({ digits: next });
   }
 
-  function switchType(type: TxType) {
-    if (type === form.type) return;
-    patch({ type, picked: false, categoryId: categoryFromNote(readState().transactions, type, form.note) ?? "" });
-    setAskCategory(false);
-  }
-
-  function changeNote(note: string) {
-    if (form.picked) return patch({ note });
-    patch({ note, categoryId: categoryFromNote(readState().transactions, form.type, note) ?? "" });
+  /** Ditutup tanpa menyimpan: isian baru disimpan sebagai draf. */
+  function dismiss() {
+    if (saved) return;
+    onClose();
+    const worth = amount > 0 || (form.note.trim() && form.note !== preset?.note);
+    if (editing || preset?.lastAmount || !worth) return;
+    draft = form;
+    toast.show(tr("Draf disimpan"), { extra: { label: tr("Buang"), onClick: () => (draft = null) } });
   }
 
   function submit() {
-    if (amount <= 0 || saved) {
-      setShake((n) => n + 1);
-      return;
-    }
-    if (!form.categoryId) {
-      setAskCategory(true);
-      if (catsRef.current) catsRef.current.scrollLeft = 0;
-      return;
-    }
-    const payload = {
-      type: form.type,
-      amount,
-      categoryId: form.categoryId,
-      note: form.note.trim(),
-      date: form.date,
-    };
+    if (saved) return;
+    if (amount <= 0) return setShake((n) => n + 1);
+    if (!form.categoryId) return setAskCategory(true);
+    const payload = { type: form.type, amount, categoryId: form.categoryId, note: form.note.trim(), date: form.date };
 
     if (editing) {
       actions.updateTransaction(editing.id, payload);
@@ -144,113 +135,95 @@ export function TransactionSheet({
     }
 
     /*
-     * Sinyal dikirim sebelum data disimpan, supaya kartu saldo sempat menahan
-     * angka lamanya; setelah nominal yang terbang mendarat, barulah odometer
-     * berguling ke angka baru. Versi penuh hanya untuk transaksi pertama
-     * dalam sesi, supaya mencatat lima transaksi beruntun tetap cepat.
+     * Sinyal dikirim sebelum data disimpan, supaya grafik Beranda sempat
+     * menahan angka lamanya sampai nominal yang terbang mendarat. Versi penuh
+     * hanya untuk transaksi pertama dalam sesi: mencatat beruntun tetap cepat.
      */
-    const commit = (full: boolean, delay = 0) => {
-      const detail: TxSavedDetail = { amount, type: payload.type, origin, full, delay };
-      emitTxSaved(detail);
-      actions.addTransaction(payload);
-      if (!detail.handled) {
-        toast.success(
-          tr("{v0} {v1} dicatat", {
-            v0: form.type === "in" ? tr("Pemasukan") : tr("Pengeluaran"),
-            v1: formatIDR(amount),
-          }),
-        );
-      }
+    const full = !reduced && takeFullCelebration();
+    const r = amountRef.current?.getBoundingClientRect();
+    const detail: TxSavedDetail = {
+      amount,
+      type: payload.type,
+      origin: r ? { x: r.left + r.width / 2, y: r.top } : null,
+      full,
+      delay: full ? 460 : 0,
     };
-
-    const full = Boolean(origin) && !reduced && takeFullCelebration();
+    emitTxSaved(detail);
     if (!full) {
-      commit(false);
       onClose();
+      recorded(payload);
       return;
     }
     setSaved(true);
-    commit(true, 680);
-    window.setTimeout(onClose, 680);
+    recorded(payload);
+    window.setTimeout(onClose, 460);
   }
 
   /* Keyboard fisik: angka, Backspace, Enter. Tidak aktif saat mengetik catatan. */
-  const submitRef = useRef(submit);
+  const keys = useRef({ press, submit });
   useEffect(() => {
-    submitRef.current = submit;
+    keys.current = { press, submit };
   });
   useEffect(() => {
     if (!open) return;
     function onKey(e: KeyboardEvent) {
       const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (/^[0-9]$/.test(e.key)) {
-        e.preventDefault();
-        press(e.key);
-      } else if (e.key === "Backspace") {
-        e.preventDefault();
-        press("back");
-      } else if (e.key === "Enter") {
-        e.preventDefault();
-        submitRef.current();
+      if (t?.tagName === "INPUT") {
+        if (e.key === "Enter") keys.current.submit();
+        return;
       }
+      if (/^[0-9]$/.test(e.key)) keys.current.press(e.key);
+      else if (e.key === "Backspace") keys.current.press("back");
+      else if (e.key === "Enter" && t?.tagName !== "BUTTON") keys.current.submit();
+      else return;
+      e.preventDefault();
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
-  /* Kategori terpilih selalu terlihat, termasuk saat sheet dibuka dari "Catat pembayaran". */
-  useEffect(() => {
-    const box = catsRef.current;
-    const el = box?.querySelector<HTMLElement>('[aria-checked="true"]');
-    if (!box || !el) return;
-    box.scrollLeft = Math.max(0, el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2);
-  }, [form.categoryId, form.type, open]);
-
-  function openNativePicker() {
-    const el = dateInput.current;
-    if (!el) return;
-    try {
-      el.showPicker();
-    } catch {
-      el.focus();
+  /* Sisa jatah hari ini kalau belanja ini jadi disimpan. */
+  const safe = useMemo(() => safeToSpend(state, liquidBalance(state), new Date(), state.settings.incomeGuess), [state]);
+  let hint = "";
+  let bad = false;
+  if (askCategory && !form.categoryId) {
+    hint = tr("Pilih kategori dulu");
+    bad = true;
+  } else if (preset?.lastAmount) hint = tr("Terakhir kali {v0}", { v0: formatIDR(preset.lastAmount) });
+  else if (form.type === "out" && !editing) {
+    if (form.date !== today) hint = tr("Masuk ke {v0}", { v0: dateInline(form.date) });
+    else if (safe && !state.settings.privacy && !saved) {
+      const left = safe.leftToday - amount;
+      bad = left < 0;
+      hint = bad
+        ? tr("Lewat {v0} untuk hari ini", { v0: formatIDR(-left) })
+        : amount
+          ? tr("Sisa {v0} untuk hari ini", { v0: formatIDR(left) })
+          : tr("{v0} aman dipakai hari ini", { v0: formatIDR(left) });
     }
   }
 
-  const today = todayISO();
-  const yesterday = yesterdayISO();
-  const otherDate = form.date !== today && form.date !== yesterday;
+  const pick = (date: string) => {
+    patch({ date });
+    setPicking(false);
+  };
+  const chips = preset?.lastAmount
+    ? [{ key: "last", label: tr("Sama seperti terakhir"), amount: preset.lastAmount, use: () => patch({ digits: String(preset.lastAmount) }) }]
+    : form.type === "out"
+      ? again.map(({ tx }) => ({
+          key: tx.id,
+          label: tx.note,
+          amount: tx.amount,
+          use: () => patch({ digits: String(tx.amount), note: tx.note, categoryId: tx.categoryId, picked: true }),
+        }))
+      : [];
 
   return (
-    <Sheet
-      open={open}
-      origin={origin}
-      onClose={saved ? () => {} : onClose}
-      bare
-      title={isEdit ? tr("Edit Transaksi") : tr("Catat Transaksi")}
-      footer={
-        <button
-          type="button"
-          onClick={submit}
-          aria-disabled={amount <= 0 || undefined}
-          aria-label={saved ? tr("Tersimpan") : undefined}
-          className={cn(
-            "dp-save relative mx-auto grid h-[54px] w-full place-items-center rounded-[18px] bg-brand text-base font-semibold text-on-brand",
-            amount <= 0 && "opacity-40",
-            saved && "dp-save-ok",
-          )}
-        >
-          <span className="dp-save-text">{isEdit ? tr("Simpan Perubahan") : tr("Simpan")}</span>
-          <svg aria-hidden viewBox="0 0 24 24" className="dp-save-check absolute size-6" fill="none">
-            <path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-      }
-    >
-      <div className="pb-1 pt-1">
-        <div className="flex items-center justify-between gap-3">
-          <div role="radiogroup" aria-label={tr("Tipe transaksi")} className="flex w-[210px] rounded-[14px] bg-surface-2 p-[3px]">
+    <Sheet open={open} origin={origin} onClose={dismiss} bare title={editing ? tr("Edit Transaksi") : tr("Catat Transaksi")}>
+      <div className="pb-1">
+        <div className="hz-drag -mx-1 flex items-center justify-between">
+          <div role="radiogroup" aria-label={tr("Tipe transaksi")} className="hz-sw">
             {(
               [
                 ["out", tr("Uang keluar")],
@@ -262,178 +235,195 @@ export function TransactionSheet({
                 type="button"
                 role="radio"
                 aria-checked={form.type === value}
-                onClick={() => switchType(value)}
-                className={cn(
-                  "h-9 flex-1 rounded-[11px] text-[13px] font-semibold transition-colors duration-200",
-                  form.type === value ? "bg-surface text-ink shadow-soft" : "text-ink-muted",
-                )}
+                onClick={() => {
+                  if (value === form.type) return;
+                  setAskCategory(false);
+                  patch({ type: value, picked: false, categoryId: "" });
+                }}
               >
                 {label}
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={tr("Tutup")}
-            className="grid size-9 place-items-center rounded-full bg-surface-2 text-ink-muted transition active:scale-90"
-          >
-            <X className="size-[18px]" />
+          <button type="button" onClick={dismiss} aria-label={tr("Tutup")} className="hz-ib">
+            <X className="size-5" />
           </button>
         </div>
 
-        {/* Nominal */}
-        <div
-          key={shake}
-          aria-live="polite"
-          className={cn(
-            "mt-4 flex h-[62px] items-baseline justify-center gap-1.5 whitespace-nowrap tabular-nums",
-            shake > 0 && "zw-shake",
-          )}
-        >
-          <span className="text-xl font-semibold text-ink-faint">Rp</span>
-          <span
-            className={cn(
-              "text-[44px] font-bold leading-none tracking-tight",
-              !amount ? "text-ink-faint/60" : form.type === "in" ? "text-success" : "text-ink",
-            )}
-          >
+        <div key={shake} aria-live="polite" className={`hz-amt hz-drag ${shake ? "zw-shake" : ""}`}>
+          <i>Rp</i>
+          <b ref={amountRef} data-zero={!amount || undefined} data-in={(form.type === "in" && amount > 0) || undefined}>
             {form.type === "in" && amount ? "+" : ""}
             {amount.toLocaleString("id-ID")}
-          </span>
-          <span aria-hidden className="zw-caret ml-0.5 h-9 w-0.5 self-center rounded bg-brand" />
+          </b>
         </div>
+        <p className="hz-pv" role="status" data-bad={bad || undefined}>
+          {hint}
+        </p>
 
-        {/* Kategori */}
-        <div ref={catsRef} className="dp-no-scrollbar relative -mx-5 mt-3 flex gap-2 overflow-x-auto px-5 py-0.5" role="radiogroup" aria-label={tr("Kategori")}>
+        {chips.length ? (
+          <div className="hz-again">
+            {chips.map((c) => (
+              <button key={c.key} type="button" onClick={c.use}>
+                {c.label}
+                <span>{tiny(c.amount)}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        <div
+          role="radiogroup"
+          aria-label={tr("Kategori")}
+          className="hz-cats"
+          style={{ gridTemplateColumns: `repeat(${form.type === "in" ? 5 : 4}, minmax(0, 1fr))` }}
+        >
           {categories.map((cat) => {
-            const active = cat.id === form.categoryId;
+            const on = cat.id === form.categoryId;
+            const guess = on && !form.picked;
             const Icon = cat.icon;
             return (
               <button
                 key={cat.id}
                 type="button"
                 role="radio"
-                aria-checked={active}
+                aria-checked={on}
+                aria-label={guess ? tr("{v0}, tebakan", { v0: cat.label }) : cat.label}
+                data-guess={guess || undefined}
+                style={{ "--c": `var(${cat.colorVar})` } as CSSProperties}
                 onClick={() => patch({ categoryId: cat.id, picked: true })}
-                className={cn(
-                  "flex h-10 shrink-0 items-center gap-2 rounded-full border pl-1.5 pr-3.5 text-[13px] font-semibold transition-colors duration-200",
-                  active
-                    ? form.type === "in"
-                      ? "border-success bg-success text-white"
-                      : "border-brand bg-brand text-on-brand"
-                    : "border-line bg-surface-2 text-ink-muted",
-                )}
               >
-                <span
-                  className={cn("grid size-7 place-items-center rounded-full", active ? "bg-white/20" : "bg-surface")}
-                  style={active ? undefined : { color: `var(${cat.colorVar})` }}
-                >
-                  <Icon className="size-4" />
-                </span>
-                {cat.label}
+                <Icon aria-hidden className="size-[21px]" />
+                {shortLabel(cat.id)}
+                {guess ? "?" : ""}
               </button>
             );
           })}
         </div>
 
-        {askCategory && !form.categoryId ? (
-          <p role="alert" className="mt-1.5 text-[13px] font-semibold text-danger">
-            {tr("Pilih kategori dulu")}
-          </p>
-        ) : null}
+        <input
+          value={form.note}
+          onChange={(e) => patch({ note: e.target.value })}
+          placeholder={tr("Catatan (opsional)")}
+          aria-label={tr("Catatan")}
+          maxLength={80}
+          className="hz-in mt-2"
+        />
 
-        {/* Catatan + tanggal */}
-        <div className="mt-2.5 flex gap-2">
-          <input
-            value={form.note}
-            onChange={(e) => changeNote(e.target.value)}
-            placeholder={tr("Catatan (opsional)")}
-            aria-label={tr("Catatan")}
-            maxLength={80}
-            className="h-11 min-w-0 flex-1 rounded-[14px] border border-line bg-surface-2 px-3.5 text-base text-ink placeholder:text-ink-faint focus:border-brand focus:bg-surface focus:outline-none"
-          />
-          <button
-            type="button"
-            onClick={() => setPickingDate((v) => !v)}
-            aria-expanded={pickingDate}
-            aria-label={tr("Tanggal: {v0}. Ketuk untuk mengganti", { v0: dateLabel(form.date) })}
-            className={cn(
-              "flex h-11 shrink-0 items-center gap-1.5 rounded-[14px] border px-3 text-[13px] font-semibold transition-colors",
-              pickingDate || otherDate ? "border-brand bg-brand-soft text-brand" : "border-line bg-surface-2 text-ink-muted",
-            )}
-          >
-            <CalendarDays className="size-4" />
-            {dateLabel(form.date)}
-          </button>
-        </div>
-
-        {pickingDate ? (
-          <div className="zw-pop mt-2 flex gap-2">
-            {[
-              [today, tr("Hari ini")],
-              [yesterday, tr("Kemarin")],
-            ].map(([iso, label]) => (
-              <button
-                key={iso}
-                type="button"
-                onClick={() => {
-                  patch({ date: iso });
-                  setPickingDate(false);
-                }}
-                aria-pressed={form.date === iso}
-                className={cn(
-                  "h-10 flex-1 rounded-full border text-[13px] font-semibold",
-                  form.date === iso ? "border-ink bg-ink text-surface" : "border-line bg-surface text-ink-muted",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-            <label
-              className={cn(
-                "relative flex h-10 flex-[1.4] cursor-pointer items-center justify-center gap-1.5 rounded-full border text-[13px] font-semibold",
-                otherDate ? "border-ink bg-ink text-surface" : "border-line bg-surface text-ink-muted",
-              )}
-              onClick={(e) => {
-                e.preventDefault();
-                openNativePicker();
-              }}
-            >
-              <CalendarDays className="size-4" />
-              {otherDate ? formatDateHuman(form.date) : tr("Pilih tanggal")}
-              <input
-                ref={dateInput}
-                type="date"
-                value={form.date}
-                max={today}
-                aria-label={tr("Pilih tanggal")}
-                onChange={(e) => {
-                  if (!e.target.value) return;
-                  patch({ date: e.target.value });
-                  setPickingDate(false);
-                }}
-                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-              />
-            </label>
+        {picking ? (
+          <Calendar month={month} selected={form.date} onMonth={setMonth} onPick={pick} />
+        ) : (
+          <div className="hz-keys" aria-label={tr("Papan angka")}>
+            {["1", "2", "3", "back", "4", "5", "6", "date", "7", "8", "9", "save", "000", "0", "00"].map((k) => {
+              if (k === "back")
+                return (
+                  <button key={k} type="button" className="hz-kdel" aria-label={tr("Hapus angka")} onClick={() => press("back")}>
+                    <Delete aria-hidden className="size-[22px]" />
+                  </button>
+                );
+              if (k === "date")
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    className="hz-kdate"
+                    aria-label={tr("Tanggal: {v0}. Ketuk untuk mengganti", { v0: dateInline(form.date) })}
+                    onClick={() => {
+                      setMonth(form.date.slice(0, 7));
+                      setPicking(true);
+                    }}
+                  >
+                    <CalendarDays aria-hidden className="size-[18px]" />
+                    {form.date === today
+                      ? tr("Hari ini")
+                      : new Date(`${form.date}T00:00:00`).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })}
+                  </button>
+                );
+              if (k === "save")
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    className="hz-save"
+                    data-off={!amount || undefined}
+                    data-ok={saved || undefined}
+                    aria-label={saved ? tr("Tersimpan") : tr("Simpan")}
+                    onClick={submit}
+                  >
+                    {saved ? (
+                      <svg aria-hidden viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M5 12.5l4.5 4.5L19 7.5" />
+                      </svg>
+                    ) : (
+                      tr("Simpan")
+                    )}
+                  </button>
+                );
+              return (
+                <button key={k} type="button" onClick={() => press(k)}>
+                  {k}
+                </button>
+              );
+            })}
           </div>
-        ) : null}
-
-        {/* Keypad */}
-        <div className="mt-3 grid grid-cols-3 gap-1.5" aria-label={tr("Papan angka")}>
-          {["1", "2", "3", "4", "5", "6", "7", "8", "9", "000", "0", "back"].map((k) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => (k === "000" ? ["0", "0", "0"].forEach(press) : press(k))}
-              aria-label={k === "back" ? tr("Hapus angka") : k}
-              className="grid h-[50px] place-items-center rounded-2xl bg-surface-2 text-[22px] font-medium text-ink transition duration-100 active:scale-95 active:bg-brand-soft"
-            >
-              {k === "back" ? <Delete className="size-[22px]" /> : k}
-            </button>
-          ))}
-        </div>
+        )}
       </div>
     </Sheet>
   );
 }
+
+/** Kalender sebulan. Menggantikan keypad di tempat yang sama, jadi lembarnya tidak berubah tinggi. */
+function Calendar({
+  month,
+  selected,
+  onMonth,
+  onPick,
+}: {
+  month: string;
+  selected: string;
+  onMonth: (key: string) => void;
+  onPick: (iso: string) => void;
+}) {
+  const today = todayISO();
+  const [y, m] = month.split("-").map(Number);
+  const offset = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+  return (
+    <div className="hz-cal">
+      <div className="hz-calh">
+        <span className="flex-1 pl-2">{monthLabel(month, true)}</span>
+        <button type="button" className="q" onClick={() => onPick(today)}>
+          {tr("Hari ini")}
+        </button>
+        <button type="button" className="q" onClick={() => onPick(shiftDay(today, -1))}>
+          {tr("Kemarin")}
+        </button>
+        <button type="button" className="grid size-9 place-items-center" aria-label={tr("Bulan sebelumnya")} onClick={() => onMonth(shiftMonth(month, -1))}>
+          <ChevronLeft className="size-[18px]" />
+        </button>
+        <button
+          type="button"
+          className="grid size-9 place-items-center disabled:opacity-30"
+          disabled={month >= today.slice(0, 7)}
+          aria-label={tr("Bulan berikutnya")}
+          onClick={() => onMonth(shiftMonth(month, 1))}
+        >
+          <ChevronRight className="size-[18px]" />
+        </button>
+      </div>
+      <div className="hz-calg">
+        {Array.from({ length: offset }, (_, i) => (
+          <i key={`e${i}`} />
+        ))}
+        {Array.from({ length: daysInMonth(month) }, (_, i) => {
+          const iso = `${month}-${String(i + 1).padStart(2, "0")}`;
+          return (
+            <button key={iso} type="button" disabled={iso > today} aria-pressed={iso === selected} aria-label={dateInline(iso)} onClick={() => onPick(iso)}>
+              {i + 1}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+

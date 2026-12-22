@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef } from "react";
 import { cn } from "@/lib/cn";
 import { revealNav, useScrollState } from "@/lib/hero-bus";
+import { BOUNCE, SPRING } from "@/lib/horizon";
 import { useReducedMotion } from "@/lib/hooks";
 import { isActivePath, PRIMARY_NAV } from "@/lib/nav";
 import { useTransactionSheet } from "@/components/transaction/TransactionSheetProvider";
@@ -19,8 +20,8 @@ import { tr } from "@/lib/i18n";
  * lebih dulu dengan pegas dan ujung belakangnya menyusul sedikit terlambat,
  * jadi pill meregang seperti tetesan lalu memadat di tab tujuan. Itu dicapai
  * dengan menganimasikan `left` dan `right` pada durasi berbeda, bergantung
- * arah perpindahan. Label hanya tampil di tab aktif; ikon tab lain turun ke
- * tengah. Saat halaman digulir turun kapsulnya menyingkir, dan kembali begitu
+ * arah perpindahan. Semua tab berlabel, dan hanya tombol catat yang biru
+ * penuh supaya tidak berebut perhatian dengan tab aktif. Saat halaman digulir turun kapsulnya menyingkir, dan kembali begitu
  * digulir naik.
  */
 export function BottomNav() {
@@ -68,8 +69,8 @@ export function BottomNav() {
 
     const from = prevIndex.current;
     if (from >= 0 && from !== activeIndex && activeIndex >= 0 && !reduced) {
-      const lead = "330ms cubic-bezier(.3,1.35,.6,1)";
-      const trail = "520ms var(--ease-out) 60ms";
+      const lead = `440ms ${SPRING}`;
+      const trail = `620ms ${BOUNCE} 30ms`;
       place(activeIndex, activeIndex > from ? `right ${lead}, left ${trail}` : `left ${lead}, right ${trail}`);
       // Ikon tab tujuan memantul sekali.
       const icon = tabRefs.current[activeIndex]?.querySelector(".dp-dock-icon");
@@ -111,8 +112,8 @@ export function BottomNav() {
         aria-current={active ? "page" : undefined}
         aria-label={label}
         className={cn(
-          "dp-dock-tab relative z-[1] flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[22px]",
-          active ? "text-on-brand" : "text-ink-muted hover:text-ink",
+          "dp-dock-tab relative z-[1] flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-[26px]",
+          active ? "text-[#1f5da6]" : "text-ink-muted hover:text-ink",
         )}
         data-active={active || undefined}
       >
@@ -132,12 +133,12 @@ export function BottomNav() {
     >
       <div
         ref={navRef}
-        className="dp-dock dp-glass dp-panel pointer-events-auto relative mx-auto flex max-w-[398px] items-center rounded-[30px] border border-line bg-surface/90 p-1.5 shadow-float backdrop-blur-xl"
+        className="dp-dock dp-panel pointer-events-auto relative mx-auto flex max-w-[398px] items-center rounded-[33px] p-[5px] backdrop-blur-xl"
       >
         <span
           ref={pillRef}
           aria-hidden
-          className="dp-dock-pill absolute bottom-1.5 top-1.5 z-0 rounded-[22px] opacity-0"
+          className="dp-dock-pill absolute bottom-[5px] top-[5px] z-0 rounded-[28px] opacity-0"
         />
 
         {renderTab(0)}
@@ -151,7 +152,7 @@ export function BottomNav() {
             sheet.open(undefined, r ? { origin: { x: r.left + r.width / 2, y: r.top + r.height / 2 } } : undefined);
           }}
           aria-label={tr("Catat transaksi baru")}
-          className="dp-fab relative z-[2] mx-1.5 grid size-14 shrink-0 cursor-pointer place-items-center rounded-full bg-brand text-on-brand shadow-float transition-transform duration-150 ease-[var(--ease-out)] active:scale-90"
+          className="dp-fab relative z-[2] mx-1 grid size-[58px] shrink-0 cursor-pointer place-items-center rounded-full bg-brand text-on-brand transition-transform duration-150 ease-[var(--ease-out)] active:scale-90"
         >
           <Plus aria-hidden className="size-6" strokeWidth={2.4} />
         </button>

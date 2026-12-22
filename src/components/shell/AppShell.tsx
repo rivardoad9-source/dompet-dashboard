@@ -11,6 +11,7 @@ import { BottomNav } from "./BottomNav";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 import { toISO } from "@/lib/format";
+import { skyTime } from "@/lib/horizon";
 import { tr } from "@/lib/i18n";
 
 /**
@@ -106,9 +107,28 @@ function useOpeningPlayedOnce() {
   }, []);
 }
 
+/** Warna langit ikut jam, juga saat aplikasi dibuka lagi setelah lama di latar belakang. */
+function useSky() {
+  useEffect(() => {
+    const apply = () => {
+      document.documentElement.dataset.sky = skyTime(new Date().getHours());
+      const top = getComputedStyle(document.documentElement).getPropertyValue("--sky-1").trim();
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", top);
+    };
+    apply();
+    const timer = window.setInterval(apply, 10 * 60_000);
+    document.addEventListener("visibilitychange", apply);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", apply);
+    };
+  }, []);
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   useHydration();
   useOpeningPlayedOnce();
+  useSky();
   /*
    * Teks diterjemahkan lewat `tr()` saat render, termasuk di komponen yang
    * tidak berlangganan ke store (kapsul navigasi, label kategori). Mengganti
@@ -122,9 +142,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     <ToastProvider>
       <TransactionSheetProvider>
         <TransactionDetailProvider>
-          {/* Tanpa latar sendiri: latar halaman (termasuk langit di tema
-              Langit) dilukis oleh <body>. */}
-          <div key={lang} className="dp-no-print min-h-dvh">
+          {/* Tanpa latar sendiri: setiap halaman melukis langitnya, dan
+              `hz-under` menjaganya tetap ada selama halaman berganti. */}
+          <div key={lang} className="dp-no-print relative min-h-dvh">
+            <div aria-hidden className="hz-skybg hz-under" />
             <SaveFailedBanner />
             <RescueBanner />
             <Sidebar />
@@ -133,7 +154,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Topbar />
               <main
                 id="konten"
-                className="mx-auto w-full max-w-app px-4 pb-32 pt-4 lg:max-w-shell lg:px-8 lg:pb-12 lg:pt-6"
+                className="mx-auto w-full px-5 pb-[140px] lg:max-w-shell lg:px-8 lg:pb-12 lg:pt-6"
               >
                 {children}
               </main>
@@ -144,47 +165,5 @@ export function AppShell({ children }: { children: ReactNode }) {
         </TransactionDetailProvider>
       </TransactionSheetProvider>
     </ToastProvider>
-  );
-}
-
-/**
- * Kepala halaman untuk layar kecil — di desktop judulnya sudah ada di topbar,
- * jadi blok ini `lg:hidden`.
- *
- * Bentuknya menyamai kartu saldo di Beranda: menembus padding halaman, menempel
- * di bawah topbar, sudut atas siku dan sudut bawah membulat. Beranda membuka
- * dengan bidang hitam; tanpa ini keempat halaman lain membuka dengan teks di
- * atas putih, dan berpindah tab terasa seperti berpindah aplikasi.
- *
- * Karena `lg:hidden`, tidak ada satu pun kelas di sini yang perlu dibatalkan di
- * layar lebar — margin negatifnya hanya pernah bertemu `px-4 pt-4` milik `main`
- * versi mobile.
- *
- * Di tema Langit `dp-glass` mengubahnya menjadi kartu kaca biasa yang duduk
- * di atas langit (lihat `.dp-intro` di globals.css), bukan bidang yang
- * menembus tepi layar.
- *
- * `dp-panel` yang membuatnya gelap: di tema Mono kelas itu membalik token
- * permukaan dan tinta untuk seluruh subtree, jadi `text-ink` di dalamnya jadi
- * putih tanpa disebut. Di Midnight dan Glass kelas itu tidak berefek dan
- * `bg-surface` sudah gelap dengan sendirinya.
- */
-export function PageIntro({
-  title,
-  description,
-  action,
-}: {
-  title: string;
-  description: string;
-  action?: ReactNode;
-}) {
-  return (
-    <div className="dp-panel dp-glass dp-intro dp-rise -mx-4 -mt-4 mb-4 flex items-end justify-between gap-3 rounded-b-[28px] bg-surface px-5 pb-5 pt-5 lg:hidden">
-      <div className="min-w-0">
-        <h1 className="text-xl font-bold tracking-tight text-ink">{title}</h1>
-        <p className="mt-0.5 text-xs text-ink-muted">{description}</p>
-      </div>
-      {action}
-    </div>
   );
 }

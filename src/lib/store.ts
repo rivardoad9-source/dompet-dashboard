@@ -417,6 +417,15 @@ export const actions = {
     update((s) => ({ ...s, transactions: [...s.transactions, ...list] }));
   },
 
+  /** Hari tanpa belanja: dikonfirmasi, atau dibatalkan lewat Urungkan. */
+  setNoSpend(date: string, on: boolean) {
+    update((s) => {
+      const rest = (s.settings.noSpendDays ?? []).filter((d) => d !== date);
+      // Yang ditanyakan hanya beberapa hari terakhir, jadi yang lama tidak perlu disimpan.
+      return { ...s, settings: { ...s.settings, noSpendDays: on ? [...rest, date].slice(-14) : rest } };
+    });
+  },
+
   /** Mengembalikan transaksi yang baru dihapus — menyalakan tombol Urungkan. */
   restoreTransaction(tx: Transaction) {
     update((s) => ({ ...s, transactions: [...s.transactions, tx] }));

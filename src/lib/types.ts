@@ -24,6 +24,10 @@ export interface Transaction {
   /** ISO date, `YYYY-MM-DD`. */
   date: string;
   createdAt: number;
+  /** Uang yang sudah ada saat mulai memakai aplikasi. Menambah saldo, bukan pemasukan. */
+  opening?: boolean;
+  /** Selisih dari hitung uang fisik. Tidak pernah dianggap tagihan atau kebiasaan. */
+  adjust?: boolean;
 }
 
 /** Monthly spending ceiling ("plafon") for one expense category. */
@@ -74,6 +78,12 @@ export interface Settings {
   uiVersion?: number;
   /** Bahasa antarmuka. Inggris bawaan; data lama tanpa field ini ikut Inggris. */
   language: "en" | "id";
+  /** Perkiraan pemasukan sebulan dari pengguna baru, dipakai sampai ada riwayat. */
+  incomeGuess?: number;
+  /** Tanggal terakhir uang fisik dicocokkan dengan saldo, `YYYY-MM-DD`. */
+  cashCheckedAt?: string;
+  /** Hari yang dikonfirmasi tanpa belanja, supaya tidak ditanyakan lagi. */
+  noSpendDays?: string[];
 }
 
 /** Tagihan yang ditambahkan sendiri, bukan hasil deteksi dari riwayat. */

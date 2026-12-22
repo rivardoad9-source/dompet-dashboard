@@ -60,3 +60,28 @@ const getServerMotionSnapshot = () => false;
 export function useReducedMotion(): boolean {
   return useSyncExternalStore(subscribeMotion, getMotionSnapshot, getServerMotionSnapshot);
 }
+
+let todayCache = new Date(0);
+function subscribeDay(onChange: () => void) {
+  document.addEventListener("visibilitychange", onChange);
+  const t = window.setInterval(onChange, 60_000);
+  return () => {
+    document.removeEventListener("visibilitychange", onChange);
+    window.clearInterval(t);
+  };
+}
+/** Objek yang sama sepanjang hari, supaya aman jadi dependensi `useMemo`. */
+function getToday() {
+  const now = new Date();
+  if (now.toDateString() !== todayCache.toDateString()) todayCache = now;
+  return todayCache;
+}
+const SERVER_DAY = new Date(0);
+
+/**
+ * Hari ini, dan berganti sendiri lewat tengah malam. Aplikasi yang dibiarkan
+ * terbuka semalaman tidak boleh menampilkan jatah kemarin.
+ */
+export function useToday(): Date {
+  return useSyncExternalStore(subscribeDay, getToday, () => SERVER_DAY);
+}

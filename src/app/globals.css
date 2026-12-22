@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./horizon.css";
 
 /* ==========================================================================
    DOMPET — Design Tokens
@@ -108,60 +109,6 @@
   --cat-8: #d4d4d4;
 }
 
-/* --- Theme: Midnight (deep indigo admin, warm terracotta accent) --- */
-[data-theme="midnight"] {
-  color-scheme: dark;
-
-  --bg: #0d1230;
-  --bg-subtle: #131a3c;
-  --surface: #161e45;
-  --surface-2: #1c2553;
-  --surface-3: #232d63;
-
-  --ink: #eef1ff;
-  --ink-muted: #a7b0d4;
-  --ink-faint: #7480ab;
-  --line: #27306a;
-  --line-strong: #333e83;
-
-  --brand: #e0a17c;
-  --brand-strong: #eeb794;
-  --brand-soft: #2a2450;
-  --brand-tint: #3a3068;
-  --on-brand: #2a1a10;
-
-  --accent: #7c6bf5;
-  --accent-soft: #241f56;
-
-  --success: #4ade80;
-  --success-soft: #14301f;
-  --warning: #fbbf24;
-  --warning-soft: #33270a;
-  --danger: #fb7185;
-  --danger-soft: #38151f;
-  --on-danger: #3d0c17;
-
-  --hero-from: #2b2470;
-  --hero-to: #5b46b8;
-  --hero-ink: #f4f2ff;
-  --hero-ink-muted: #bfb7e8;
-
-  --ring: #7c6bf5;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 4px 18px -4px rgba(0, 0, 0, 0.55);
-  --shadow-lg: 0 20px 50px -20px rgba(0, 0, 0, 0.75);
-  --sheet-scrim: rgba(5, 8, 24, 0.66);
-
-  --cat-1: #e0a17c;
-  --cat-2: #7c6bf5;
-  --cat-3: #4ade80;
-  --cat-4: #56b8e6;
-  --cat-5: #f472b6;
-  --cat-6: #fbbf24;
-  --cat-7: #2dd4bf;
-  --cat-8: #a5b4fc;
-}
-
 /* --- Theme: Langit / "Biru Muda" (default — putih, biru muda memudar, kaca) --
    Halaman putih dengan langit biru muda di bagian atas yang memudar ke putih
    dalam ~380px pertama, ditaburi titik halus. Langitnya terang, jadi semua
@@ -226,10 +173,6 @@
   --cat-6: #0e8585;
   --cat-7: #d0662f;
   --cat-8: #6b7a8f;
-
-  /* Langit di belakang halaman */
-  --sky:
-    linear-gradient(180deg, #8cc4f5 0, #a7d2f7 90px, #cfe6fb 200px, #eaf4fd 300px, #fff 380px);
 }
 
 /* --- Panel: lapis gelap milik Mono ------------------------------------------
@@ -245,17 +188,6 @@
    tergambar dengan arang milik Mono, bukan indigo miliknya sendiri. Dengan
    penjagaan ini token itu tidak ada di Midnight maupun Langit, `panelVar()`
    gagal membacanya, lalu jatuh ke `--bg`/`--surface` milik tema itu sendiri. */
-html[data-theme="mono"] {
-  --panel-bg: #1a1a1c;
-  --panel-surface: #212124;
-  --panel-surface-2: #2b2b2f;
-  --panel-surface-3: #37373b;
-  --panel-ink: #f0f0ef;
-  --panel-ink-muted: #a6a6aa;
-  --panel-ink-faint: #909095;
-  --panel-line: #3a3a3e;
-  --panel-line-strong: #737378;
-}
 
 /* --- Map tokens into Tailwind's utility namespace --- */
 @theme inline {
@@ -365,24 +297,6 @@ body {
   to {
     opacity: 1;
     transform: none;
-  }
-}
-
-@keyframes dp-sheet-in {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: none;
-  }
-}
-
-@keyframes dp-scrim-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
   }
 }
 
@@ -500,53 +414,6 @@ body {
    `:root` dan ikut diwarisi tema lain. Midnight sudah gelap seluruhnya dan
    Langit memang terang, jadi keduanya tidak butuh pembalikan ini.
    -------------------------------------------------------------------------- */
-html[data-theme="mono"]
-  :is(.dp-card, .dp-sheet, .dp-hero, .dp-panel) {
-  --surface: var(--panel-surface);
-  --surface-2: var(--panel-surface-2);
-  --surface-3: var(--panel-surface-3);
-
-  --ink: var(--panel-ink);
-  --ink-muted: var(--panel-ink-muted);
-  --ink-faint: var(--panel-ink-faint);
-  --line: var(--panel-line);
-  --line-strong: var(--panel-line-strong);
-
-  /* Cincin fokus ikut berbalik: hitam tidak terlihat di atas panel hitam. */
-  --ring: #c2dc70;
-
-  /* Kontrol bawaan browser di dalam panel ikut gelap — inilah yang membuat
-     ikon pemilih tanggal terbaca di atas field hitam. */
-  color-scheme: dark;
-}
-
-/* --------------------------------------------------------------------------
-   Mono — pendar lime di sudut kartu saldo.
-
-   Kartu saldo dan halaman sama-sama memakai gradasi hitam, jadi di layar lebar
-   ia bisa terbaca sebagai bidang datar tanpa tepi. Pendar lime di sudut kanan
-   atas memberinya arah, searah dengan gradasi dasarnya.
-   -------------------------------------------------------------------------- */
-html[data-theme="mono"] .dp-hero {
-  background-image:
-    radial-gradient(26rem 18rem at 108% -25%, rgba(194, 220, 112, 0.15), transparent 62%),
-    linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%);
-}
-
-/* --------------------------------------------------------------------------
-   Mono — cincin fokus pada input.
-
-   Input di aplikasi ini memakai `focus:outline-none` dan mengandalkan warna
-   tepinya sendiri sebagai penanda fokus. Di tema gelap itu cukup, tapi di atas
-   halaman putih tepi lime hanya mencapai rasio 1,4:1 terhadap putih — praktis
-   tidak terlihat. Jadi outline-nya dikembalikan, dengan selektor yang cukup
-   spesifik untuk mengalahkan `focus:outline-none`.
-   -------------------------------------------------------------------------- */
-html[data-theme="mono"]
-  :is(input, textarea, select):focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
-}
 
 /* Respects the notch / home indicator on installed PWAs */
 .dp-safe-bottom {
@@ -592,33 +459,6 @@ html[data-theme="mono"]
 /* --------------------------------------------------------------------------
    Tema Langit — langit, kaca, dan kartu tanpa garis.
    -------------------------------------------------------------------------- */
-[data-theme="langit"] body {
-  background: var(--sky) no-repeat, #fff;
-  background-size: 100% 380px, auto;
-}
-
-/* Titik halus: putih di area biru, biru tipis saat langit memudar. Dua lapis
-   pseudo-element di body, bukan gambar, dan berhenti di 400px. */
-[data-theme="langit"] body::before,
-[data-theme="langit"] body::after {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 400px;
-  pointer-events: none;
-  /* -1: di atas latar kanvas, di bawah semua konten. Portal sheet ikut aman
-     karena tidak ada aturan posisi yang dipasang ke anak body. */
-  z-index: -1;
-}
-[data-theme="langit"] body::before {
-  background: radial-gradient(rgba(255, 255, 255, 0.55) 1.1px, transparent 1.6px) 0 0 / 7px 7px;
-  mask-image: linear-gradient(180deg, #000 0, rgba(0, 0, 0, 0.6) 140px, transparent 250px);
-}
-[data-theme="langit"] body::after {
-  background: radial-gradient(rgba(47, 118, 200, 0.2) 1.1px, transparent 1.6px) 0 0 / 7px 7px;
-  mask-image: linear-gradient(180deg, transparent 120px, #000 230px, transparent 380px);
-}
-
 [data-theme="langit"] .dp-card {
   border-color: transparent;
   box-shadow: none;
@@ -672,7 +512,6 @@ html[data-theme="mono"]
   /* Cetak hitam-putih di atas putih: hemat tinta dan selalu terbaca,
      apa pun tema yang sedang aktif. */
   :root,
-  [data-theme="midnight"],
   [data-theme="langit"] {
     --bg: #ffffff;
     --surface: #ffffff;
@@ -724,31 +563,14 @@ html[data-theme="mono"]
   [data-theme="langit"] .dp-topbar {
     transition:
       background-color 260ms var(--ease-out),
-      border-color 260ms var(--ease-out),
-      backdrop-filter 260ms var(--ease-out);
-  }
-  [data-theme="langit"] .dp-topbar:not([data-solid]) {
-    background: transparent;
-    border-color: transparent;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-  /* Tombol yang sedang aktif (profil di halaman Pengaturan) tetap biru penuh;
-     kaca putih di atas teks putihnya membuat inisialnya hilang. */
-  [data-theme="langit"] .dp-topbar:not([data-solid]) .dp-tb-btn:not([aria-current]) {
-    background: rgba(255, 255, 255, 0.5);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85);
+      box-shadow 260ms var(--ease-out);
   }
   [data-theme="langit"] .dp-topbar[data-solid] {
-    background: rgba(255, 255, 255, 0.82);
-    border-color: rgba(15, 36, 56, 0.07);
+    background: rgba(255, 255, 255, 0.78);
+    box-shadow: 0 1px 0 rgba(15, 36, 56, 0.07);
+    -webkit-backdrop-filter: blur(18px) saturate(170%);
+    backdrop-filter: blur(18px) saturate(170%);
   }
-}
-[data-theme="langit"] .dp-topbar .dp-tb-btn {
-  transition:
-    background-color 260ms var(--ease-out),
-    box-shadow 260ms var(--ease-out),
-    transform 160ms var(--ease-out);
 }
 
 /* ==========================================================================
@@ -760,12 +582,6 @@ html[data-theme="mono"]
 .dp-dock-wrap[data-away] {
   transform: translateY(130%);
 }
-.dp-dock-pill {
-  background: linear-gradient(180deg, color-mix(in oklab, var(--brand) 88%, white), var(--brand));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    0 6px 14px -6px color-mix(in oklab, var(--brand) 70%, transparent);
-}
 .dp-dock-icon {
   transition: transform 300ms var(--ease-out);
 }
@@ -773,13 +589,6 @@ html[data-theme="mono"]
   transition:
     opacity 180ms var(--ease-out),
     transform 300ms var(--ease-out);
-}
-.dp-dock-tab:not([data-active]) .dp-dock-icon {
-  transform: translateY(7px);
-}
-.dp-dock-tab:not([data-active]) .dp-dock-label {
-  opacity: 0;
-  transform: translateY(5px);
 }
 .dp-dock-tab:active .dp-dock-icon {
   scale: 0.9;
@@ -799,45 +608,9 @@ html[data-theme="mono"]
   }
 }
 
-/* Langit: kapsul kaca terang, tombol catat biru gelap. */
-[data-theme="langit"] .dp-dock {
-  background: rgba(255, 255, 255, 0.62);
-  border-color: rgba(255, 255, 255, 0.95);
-  box-shadow:
-    inset 0 1px 0 #fff,
-    0 14px 30px -12px rgba(30, 80, 150, 0.45);
-}
-[data-theme="langit"] .dp-fab {
-  background: var(--brand);
-  color: #fff;
-  box-shadow: 0 10px 20px -8px rgba(15, 36, 56, 0.45);
-}
-
 /* ==========================================================================
    Odometer — lihat components/ui/Odometer.tsx
    ========================================================================== */
-.dp-odo {
-  display: inline-flex;
-  align-items: flex-start;
-  white-space: nowrap;
-  line-height: 1.2;
-}
-.dp-odo-cell {
-  display: inline-block;
-  height: 1.2em;
-  overflow: hidden;
-}
-.dp-odo-col {
-  display: flex;
-  flex-direction: column;
-  transition: transform 900ms var(--ease-out);
-}
-.dp-odo-col > span,
-.dp-odo-sep {
-  display: block;
-  height: 1.2em;
-  line-height: 1.2;
-}
 
 /* Kepala halaman dan kartu saldo di Langit: kartu kaca dengan jarak tepi,
    bukan bidang yang menembus layar seperti di Mono dan Midnight. */
@@ -851,113 +624,10 @@ html[data-theme="mono"]
 /* ==========================================================================
    Kartu saldo
    ========================================================================== */
-.dp-capsule {
-  background: color-mix(in oklab, var(--hero-ink) 10%, transparent);
-}
-.dp-capsule-icon {
-  background: color-mix(in oklab, var(--hero-ink) 14%, transparent);
-}
-.dp-capsule-icon[data-tone="in"] {
-  color: var(--success);
-}
-.dp-capsule-icon[data-tone="out"] {
-  color: var(--danger);
-}
-
-.dp-hero-ring {
-  border-radius: 26px;
-}
-.dp-hero-ring-go {
-  animation: dp-hero-ring 900ms var(--ease-out);
-}
-@keyframes dp-hero-ring {
-  from {
-    box-shadow: 0 0 0 0 color-mix(in oklab, var(--brand) 55%, transparent);
-  }
-  to {
-    box-shadow: 0 0 0 18px color-mix(in oklab, var(--brand) 0%, transparent);
-  }
-}
-.dp-hero-delta {
-  font-size: 15px;
-  font-weight: 700;
-  opacity: 0;
-  color: var(--danger);
-}
-.dp-hero-delta[data-type="in"] {
-  color: var(--success);
-}
-.dp-hero-delta-go {
-  animation: dp-hero-delta 1300ms var(--ease-out);
-}
-@keyframes dp-hero-delta {
-  0% {
-    opacity: 0;
-    transform: translateY(8px) scale(0.9);
-  }
-  20% {
-    opacity: 1;
-    transform: none;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-24px);
-  }
-}
-
-/* Nominal yang terbang dari tombol catat ke kartu saldo */
-.dp-token {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 70;
-  pointer-events: none;
-  white-space: nowrap;
-  border-radius: 999px;
-  padding: 8px 14px;
-  font-size: 13px;
-  font-weight: 700;
-  background: var(--ink);
-  color: var(--bg);
-  box-shadow: 0 10px 20px -8px rgba(15, 36, 56, 0.6);
-}
-
-/* Langit: kaca dengan kilau dan kemiringan yang mengikuti jari */
-.dp-hero-glow {
-  display: none;
-}
-[data-theme="langit"] .dp-hero-card {
-  transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-}
-[data-theme="langit"] .dp-hero-glow {
-  display: block;
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(260px circle at var(--px, 50%) var(--py, 0%), rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 65%);
-  opacity: 0;
-  transition: opacity 450ms var(--ease-out);
-}
-[data-theme="langit"] .dp-hov .dp-hero-glow {
-  opacity: 1;
-}
 @property --dp-sweep {
   syntax: "<percentage>";
   inherits: false;
   initial-value: -30%;
-}
-[data-theme="langit"] .dp-hero-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(200px circle at var(--dp-sweep) 0%, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 70%);
-  opacity: 0.7;
-  animation: dp-sweep 6s var(--ease-sheet) infinite;
-  transition: opacity 500ms var(--ease-out);
-}
-[data-theme="langit"] .dp-hov.dp-hero-card::after {
-  opacity: 0;
 }
 @keyframes dp-sweep {
   0%,
@@ -968,173 +638,10 @@ html[data-theme="mono"]
     --dp-sweep: 130%;
   }
 }
-[data-theme="langit"] .dp-capsule {
-  background: rgba(255, 255, 255, 0.75);
-  box-shadow: inset 0 0 0 1px #fff;
-}
-[data-theme="langit"] .dp-capsule-icon[data-tone="in"] {
-  background: rgba(47, 108, 181, 0.14);
-  color: #1d4f8c;
-}
-[data-theme="langit"] .dp-capsule-icon[data-tone="out"] {
-  background: rgba(194, 65, 90, 0.13);
-  color: #a52f4a;
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-theme="langit"] .dp-hero-card::after {
-    animation: none;
-    opacity: 0;
-  }
-}
-
-/* Batang grafik minggu ini: tumbuh dengan pegas saat nilainya berubah, dan
-   dari nol saat pembukaan pertama sesi. */
-.dp-week-bar {
-  transition:
-    transform 700ms var(--ease-spring),
-    background-color 250ms var(--ease-out);
-}
-.dp-week-prog {
-  transition: transform 800ms var(--ease-out);
-}
-html:not(.dp-seen) .dp-week-bar {
-  animation: dp-grow-y 800ms var(--ease-spring) both;
-  animation-delay: calc(var(--i, 0) * 50ms + 250ms);
-}
-html:not(.dp-seen) .dp-week-prog {
-  animation: dp-grow-x 900ms var(--ease-out) 300ms both;
-}
-@keyframes dp-grow-y {
-  from {
-    transform: scaleY(0);
-  }
-}
-@keyframes dp-grow-x {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-/* Tombol simpan yang mengerut jadi centang hijau */
-.dp-save {
-  transition:
-    width 340ms var(--ease-out),
-    border-radius 340ms var(--ease-out),
-    background-color 300ms var(--ease-out),
-    transform 160ms var(--ease-out);
-}
-.dp-save-text {
-  transition: opacity 120ms;
-}
-.dp-save-check {
-  stroke-dasharray: 24;
-  stroke-dashoffset: 24;
-  opacity: 0;
-}
-.dp-save-ok {
-  width: 52px !important;
-  padding: 0 !important;
-  border-radius: 26px !important;
-  background: var(--success) !important;
-  color: var(--bg) !important;
-}
-.dp-save-ok .dp-save-text {
-  opacity: 0;
-}
-.dp-save-ok .dp-save-check {
-  opacity: 1;
-  stroke-dashoffset: 0;
-  transition: stroke-dashoffset 320ms var(--ease-out) 240ms;
-}
 
 /* ==========================================================================
    Layar detail transaksi — lihat transaction/TransactionDetail.tsx
    ========================================================================== */
-.dp-detail {
-  background: var(--bg);
-  color: var(--ink);
-}
-.dp-detail-scroll {
-  background: var(--bg);
-}
-[data-theme="langit"] .dp-detail-scroll {
-  background: var(--sky) no-repeat, #fff;
-  background-size: 100% 380px, auto;
-  background-attachment: local;
-}
-.dp-detail-head {
-  border-bottom: 1px solid transparent;
-  transition:
-    background-color 260ms var(--ease-out),
-    border-color 260ms var(--ease-out);
-}
-.dp-detail-head[data-solid] {
-  background: color-mix(in oklab, var(--bg) 84%, transparent);
-  border-color: var(--line);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-}
-.dp-detail-btn {
-  background: var(--surface-2);
-  color: var(--ink);
-}
-.dp-detail-t1,
-.dp-detail-t2 {
-  transition:
-    transform 300ms var(--ease-out),
-    opacity 200ms var(--ease-out);
-}
-.dp-detail-t2 {
-  transform: translateY(100%);
-  opacity: 0;
-}
-.dp-detail-head[data-solid] .dp-detail-t1 {
-  transform: translateY(-100%);
-  opacity: 0;
-}
-.dp-detail-head[data-solid] .dp-detail-t2 {
-  transform: none;
-  opacity: 1;
-}
-[data-theme="langit"] .dp-detail-head:not([data-solid]) .dp-detail-btn {
-  background: rgba(255, 255, 255, 0.5);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85);
-}
-.dp-detail-foot {
-  background: linear-gradient(180deg, color-mix(in oklab, var(--bg) 0%, transparent), var(--bg) 30%);
-}
-.dp-detail-in {
-  opacity: 0;
-  transform: translateY(12px);
-}
-.dp-detail[data-entered] .dp-detail-in {
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity 240ms var(--ease-out),
-    transform 460ms var(--ease-out);
-  transition-delay: calc(var(--i, 0) * 45ms + 120ms);
-}
-.dp-detail[data-entered] .dp-detail-icon {
-  animation: dp-dock-pop 560ms var(--ease-spring) 120ms both;
-}
-h2.dp-detail-in,
-p.dp-detail-in {
-  display: block;
-}
-.dp-del {
-  background: var(--danger-soft);
-  color: var(--danger);
-  transition:
-    width 320ms var(--ease-out),
-    background-color 200ms var(--ease-out),
-    color 200ms var(--ease-out),
-    transform 160ms var(--ease-out);
-}
-.dp-del[data-armed] {
-  background: var(--danger);
-  color: var(--on-danger);
-}
 
 /* Toast di Langit: biru gelap, satu-satunya blok gelap yang sengaja ada —
    ia mengapung di atas segalanya dan harus langsung terlihat. */
@@ -1170,26 +677,6 @@ body,
 /* ==========================================================================
    ZWallet 2.0 — komponen baru (Home, Bills, Recap, History, sheet catat)
    ========================================================================== */
-
-.zw-card {
-  border-radius: 24px;
-  background: var(--bg);
-  border: 1px solid color-mix(in oklab, var(--line) 70%, var(--bg));
-  box-shadow: 0 10px 30px -24px rgba(15, 36, 56, 0.35);
-}
-.zw-glass {
-  border-radius: 28px;
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.95);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  backdrop-filter: blur(20px) saturate(160%);
-  box-shadow: inset 0 1px 0 #fff, 0 18px 40px -26px rgba(15, 36, 56, 0.45);
-}
-.zw-recap-banner {
-  background: linear-gradient(120deg, #2f76c8, #4a90dc 60%, #6aaae8);
-  transition: transform 160ms var(--ease-out);
-}
-.zw-recap-banner:active,
 .zw-card:is(button, a):active {
   transform: scale(0.985);
 }
@@ -1219,254 +706,6 @@ body,
   font-weight: 700;
   color: var(--brand);
 }
-
-/* Strip satu bulan di Bills */
-.zw-strip {
-  display: grid;
-  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-  gap: 2px;
-  height: 40px;
-  margin-top: 14px;
-  align-items: end;
-}
-.zw-strip i {
-  position: relative;
-  display: block;
-  height: 12px;
-  border-radius: 3px;
-  background: rgba(15, 36, 56, 0.08);
-}
-.zw-strip i.zw-past {
-  background: rgba(47, 118, 200, 0.22);
-}
-.zw-strip i.zw-today {
-  height: 22px;
-  background: var(--ink);
-}
-.zw-strip i.zw-due::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: -15px;
-  width: 10px;
-  height: 10px;
-  margin-left: -5px;
-  border-radius: 50%;
-  background: #fff;
-  border: 2px solid var(--brand);
-  box-sizing: border-box;
-}
-.zw-strip i.zw-paid::after {
-  background: var(--brand);
-}
-.zw-dot {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  margin-right: 4px;
-  border-radius: 50%;
-  border: 2px solid var(--brand);
-  vertical-align: -1px;
-}
-.zw-dot-f {
-  background: var(--brand);
-}
-.zw-paidck {
-  display: inline-grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  margin-right: 5px;
-  border-radius: 50%;
-  background: var(--success);
-  color: #fff;
-  font-size: 10px;
-  font-weight: 700;
-  vertical-align: -3px;
-}
-.zw-sug {
-  padding: 14px;
-  border-radius: 20px;
-  border: 1px dashed #b9d3ee;
-  background: #f6faff;
-}
-.zw-btn {
-  height: 50px;
-  border-radius: 16px;
-  border: 1px solid color-mix(in oklab, var(--line) 70%, var(--bg));
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 15px;
-  font-weight: 600;
-  transition: transform 120ms var(--ease-out), opacity 150ms;
-}
-.zw-btn:active {
-  transform: scale(0.97);
-}
-.zw-btn:disabled {
-  opacity: 0.45;
-}
-.zw-btn-pri {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: var(--on-brand);
-}
-.zw-addb {
-  display: flex;
-  width: 100%;
-  height: 50px;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border-radius: 16px;
-  border: 1px dashed #b9d3ee;
-  color: var(--brand);
-  font-size: 15px;
-  font-weight: 600;
-}
-
-/* Kartu bulan di Recap */
-.zw-mcard {
-  position: relative;
-  display: block;
-  width: 100%;
-  min-height: 150px;
-  padding: 18px;
-  overflow: hidden;
-  border-radius: 24px;
-  text-align: left;
-  color: var(--ink);
-  background: linear-gradient(140deg, #cfe6fb, #eaf4fd);
-  transition: transform 160ms var(--ease-out);
-}
-.zw-mcard:active {
-  transform: scale(0.985);
-}
-.zw-mcard-sub {
-  color: var(--ink-muted);
-}
-.zw-mcard-val {
-  color: var(--ink);
-}
-.zw-mcard-dark {
-  color: #fff;
-  background: linear-gradient(140deg, #2f76c8, #4a90dc);
-}
-.zw-mcard-dark .zw-mcard-sub {
-  color: rgba(255, 255, 255, 0.88);
-}
-.zw-mcard-dark .zw-mcard-val {
-  color: #fff;
-}
-.zw-mbars {
-  position: absolute;
-  right: 18px;
-  top: 22px;
-  display: flex;
-  width: 110px;
-  height: 42px;
-  align-items: flex-end;
-  gap: 1px;
-}
-.zw-mbars i {
-  flex: 1;
-  border-radius: 1px;
-  background: rgba(47, 118, 200, 0.5);
-}
-.zw-mcard-dark .zw-mbars i {
-  background: rgba(255, 255, 255, 0.6);
-}
-
-/* Cerita Recap */
-.zw-story {
-  color: #fff;
-  touch-action: manipulation;
-  -webkit-user-select: none;
-}
-.zw-story[data-tone="light"] {
-  color: var(--ink);
-}
-.zw-sbars {
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  top: calc(env(safe-area-inset-top, 0px) + 14px);
-  z-index: 3;
-  display: flex;
-  gap: 4px;
-  max-width: 452px;
-  margin: 0 auto;
-}
-.zw-sbars i {
-  flex: 1;
-  height: 3px;
-  overflow: hidden;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.35);
-}
-.zw-sbars b {
-  display: block;
-  height: 100%;
-  background: #fff;
-}
-.zw-story[data-tone="light"] .zw-sbars i {
-  background: rgba(15, 36, 56, 0.15);
-}
-.zw-story[data-tone="light"] .zw-sbars b {
-  background: var(--ink);
-}
-.zw-shead {
-  position: absolute;
-  left: 18px;
-  right: 8px;
-  top: calc(env(safe-area-inset-top, 0px) + 22px);
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  max-width: 454px;
-  margin: 0 auto;
-  font-size: 13px;
-  font-weight: 600;
-}
-.zw-shead button {
-  display: grid;
-  width: 44px;
-  height: 44px;
-  margin-left: auto;
-  place-items: center;
-}
-.zw-slide {
-  position: relative;
-  height: 100%;
-  padding: calc(env(safe-area-inset-top, 0px) + 96px) 24px calc(env(safe-area-inset-bottom, 0px) + 32px);
-}
-.zw-slide > * {
-  animation: zw-in 0.6s var(--ease-out) backwards;
-}
-.zw-slide > :nth-child(2) { animation-delay: 0.1s; }
-.zw-slide > :nth-child(3) { animation-delay: 0.2s; }
-.zw-slide > :nth-child(4) { animation-delay: 0.3s; }
-.zw-slide > :nth-child(5) { animation-delay: 0.4s; }
-.zw-slide > :nth-child(n + 6) { animation-delay: 0.5s; }
-@keyframes zw-in {
-  from {
-    opacity: 0;
-    transform: translateY(22px);
-  }
-}
-.zw-bigic {
-  display: grid;
-  width: 88px;
-  height: 88px;
-  margin-bottom: 24px;
-  place-items: center;
-  border-radius: 28px;
-  background: rgba(255, 255, 255, 0.2);
-}
-.zw-k {
-  font-size: 17px;
-  font-weight: 600;
-}
 .zw-n {
   margin-top: 8px;
   font-size: 52px;
@@ -1476,118 +715,11 @@ body,
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.zw-n-md {
-  font-size: 40px;
-}
 .zw-s {
   max-width: 30ch;
   margin-top: 10px;
   font-size: 17px;
   opacity: 0.92;
-}
-.zw-story[data-tone="light"] .zw-s {
-  color: #33475c;
-  opacity: 1;
-}
-.zw-cbar {
-  display: block;
-  height: 10px;
-  margin-top: 6px;
-  border-radius: 5px;
-  background: #fff;
-  transform-origin: left;
-  animation: zw-grow-x 0.8s var(--ease-out) backwards;
-}
-@keyframes zw-grow-x {
-  from {
-    transform: scaleX(0);
-  }
-}
-.zw-heat {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
-  max-width: 360px;
-  margin-top: 28px;
-}
-.zw-heat span {
-  font-size: 12px;
-  text-align: center;
-  color: var(--ink-muted);
-}
-.zw-heat i {
-  aspect-ratio: 1;
-  border-radius: 7px;
-  background: rgba(47, 118, 200, var(--o));
-}
-.zw-heat i.zw-max {
-  outline: 3px solid var(--ink);
-  outline-offset: 2px;
-}
-.zw-scard {
-  margin-top: 24px;
-  padding: 18px;
-  border-radius: 24px;
-  background: #fff;
-  color: var(--ink);
-  box-shadow: 0 20px 40px -24px rgba(15, 36, 56, 0.4);
-}
-
-/* Bilah filter History */
-.zw-fbar {
-  position: sticky;
-  top: calc(env(safe-area-inset-top, 0px) + 64px);
-  z-index: 10;
-  margin: -8px -16px 0;
-  padding: 8px 16px 10px;
-}
-@media (min-width: 1024px) {
-  .zw-fbar {
-    top: 72px;
-  }
-}
-.zw-search {
-  display: flex;
-  height: 46px;
-  align-items: center;
-  gap: 10px;
-  padding: 0 14px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.95);
-  box-shadow: 0 6px 16px -12px rgba(15, 36, 56, 0.35);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-}
-.zw-search:focus-within {
-  border-color: var(--brand);
-}
-.zw-chip {
-  flex: none;
-  height: 34px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(15, 36, 56, 0.08);
-  background: rgba(255, 255, 255, 0.78);
-  color: var(--ink-muted);
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.zw-chip-on {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: #fff;
-}
-
-/* Sheet catat */
-.zw-caret {
-  animation: zw-blink 1s steps(1) infinite;
-}
-@keyframes zw-blink {
-  50% {
-    opacity: 0;
-  }
 }
 .zw-shake {
   animation: zw-shake 0.32s;
@@ -1600,16 +732,9 @@ body,
     transform: translateX(6px);
   }
 }
-.zw-pop {
-  animation: zw-in 0.3s var(--ease-out);
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .zw-slide > *,
-  .zw-cbar,
-  .zw-pop,
-  .zw-shake,
-  .zw-caret {
+  .zw-shake {
     animation: none;
   }
 }
