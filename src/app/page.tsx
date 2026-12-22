@@ -21,7 +21,8 @@ import { Skeleton } from "@/components/ui/Feedback";
 
 /**
  * Beranda: cakrawala bulan ini, jatah hari ini, satu pertanyaan, tagihan
- * berikutnya, ke mana uangnya pergi, tujuh hari terakhir, dan catatan tiga hari terakhir.
+ * berikutnya, tujuh hari terakhir, catatan tiga hari terakhir, dan ke mana
+ * uangnya pergi sebagai dasar halaman.
  */
 export default function BerandaPage() {
   const { state, hydrated } = useStore();
@@ -42,9 +43,9 @@ export default function BerandaPage() {
           <div data-flip="rest">
             <RecapReady now={now} />
             <NextBill now={now} />
-            <Ground now={now} />
             <Week now={now} />
             <Latest privacy={privacy} />
+            <Ground now={now} />
           </div>
         ) : null}
       </div>

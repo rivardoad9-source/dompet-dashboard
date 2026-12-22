@@ -20,6 +20,7 @@ let formed = false;
 
 const nameOf = (id: string) => (id === "bills" ? tr("Tagihan") : shortLabel(id === "rest" ? "lainnya" : id));
 const easeOut = (p: number) => (p >= 1 ? 1 : 1 - 2 ** (-9 * p) * (1 - p));
+const colorOf = (l: Layer, i: number, soil: number) => `rgb(${(l.id === "bills" ? ROCK : soilTone(i, soil)).join(" ")})`;
 /** Tinggi minimum supaya lapisan kecil tetap bisa dibaca dan disentuh. */
 const heightOf = (l: Layer) => 44 + l.share * 120;
 
@@ -47,6 +48,7 @@ export function Ground({ now }: { now: Date }) {
       const root = box.current;
       if (!root) return;
       const W = root.clientWidth;
+      const H = root.clientHeight;
       const groups = root.querySelectorAll("[data-soil]");
       const rows = root.querySelectorAll<HTMLElement>("[data-layer]");
       let y = 0;
@@ -55,7 +57,7 @@ export function Ground({ now }: { now: Date }) {
           const x = j / 14;
           return [x * W, y + Math.sin(x * 9.1 + i * 2.1) * (i ? 4.5 : 6) + (i ? 0 : 6) + lift(water.current, x, i, layers.length)];
         });
-        const d = `${curve(wave)}V${total}H0Z`;
+        const d = `${curve(wave)}V${H}H0Z`;
         groups[i]?.querySelectorAll("path").forEach((p) => p.setAttribute("d", d));
         if (rows[i]) {
           rows[i].style.top = `${y + 5}px`;
@@ -65,7 +67,7 @@ export function Ground({ now }: { now: Date }) {
       });
       seen.current = h;
     },
-    [layers, total],
+    [layers],
   );
 
   useLayoutEffect(() => {
@@ -182,7 +184,7 @@ export function Ground({ now }: { now: Date }) {
         <h2>{tr("Uangnya ke mana")}</h2>
         <span className="text-[13px] text-ink-muted">{tr("{v0}, sejauh ini", { v0: monthName(now.getMonth()) })}</span>
       </div>
-      <div ref={box} className="hz-ground" style={{ height: total }}>
+      <div ref={box} className="hz-ground" style={{ height: `calc(${total}px + var(--deep))`, ["--floor" as string]: colorOf(layers[layers.length - 1], layers.length - 1, soil) }}>
         <svg aria-hidden>
           <defs>
             <pattern id="hz-soil" width="26" height="20" patternUnits="userSpaceOnUse">
@@ -198,7 +200,7 @@ export function Ground({ now }: { now: Date }) {
           </defs>
           {layers.map((l, i) => (
             <g key={l.id} data-soil>
-              <path fill={`rgb(${(l.id === "bills" ? ROCK : soilTone(i, soil)).join(" ")})`} />
+              <path fill={colorOf(l, i, soil)} />
               <path fill={`url(#${l.id === "bills" ? "hz-deep" : "hz-soil"})`} />
             </g>
           ))}
