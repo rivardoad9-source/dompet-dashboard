@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { banknotes, cumulative, curve, horizonData, onCurve, ridge, ridgeTone, skyTime, spendPerDay, type Pt } from "./horizon";
+import { banknotes, contrast, cumulative, curve, horizonData, onCurve, ridge, ridgeTone, skyTime, spendPerDay, type Pt } from "./horizon";
 import type { Transaction } from "./types";
 
 const t = (amount: number, date: string, type: "in" | "out" = "out"): Transaction => ({ id: date + amount, type, amount, note: "x", date, categoryId: "makanan", createdAt: 0 });
@@ -53,8 +53,13 @@ it("bukit 0 sampai 1, termasuk bulan tanpa belanja", () => {
   for (const d of [Array(30).fill(0), Array.from({ length: 31 }, (_, i) => i * 1000)]) {
     for (const v of ridge(d)) expect(v >= 0 && v <= 1).toBe(true);
   }
-  expect(ridgeTone(0).ink).toBe("#0f2438");
-  expect(ridgeTone(1).ink).toBe("#fff");
+  // Teks di setiap bukit terbaca, berapa pun jumlah bulannya.
+  for (let n = 2; n <= 12; n++) {
+    for (let i = 0; i < n; i++) {
+      const { fill, ink } = ridgeTone(i / (n - 1));
+      expect(contrast(fill, ink === "#fff" ? [255, 255, 255] : [7, 20, 33])).toBeGreaterThan(4.5);
+    }
+  }
 });
 
 it("langit mengikuti jam", () => {

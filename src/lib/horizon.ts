@@ -135,10 +135,21 @@ export const mix = (a: Rgb, b: Rgb, k: number): Rgb => [0, 1, 2].map((i) => Math
 const luminance = (c: Rgb) =>
   c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
 
+export function contrast(a: Rgb, b: Rgb): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+const INK: Rgb = [7, 20, 33];
+
 /** Warna bukit dari yang terjauh (0, pucat) ke terdekat (1, biru dalam), dan warna teks yang terbaca di atasnya. */
 export function ridgeTone(k: number): { fill: Rgb; ink: string } {
-  const fill = k < 0.55 ? mix([226, 235, 253], [116, 180, 242], k / 0.55) : mix([116, 180, 242], [36, 99, 184], (k - 0.55) / 0.45);
-  return { fill, ink: 1.05 / (luminance(fill) + 0.05) > 4.5 ? "#fff" : "#0f2438" };
+  let fill = k < 0.55 ? mix([226, 235, 253], [116, 180, 242], k / 0.55) : mix([116, 180, 242], [36, 99, 184], (k - 0.55) / 0.45);
+  // Putih hanya di biru yang benar-benar dalam: gradiennya memudar ke bawah.
+  if (contrast(fill, [255, 255, 255]) > 5.8) return { fill, ink: "#fff" };
+  // Di biru tengah tidak ada warna teks yang cukup terbaca, jadi bukitnya yang dicerahkan.
+  while (contrast(fill, INK) < 5) fill = mix(fill, [255, 255, 255], 0.05);
+  return { fill, ink: "#071421" };
 }
 
 export type SkyTime = "dawn" | "day" | "dusk" | "night";
