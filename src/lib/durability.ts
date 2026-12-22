@@ -151,6 +151,52 @@ export function clearUndo() {
 }
 
 /* ==========================================================================
+   Salinan data yang tidak terbaca
+   ========================================================================== */
+
+export const RESCUE_KEY = "dompet.rescue.v1";
+
+/**
+ * Menyalin isi penyimpanan mentah sebelum ada yang menimpanya.
+ *
+ * Dipanggil saat data tersimpan rusak sebagian atau seluruhnya. Salinan lama
+ * tidak pernah ditimpa: kalau sudah ada isi yang berbeda, yang baru mendapat
+ * kunci sendiri.
+ *
+ * @returns false kalau salinannya tidak terbukti tersimpan. Pemanggil wajib
+ * berhenti menulis ke kunci aslinya, karena itu satu-satunya yang tersisa.
+ */
+export function keepRescue(raw: string): boolean {
+  try {
+    if (listRescues().some((r) => r.raw === raw)) return true;
+    const key = window.localStorage.getItem(RESCUE_KEY) === null ? RESCUE_KEY : `${RESCUE_KEY}.${Date.now()}`;
+    window.localStorage.setItem(key, raw);
+    return window.localStorage.getItem(key) === raw;
+  } catch {
+    return false;
+  }
+}
+
+export function listRescues(): { key: string; raw: string }[] {
+  const out: { key: string; raw: string }[] = [];
+  try {
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (!key?.startsWith(RESCUE_KEY)) continue;
+      const raw = window.localStorage.getItem(key);
+      if (raw !== null) out.push({ key, raw });
+    }
+  } catch {
+    // Penyimpanan diblokir: tidak ada salinan yang bisa dibaca.
+  }
+  return out;
+}
+
+export function clearRescues() {
+  for (const { key } of listRescues()) window.localStorage.removeItem(key);
+}
+
+/* ==========================================================================
    Jejak backup
    ========================================================================== */
 

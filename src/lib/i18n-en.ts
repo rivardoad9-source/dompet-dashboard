@@ -673,4 +673,11 @@ export const EN: Record<string, string> = {
   "Terakhir {v0}": "Last on {v0}",
   "Urungkan: {v0}": "Undo: {v0}",
   "{v0} transaksi belum masuk backup": "{v0} transactions not backed up yet",
+  "Jatah {v0} hari awal bulan depan": "First {v0} days of next month",
+  "Tagihan awal bulan depan": "Bills early next month",
+  "Pilih kategori dulu": "Pick a category first",
+  "Ada catatan yang tidak bisa dibaca.": "Some records could not be read.",
+  "Isi aslinya masih tersimpan di perangkat ini. Unduh salinannya supaya tidak hilang.": "The original is still on this device. Download a copy so it isn’t lost.",
+  "Unduh salinan": "Download copy",
+  "Sudah tersimpan, buang salinan": "Saved it, remove copy",
 };

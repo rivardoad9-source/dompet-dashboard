@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { categoriesOfType } from "@/lib/categories";
 import { clampAmount, formatDateHuman, formatIDR, todayISO, toISO } from "@/lib/format";
-import { actions } from "@/lib/store";
+import { categoryFromNote } from "@/lib/guess";
+import { actions, readState } from "@/lib/store";
 import type { Transaction, TxType } from "@/lib/types";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
@@ -18,7 +19,10 @@ interface FormState {
   type: TxType;
   /** Digit yang diketik, tanpa pemisah. String supaya "0" di depan bisa ditolak dengan rapi. */
   digits: string;
+  /** Kosong sampai dipilih. Default diam-diam membuat laporan salah tanpa ketahuan. */
   categoryId: string;
+  /** True setelah pengguna memilih sendiri, supaya catatan tidak menggantinya lagi. */
+  picked: boolean;
   note: string;
   date: string;
 }
@@ -28,12 +32,13 @@ const MAX_DIGITS = 12;
 function initialForm(editing: Transaction | null, preset: SheetPreset | null): FormState {
   if (editing) {
     const { type, amount, categoryId, note, date } = editing;
-    return { type, digits: String(amount), categoryId, note, date };
+    return { type, digits: String(amount), categoryId, picked: true, note, date };
   }
   return {
     type: preset?.type ?? "out",
     digits: preset?.amount ? String(preset.amount) : "",
-    categoryId: preset?.categoryId ?? "makanan",
+    categoryId: preset?.categoryId ?? "",
+    picked: Boolean(preset?.categoryId),
     note: preset?.note ?? "",
     date: todayISO(),
   };
@@ -78,6 +83,7 @@ export function TransactionSheet({
   const [saved, setSaved] = useState(false);
   const [pickingDate, setPickingDate] = useState(false);
   const [shake, setShake] = useState(0);
+  const [askCategory, setAskCategory] = useState(false);
   const dateInput = useRef<HTMLInputElement>(null);
   const catsRef = useRef<HTMLDivElement>(null);
 
@@ -103,12 +109,23 @@ export function TransactionSheet({
 
   function switchType(type: TxType) {
     if (type === form.type) return;
-    patch({ type, categoryId: categoriesOfType(type)[0]?.id ?? "lainnya" });
+    patch({ type, picked: false, categoryId: categoryFromNote(readState().transactions, type, form.note) ?? "" });
+    setAskCategory(false);
+  }
+
+  function changeNote(note: string) {
+    if (form.picked) return patch({ note });
+    patch({ note, categoryId: categoryFromNote(readState().transactions, form.type, note) ?? "" });
   }
 
   function submit() {
     if (amount <= 0 || saved) {
       setShake((n) => n + 1);
+      return;
+    }
+    if (!form.categoryId) {
+      setAskCategory(true);
+      if (catsRef.current) catsRef.current.scrollLeft = 0;
       return;
     }
     const payload = {
@@ -298,7 +315,7 @@ export function TransactionSheet({
                 type="button"
                 role="radio"
                 aria-checked={active}
-                onClick={() => patch({ categoryId: cat.id })}
+                onClick={() => patch({ categoryId: cat.id, picked: true })}
                 className={cn(
                   "flex h-10 shrink-0 items-center gap-2 rounded-full border pl-1.5 pr-3.5 text-[13px] font-semibold transition-colors duration-200",
                   active
@@ -320,11 +337,17 @@ export function TransactionSheet({
           })}
         </div>
 
+        {askCategory && !form.categoryId ? (
+          <p role="alert" className="mt-1.5 text-[13px] font-semibold text-danger">
+            {tr("Pilih kategori dulu")}
+          </p>
+        ) : null}
+
         {/* Catatan + tanggal */}
         <div className="mt-2.5 flex gap-2">
           <input
             value={form.note}
-            onChange={(e) => patch({ note: e.target.value })}
+            onChange={(e) => changeNote(e.target.value)}
             placeholder={tr("Catatan (opsional)")}
             aria-label={tr("Catatan")}
             maxLength={80}

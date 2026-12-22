@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, type ReactNode } from "react";
-import { useHydration, useStore } from "@/lib/store";
+import { useEffect, useState, type ReactNode } from "react";
+import { deliverBlob } from "@/lib/export";
+import { actions, rescueCopies, useHydration, useStore } from "@/lib/store";
 import { ToastProvider } from "@/components/ui/Toast";
 import { TransactionSheetProvider } from "@/components/transaction/TransactionSheetProvider";
 import { TransactionDetailProvider } from "@/components/transaction/TransactionDetail";
 import { BottomNav } from "./BottomNav";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
+import { toISO } from "@/lib/format";
 import { tr } from "@/lib/i18n";
 
 /**
@@ -50,6 +52,48 @@ function SaveFailedBanner() {
 }
 
 /**
+ * Ada data lama yang tidak terbaca. Salinan aslinya masih di perangkat, dan
+ * hanya bisa dibuang setelah pengguna mengunduhnya.
+ */
+function RescueBanner() {
+  const { hasRescue } = useStore();
+  const [downloaded, setDownloaded] = useState(false);
+  if (!hasRescue) return null;
+
+  async function save() {
+    for (const [i, raw] of rescueCopies().entries()) {
+      const name = `zwallet-unread-${toISO(new Date())}-${i + 1}.json`;
+      const outcome = await deliverBlob(new Blob([raw], { type: "application/json" }), name, "ZWallet");
+      if (outcome === "cancelled") return;
+    }
+    setDownloaded(true);
+  }
+
+  return (
+    <div role="alert" className="dp-safe-top relative z-30 bg-warning-soft px-4 py-3 text-ink">
+      <p className="mx-auto max-w-[560px] text-[13px] leading-snug">
+        <b className="font-semibold">{tr("Ada catatan yang tidak bisa dibaca.")}</b>{" "}
+        {tr("Isi aslinya masih tersimpan di perangkat ini. Unduh salinannya supaya tidak hilang.")}
+      </p>
+      <div className="mx-auto mt-2 flex max-w-[560px] flex-wrap gap-2">
+        <button type="button" onClick={save} className="h-11 rounded-[14px] bg-brand px-4 text-[13px] font-semibold text-on-brand">
+          {tr("Unduh salinan")}
+        </button>
+        {downloaded ? (
+          <button
+            type="button"
+            onClick={() => actions.discardRescue()}
+            className="h-11 rounded-[14px] bg-surface px-4 text-[13px] font-semibold text-ink"
+          >
+            {tr("Sudah tersimpan, buang salinan")}
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/**
  * Tandai bahwa animasi pembukaan sudah diputar — lihat `.dp-seen` di
  * globals.css. Penandanya hanya kelas di <html>, bukan penyimpanan: setiap kali
  * aplikasi dibuka atau dimuat ulang animasinya diputar lagi, tapi berpindah
@@ -82,6 +126,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               Langit) dilukis oleh <body>. */}
           <div key={lang} className="dp-no-print min-h-dvh">
             <SaveFailedBanner />
+            <RescueBanner />
             <Sidebar />
 
             <div className="lg:pl-[264px]">

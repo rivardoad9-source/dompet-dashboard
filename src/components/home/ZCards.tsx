@@ -141,7 +141,7 @@ export function SafeCard() {
             tr("Terpakai {v0} dari {v1} hari ini. Pola yang sama untuk {v2} hari lagi.", {
               v0: money(s.spentToday, privacy),
               v1: money(s.perDay, privacy),
-              v2: s.daysLeft,
+              v2: s.limitedBy === "cash" ? s.cashDays : s.incomeDays,
             })
           )}
         </span>
@@ -161,8 +161,14 @@ export function SafeCard() {
             <span>{tr("Belanja bulan ini sebelum hari ini")}</span>
             <span>− {money(s.spentBefore, privacy)}</span>
           </li>
+          {s.incomeNext > 0 ? (
+            <li>
+              <span>{tr("Jatah {v0} hari awal bulan depan", { v0: s.incomeDays - s.daysLeft })}</span>
+              <span>+ {money(s.incomeNext, privacy)}</span>
+            </li>
+          ) : null}
           <li className={cn(s.limitedBy === "income" && "zw-pick")}>
-            <span>{tr("Per hari untuk {v0} hari", { v0: s.daysLeft })}</span>
+            <span>{tr("Per hari untuk {v0} hari", { v0: s.incomeDays })}</span>
             <span>{money(s.perDayIncome, privacy)}</span>
           </li>
         </ul>
@@ -175,8 +181,14 @@ export function SafeCard() {
             <span>{tr("Tagihan yang belum dibayar")}</span>
             <span>− {money(s.unpaidBills, privacy)}</span>
           </li>
+          {s.cashNextBills > 0 ? (
+            <li>
+              <span>{tr("Tagihan awal bulan depan")}</span>
+              <span>− {money(s.cashNextBills, privacy)}</span>
+            </li>
+          ) : null}
           <li className={cn(s.limitedBy === "cash" && "zw-pick")}>
-            <span>{tr("Per hari untuk {v0} hari", { v0: s.daysLeft })}</span>
+            <span>{tr("Per hari untuk {v0} hari", { v0: s.cashDays })}</span>
             <span>{money(s.perDayCash, privacy)}</span>
           </li>
         </ul>

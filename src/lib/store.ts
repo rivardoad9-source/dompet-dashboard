@@ -3,7 +3,7 @@
 import { setLang } from "./i18n";
 import { useEffect, useSyncExternalStore } from "react";
 import { DEMO_DATA_ON_FIRST_RUN } from "./config";
-import { clearUndo, readUndo, requestPersistence, saveUndo } from "./durability";
+import { clearRescues, clearUndo, keepRescue, listRescues, readUndo, requestPersistence, saveUndo } from "./durability";
 import { clampAmount } from "./format";
 import { isUuid, newId } from "./ids";
 import { buildSeedState, emptyState } from "./seed";
@@ -43,9 +43,11 @@ interface Snapshot {
    * harus terlihat, bukan ditelan diam-diam.
    */
   saveFailed: boolean;
+  /** True selama ada salinan data yang tidak terbaca dan belum diurus pengguna. */
+  hasRescue: boolean;
 }
 
-const SERVER_SNAPSHOT: Snapshot = { state: emptyState(), hydrated: false, saveFailed: false };
+const SERVER_SNAPSHOT: Snapshot = { state: emptyState(), hydrated: false, saveFailed: false, hasRescue: false };
 
 let snapshot: Snapshot = SERVER_SNAPSHOT;
 const listeners = new Set<() => void>();
@@ -68,7 +70,14 @@ const getServerSnapshot = () => SERVER_SNAPSHOT;
    Persistensi
    ========================================================================== */
 
+/**
+ * Data lama yang tidak terbaca masih di kunci aslinya dan gagal disalin.
+ * Selama ini true, tidak ada yang boleh menulis ke `STORAGE_KEY`.
+ */
+let writesLocked = false;
+
 function persist(state: AppState): boolean {
+  if (writesLocked) return false;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     return true;
@@ -82,7 +91,7 @@ function persist(state: AppState): boolean {
 function commit(next: AppState, save = true) {
   setLang(next.settings.language);
   const saveFailed = save ? !persist(next) : snapshot.saveFailed;
-  snapshot = { state: next, hydrated: true, saveFailed };
+  snapshot = { state: next, hydrated: true, saveFailed, hasRescue: snapshot.hasRescue };
   emit();
 }
 
@@ -100,21 +109,29 @@ export function readState(): AppState {
    Hidrasi
    ========================================================================== */
 
-/** Gabungkan data tersimpan dengan default supaya save lama tetap terbaca. */
+/**
+ * Gabungkan data tersimpan dengan default supaya save lama tetap terbaca.
+ *
+ * @throws kalau bentuknya bukan data aplikasi ini. Mengembalikan state kosong
+ * di sini berarti kehilangan data yang tidak terlihat oleh siapa pun.
+ */
 function reconcile(raw: unknown): AppState {
   const base = emptyState();
-  if (!raw || typeof raw !== "object") return base;
+  const parsed = raw as Partial<AppState> | null;
+  if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.transactions)) {
+    throw new Error("Bentuk data tersimpan tidak dikenal");
+  }
 
-  const parsed = raw as Partial<AppState>;
   const state: AppState = {
-    transactions: Array.isArray(parsed.transactions) ? parsed.transactions : base.transactions,
+    transactions: parsed.transactions,
     budgets: Array.isArray(parsed.budgets) && parsed.budgets.length ? parsed.budgets : base.budgets,
     goals: Array.isArray(parsed.goals) ? parsed.goals : base.goals,
     bills: reconcileBills(parsed.bills),
     settings: { ...base.settings, ...(parsed.settings ?? {}) },
   };
 
-  return sanitizeAmounts(migrateIds(migrateTheme(state, parsed.settings?.uiVersion ?? 1)));
+  // Saring dulu: baris null akan menjatuhkan `migrateIds`, dan semuanya ikut hilang.
+  return migrateIds(sanitizeAmounts(migrateTheme(state, parsed.settings?.uiVersion ?? 1)));
 }
 
 function reconcileBills(raw: unknown): BillsState {
@@ -165,6 +182,30 @@ function migrateTheme(state: AppState, storedVersion: number): AppState {
 export const UI_VERSION = 4;
 
 /**
+ * Satu baris cacat tidak boleh menjatuhkan sisanya: yang bisa dibaca dirapikan,
+ * yang tidak punya nominal, tanggal, atau arah dikembalikan sebagai null.
+ */
+function cleanTransaction(t: Transaction | null | undefined): Transaction | null {
+  if (!t || typeof t !== "object") return null;
+  const amount = clampAmount(t.amount);
+  if (amount <= 0 || (t.type !== "in" && t.type !== "out")) return null;
+  if (typeof t.date !== "string" || !/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(t.date)) return null;
+  return {
+    ...t,
+    amount,
+    note: typeof t.note === "string" ? t.note : "",
+    categoryId: typeof t.categoryId === "string" ? t.categoryId : t.type === "in" ? "lain-masuk" : "lainnya",
+    createdAt: Number.isFinite(t.createdAt) ? t.createdAt : 0,
+  };
+}
+
+/** Berapa baris (transaksi dan setoran) yang ada di sebuah state atau data mentah. */
+function countRows(s: Partial<AppState>): number {
+  const deposits = (Array.isArray(s.goals) ? s.goals : []).map((g) => (Array.isArray(g?.deposits) ? g.deposits.length : 0));
+  return (s.transactions?.length ?? 0) + deposits.reduce((a, b) => a + b, 0);
+}
+
+/**
  * Membuang nominal yang tidak masuk akal dari data yang dibaca.
  *
  * Backup yang dipulihkan bisa berisi apa saja: berkas dari versi lama, hasil
@@ -180,17 +221,16 @@ export const UI_VERSION = 4;
 function sanitizeAmounts(state: AppState): AppState {
   return {
     ...state,
-    transactions: state.transactions
-      .map((t) => ({ ...t, amount: clampAmount(t.amount) }))
-      .filter((t) => t.amount > 0),
-    goals: state.goals.map((g) => ({
+    transactions: state.transactions.map(cleanTransaction).filter((t) => t !== null),
+    goals: state.goals.filter(Boolean).map((g) => ({
       ...g,
       target: clampAmount(g.target),
-      deposits: g.deposits
+      deposits: (Array.isArray(g.deposits) ? g.deposits : [])
+        .filter(Boolean)
         .map((d) => ({ ...d, amount: clampAmount(d.amount) }))
         .filter((d) => d.amount > 0),
     })),
-    budgets: state.budgets.map((b) => ({ ...b, limit: clampAmount(b.limit) })),
+    budgets: state.budgets.filter(Boolean).map((b) => ({ ...b, limit: clampAmount(b.limit) })),
   };
 }
 
@@ -236,19 +276,38 @@ function demoRequested(): boolean {
   }
 }
 
+/** Amankan data mentah; kalau tidak bisa disalin, kunci aslinya dibekukan. */
+function protect(raw: string) {
+  if (!keepRescue(raw)) writesLocked = true;
+}
+
+/** Isi mentah yang bisa diunduh pengguna dari banner. */
+export function rescueCopies(): string[] {
+  const copies = listRescues().map((r) => r.raw);
+  if (!writesLocked) return copies;
+  const raw = window.localStorage.getItem(STORAGE_KEY);
+  return raw ? [...copies, raw] : copies;
+}
+
 let hydrationStarted = false;
 
 export function hydrateStore() {
   if (hydrationStarted) return;
   hydrationStarted = true;
 
+  let raw: string | null = null;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    raw = window.localStorage.getItem(STORAGE_KEY);
     // Kunjungan pertama: tampilkan dataset demo supaya template langsung hidup.
     // Bisa dimatikan lewat config untuk pemasangan ke pengguna sungguhan, dan
     // dinyalakan per-kunjungan lewat `?demo` untuk tautan pratinjau.
     const wantsDemo = DEMO_DATA_ON_FIRST_RUN || demoRequested();
-    const stored = raw ? reconcile(JSON.parse(raw)) : null;
+    const parsed = raw ? (JSON.parse(raw) as Partial<AppState>) : null;
+    const stored = raw ? reconcile(parsed) : null;
+    // Ada baris yang tidak terbaca: simpan isi aslinya sebelum versi yang
+    // sudah dibersihkan menimpanya.
+    const lossy = Boolean(raw && parsed && stored && countRows(stored) < countRows(parsed));
+    if (raw && lossy) protect(raw);
 
     /*
      * Dianggap kosong kalau tidak ada catatan sama sekali.
@@ -269,12 +328,16 @@ export function hydrateStore() {
     // simpan sekali supaya migrasinya tidak diulang dan pilihan berikutnya
     // dihormati. Isinya sendiri tidak berubah.
     const upgraded = Boolean(raw) && !raw!.includes(`"uiVersion":${UI_VERSION}`);
-    commit(next, !raw || (wantsDemo && blank) || upgraded);
+    commit(next, !raw || (wantsDemo && blank) || upgraded || lossy);
   } catch {
-    // Data tersimpan rusak. Tampilkan sesuatu, tapi JANGAN menyimpan —
-    // menimpanya akan menghapus satu-satunya sisa yang mungkin masih bisa
-    // diselamatkan pengguna secara manual dari penyimpanan browser.
-    commit(DEMO_DATA_ON_FIRST_RUN ? buildSeedState() : emptyState(), false);
+    // Data tersimpan rusak. Salin dulu isi aslinya: tanpa salinan, transaksi
+    // pertama yang dicatat setelah ini akan menimpanya untuk selamanya.
+    if (raw) protect(raw);
+    commit(emptyState(), false);
+  }
+  if (writesLocked || listRescues().length) {
+    snapshot = { ...snapshot, hasRescue: true, saveFailed: writesLocked };
+    emit();
   }
 
   applyTheme(snapshot.state.settings.theme);
@@ -489,6 +552,7 @@ export const actions = {
      * inilah jalur yang dipakai orang ketika sedang panik kehilangan data.
      */
     const safe = sanitizeAmounts(next);
+    writesLocked = false;
     commit(safe);
     applyTheme(safe.settings.theme);
     applyLang(safe.settings.language);
@@ -505,8 +569,17 @@ export const actions = {
   clearAll(): boolean {
     const undoable = saveUndo(snapshot.state, tr("Hapus semua data"));
     const cleared = emptyState();
+    writesLocked = false;
     commit({ ...cleared, settings: snapshot.state.settings });
     return undoable;
+  },
+
+  /** Pengguna sudah mengunduh salinannya dan memilih membuangnya. */
+  discardRescue() {
+    clearRescues();
+    writesLocked = false;
+    snapshot = { ...snapshot, hasRescue: false };
+    commit(snapshot.state);
   },
 
   /**

@@ -96,3 +96,18 @@ mengerjakan perubahan UI berikutnya.
   template lama dibiarkan.
 - Teks baru wajib masuk `i18n-en.ts`. Waspadai kunci yang sudah dipakai
   dengan arti lain ("Belanja" = kategori Shopping, bukan "Spent").
+
+## Angka dan keamanan data (22 Desember 2026)
+
+- `npm test` menjalankan tes rumus uang dan pembacaan data. `npm run build`
+  menjalankannya lebih dulu, jadi rumus yang rusak tidak bisa ter-deploy.
+- Safe to spend melihat 30 hari ke depan, tidak berhenti di akhir bulan. Rumus
+  lama memberi Rp1.250.000 di tanggal 31 lalu Rp108.000 besoknya. Prototype
+  Horizon masih memakai rumus lama; saat di-build pakai `safeToSpend()`.
+- Tagihan yang sudah dilacak tidak boleh tunduk pada syarat deteksi (±20%).
+- Tidak ada kategori bawaan. Catatan yang persis sama mengisi kategorinya,
+  selain itu pengguna diminta memilih.
+- Data yang tidak terbaca disalin ke `dompet.rescue.v1` sebelum ada yang
+  menulis. Kalau salinannya gagal, penulisan dikunci.
+- Menambah paket: cek `npm ci` di folder bersih. Lockfile yang lolos
+  `npm install` belum tentu lolos `npm ci` (vitest 4 gagal, vitest 3 lolos).
