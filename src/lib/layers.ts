@@ -21,12 +21,15 @@ let nextId = 1;
 let skip = 0;
 let bound = false;
 let pendingBack = 0;
+/** Entri yang lapisannya sudah tutup tapi masih tertimbun di bawah entri aktif. */
+const buried = new Set<number>();
 
 const activeId = () => (window.history.state as { zwLayer?: number } | null)?.zwLayer;
 
 function onPop() {
   if (skip > 0) {
     skip--;
+    dig();
     return;
   }
   const top = stack[stack.length - 1];
@@ -34,6 +37,15 @@ function onPop() {
     stack.pop();
     top.close();
   }
+  dig();
+}
+
+/** Mundur melewati entri tertimbun, supaya pengguna tidak perlu menekan back dua kali. */
+function dig() {
+  const id = activeId();
+  if (id === undefined || !buried.delete(id)) return;
+  skip++;
+  window.history.back();
 }
 
 function push(close: () => void): Layer {
@@ -59,7 +71,11 @@ function remove(layer: Layer) {
   const i = stack.indexOf(layer);
   if (i < 0) return;
   stack.splice(i, 1);
-  if (activeId() !== layer.id) return;
+  if (activeId() !== layer.id) {
+    // Dua lapisan ditutup bersamaan: entri yang di bawah dibuang setelah yang di atas.
+    if ((activeId() ?? 0) > layer.id) buried.add(layer.id);
+    return;
+  }
   // Ditunda satu putaran: `back()` berjalan belakangan dan akan membuang entri
   // milik lapisan yang dibuka tepat setelah ini.
   pendingBack = window.setTimeout(() => {

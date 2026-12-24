@@ -29,7 +29,10 @@
 .lm-said { max-height: 40%; overflow-wrap: anywhere; font-size: 18px; font-weight: 600; line-height: 1.6; text-align: center; }
 
 .lm-bubble [hidden] { display: none; }
-.lm-more { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; min-height: 44px; margin: 2px 0 -10px -4px; padding: 0 4px; font-size: 13px; font-weight: 600; color: #1f5da6; }
+.lm-tools { position: relative; z-index: 1; display: flex; align-items: center; gap: 4px; margin: 2px -6px -10px; }
+.lm-tools > span { flex: 1; }
+.lm-tools[data-center] { justify-content: center; margin-top: 0; }
+.lm-tools button { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 7px; font-size: 13px; font-weight: 600; white-space: nowrap; color: #1f5da6; }
 .lm-listen, .lm-notice { position: relative; z-index: 1; }
 .lm-live { max-height: 30dvh; overflow-y: auto; overflow-wrap: anywhere; font-size: 18px; font-weight: 600; line-height: 1.6; text-align: center; }
 .lm-waves { display: flex; align-items: center; justify-content: center; gap: 4px; height: 34px; margin-top: 10px; }

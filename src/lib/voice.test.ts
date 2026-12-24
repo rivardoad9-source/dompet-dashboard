@@ -10,5 +10,6 @@ it("menyambung potongan yang berbeda", () => {
 
 it("tidak menggandakan hasil yang dikirim ulang makin panjang", () => {
   expect(heard("nasi", "nasi padang", "nasi padang 25 ribu")).toBe("nasi padang 25 ribu");
+  expect(heard("nasi padan 25", "nasi padang 25 ribu")).toBe("nasi padang 25 ribu");
   expect(heard("Nasi padang 25 ribu", "nasi padang")).toBe("Nasi padang 25 ribu");
 });

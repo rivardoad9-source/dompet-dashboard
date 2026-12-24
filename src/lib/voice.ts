@@ -51,7 +51,10 @@ export function joinHeard(results: SpeechResults): string {
     const piece = results[i][0].transcript.trim();
     if (!piece) continue;
     const [a, b] = [text.toLowerCase(), piece.toLowerCase()];
-    if (b.startsWith(a)) text = piece;
+    const words = (s: string) => s.split(/\s+/);
+    // Versi panjang kadang mengoreksi kata di tengahnya, jadi cukup kata pertamanya yang sama.
+    const longer = words(b).length > words(a).length && words(b)[0] === words(a)[0];
+    if (b.startsWith(a) || longer) text = piece;
     else if (!a.startsWith(b)) text += ` ${piece}`;
   }
   return text.trim();

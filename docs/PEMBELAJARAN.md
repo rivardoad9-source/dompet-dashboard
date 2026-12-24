@@ -156,3 +156,7 @@ mengerjakan perubahan UI berikutnya.
   karena menunggu event itu. Uji offline di browser sungguhan setiap rilis, dan
   naikkan `CACHE` di `public/sw.js` kalau isinya berubah.
 - Jalankan `npm audit --omit=dev` sebelum rilis.
+- Batal harus benar-benar membatalkan. Ucapan pernah tetap tertinggal setelah X
+  dan muncul lagi sebagai draf setelah back. Sekarang: X atau back saat merekam
+  mengembalikan kalimat sebelum bicara, back dari hasil kembali ke kalimat, dan
+  menutup layar membuang isinya dengan pilihan Urungkan.

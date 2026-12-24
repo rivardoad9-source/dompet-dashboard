@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Mic, X } from "lucide-react";
+import { Check, Mic, RotateCcw, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Lumi, Splash } from "@/components/lumi/Lumi";
@@ -16,6 +16,7 @@ import { amountSpans, categoryFor, parseSaid } from "@/lib/say";
 import { actions, readState, useStore } from "@/lib/store";
 import type { Settings, Transaction, TxType } from "@/lib/types";
 import { listen, voiceSupported, type VoiceLang, type VoiceProblem, type VoiceSession } from "@/lib/voice";
+import { useTransactionSheet } from "./TransactionSheetProvider";
 import { useRecorded } from "./useRecorded";
 
 interface Row {
@@ -34,7 +35,7 @@ const MAX_TEXT = 600;
 const CATCH_MS = 760;
 const FOCUSABLE = "button:not([disabled]), input, textarea";
 
-/** Kalimat yang ditutup tak sengaja. Cukup di memori. */
+/** Kalimat yang dikembalikan lewat Urungkan setelah layar ditutup. */
 let draft = "";
 
 /** Bahasa bicara tidak selalu sama dengan bahasa aplikasi: banyak yang memakai tampilan Inggris tapi mencatat dalam Indonesia. */
@@ -78,8 +79,11 @@ function Marked({ text }: { text: string }) {
 export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: () => void; onGone: () => void }) {
   const toast = useToast();
   const recorded = useRecorded();
+  const sheet = useTransactionSheet();
   const reduced = useReducedMotion();
   const [text, setText] = useState(() => draft);
+  /** Isi kalimat sebelum ucapan terakhir atau sebelum dihapus. */
+  const [previous, setPrevious] = useState<string | null>(null);
   const [step, setStep] = useState<"write" | "catch" | "check">("write");
   const [rows, setRows] = useState<Row[]>([]);
   const [fixing, setFixing] = useState<string | null>(null);
@@ -89,6 +93,8 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
   const canSpeak = voiceSupported();
   const [voice, setVoice] = useState<"off" | "notice" | "starting" | "on">("off");
   const session = useRef<VoiceSession | null>(null);
+  /** Kalimat sebelum mulai bicara. */
+  const spokenBase = useRef("");
   const stopButton = useRef<HTMLButtonElement>(null);
   const goButton = useRef<HTMLButtonElement>(null);
   const listening = voice === "starting" || voice === "on";
@@ -104,10 +110,31 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
   const close = useCallback(() => {
     session.current?.cancel();
     session.current = null;
-    if (!done.current) draft = text.trim() ? text : "";
+    /*
+     * Ditutup berarti dibuang. Dulu kalimatnya diam-diam disimpan sebagai draf,
+     * jadi ucapan yang salah selalu muncul lagi. Kalau tidak sengaja, Urungkan
+     * di pemberitahuan mengembalikannya.
+     */
+    draft = "";
+    if (!done.current && text.trim()) {
+      const lost = text;
+      toast.show(tr("Kalimat dibuang"), {
+        action: {
+          label: tr("Urungkan"),
+          onClick: () => {
+            draft = lost;
+            sheet.say();
+          },
+        },
+      });
+    }
+    done.current = true;
     onClose();
-  }, [onClose, text]);
+  }, [onClose, text, toast, sheet]);
   useBackToClose(open, close);
+  /* Back mundur satu langkah dulu: dari hasil ke kalimat, dari merekam ke sebelum merekam. */
+  const inner = open && (voice !== "off" || step === "check");
+  useBackToClose(inner, stepBack);
 
   /* Ikut bagian layar yang tidak tertutup keyboard. */
   useLayoutEffect(() => {
@@ -130,11 +157,13 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
   /* Masuk, fokus, dan kunci gulir. Fokus di layout effect supaya masih dalam ketukan pengguna (iOS). */
   useLayoutEffect(() => {
     if (!open) return;
+    const start = draft;
+    draft = "";
     const before = document.activeElement as HTMLElement | null;
     const { overflow } = document.body.style;
     document.body.style.overflow = "hidden";
     field.current?.focus({ preventScroll: true });
-    field.current?.setSelectionRange(draft.length, draft.length);
+    field.current?.setSelectionRange(start.length, start.length);
     root.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-out" });
     return () => {
       document.body.style.overflow = overflow;
@@ -168,7 +197,8 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
   function onKeyDown(e: React.KeyboardEvent) {
     if (e.key === "Escape") {
       e.stopPropagation();
-      close();
+      if (inner) stepBack();
+      else close();
     }
     if (e.key !== "Tab" || !root.current) return;
     const items = [...root.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null);
@@ -184,6 +214,7 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
       if (!document.hidden || !session.current) return;
       session.current.cancel();
       session.current = null;
+      setPrevious(spokenBase.current);
       setVoice("off");
     };
     document.addEventListener("visibilitychange", leave);
@@ -215,13 +246,13 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
         session.current = null;
         setVoice("off");
         if (why) return setProblem(voiceMessage(why));
+        setPrevious(base);
         // Berhenti sendiri karena jeda: biarkan pengguna menambah. Ditekan berhenti: langsung dipilah.
         if (finishing.current) read(joined(heard));
       },
     });
     spokenBase.current = base;
   }
-  const spokenBase = useRef("");
   function switchLanguage(next: VoiceLang) {
     if (next === lang) return;
     actions.setSettings({ voice: next });
@@ -239,10 +270,21 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
     finishing.current = true;
     session.current?.finish();
   }
+  /** Batal berarti ucapannya ikut hilang, dan kalimat kembali seperti sebelum bicara. */
   function cancelListening() {
     session.current?.cancel();
     session.current = null;
+    setText(spokenBase.current);
     setVoice("off");
+  }
+  function startOver() {
+    setText(spokenBase.current);
+    speak(lang, spokenBase.current);
+  }
+  function stepBack() {
+    if (listening) cancelListening();
+    else if (voice === "notice") setVoice("off");
+    else setStep("write");
   }
 
   function read(from = text) {
@@ -324,7 +366,9 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
       data-closing={!open || undefined}
       onKeyDown={onKeyDown}
       onClick={(e) => {
-        if (step === "write" && (e.target === e.currentTarget || e.target === frame.current)) close();
+        if (step !== "write" || (e.target !== e.currentTarget && e.target !== frame.current)) return;
+        if (inner) stepBack();
+        else close();
       }}
     >
       <div ref={frame} className="lm-frame">
@@ -368,6 +412,12 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
                       </button>
                     ))}
                   </div>
+                  <div className="lm-tools" data-center="">
+                    <button type="button" onClick={startOver}>
+                      <RotateCcw aria-hidden className="size-[17px]" />
+                      {tr("Ulang dari awal")}
+                    </button>
+                  </div>
                 </div>
               ) : null}
               <textarea
@@ -381,6 +431,7 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
                 placeholder={tr("Nasi padang 25 ribu, gojek 14rb, kopi 18k")}
                 onChange={(e) => {
                   setProblem("");
+                  setPrevious(null);
                   setText(e.target.value);
                 }}
                 onKeyDown={(e) => {
@@ -406,11 +457,42 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
                       ? tr("Tulis seperti kamu mengucapkannya, atau ketuk mikrofon.")
                       : tr("Tulis seperti kamu mengucapkannya. Mikrofon di keyboard juga bisa."))}
               </p>
-              {canSpeak && voice === "off" && text.trim() ? (
-                <button type="button" className="lm-more" onClick={startVoice}>
-                  <Mic aria-hidden className="size-[17px]" />
-                  {tr("Tambah dengan suara")}
-                </button>
+              {voice === "off" && (text.trim() || previous !== null) ? (
+                <div className="lm-tools">
+                  {canSpeak && text.trim() ? (
+                    <button type="button" className="lm-more" onClick={startVoice}>
+                      <Mic aria-hidden className="size-[17px]" />
+                      {tr("Tambah suara")}
+                    </button>
+                  ) : null}
+                  <span aria-hidden />
+                  {previous !== null ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProblem("");
+                        setText(previous);
+                        setPrevious(null);
+                      }}
+                    >
+                      <RotateCcw aria-hidden className="size-[17px]" />
+                      {tr("Urungkan")}
+                    </button>
+                  ) : null}
+                  {text.trim() ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProblem("");
+                        setPrevious(text);
+                        setText("");
+                      }}
+                    >
+                      <Trash2 aria-hidden className="size-[17px]" />
+                      {tr("Hapus semua isi")}
+                    </button>
+                  ) : null}
+                </div>
               ) : null}
             </div>
             <div className="lm-row">
