@@ -147,8 +147,14 @@ mengerjakan perubahan UI berikutnya.
   server Google atau Apple, jadi ada pemberitahuan sebelum pemakaian pertama.
   Perilakunya beda di tiap ponsel: setiap sesi punya penjaga waktu supaya layar
   tidak macet, dan bahasa bicara dipilih terpisah dari bahasa aplikasi.
-- Foto struk belum dibuat. Rencananya uji dulu akurasi cara gratis dengan
-  struk asli dari pemilik sebelum memakai AI berbayar.
+- Foto struk dibaca di perangkat dengan Tesseract dari domain sendiri
+  (`scripts/copy-ocr.mjs` menyalinnya saat build, folder `public/ocr` tidak
+  masuk git). Alurnya: `receipt-image.ts` memotong ke kertas, meluruskan, dan
+  menghapus bayangan; `receipt-scan.ts` menjalankan mesin; `receipt.ts` mencari
+  total. Mode halamannya harus SINGLE_BLOCK, selain itu kolom harga terbuang.
+- Total struk hanya disebut cocok kalau ada bukti kedua di struk yang sama.
+  Lebih baik ragu daripada yakin tapi salah. Potongan foto totalnya selalu
+  ditunjukkan. Angka akurasi yang ada berasal dari struk tiruan, belum struk asli.
 - Kelas CSS biasa mengalahkan utilitas Tailwind (yang ada di dalam layer).
   Kelas area aman pernah menghapus jarak bawah notifikasi, jadi menutupi
   navigasi. Tulis `env(safe-area-inset-bottom)` langsung di utilitasnya.

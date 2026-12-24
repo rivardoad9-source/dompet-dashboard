@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Mic, RotateCcw, Trash2, X } from "lucide-react";
+import { Camera, Check, Images, Mic, RotateCcw, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Lumi, Splash } from "@/components/lumi/Lumi";
@@ -12,7 +12,9 @@ import { tr } from "@/lib/i18n";
 import { newId } from "@/lib/ids";
 import { useBackToClose } from "@/lib/layers";
 import { emitTxSaved, takeFullCelebration } from "@/lib/motion-events";
-import { amountSpans, categoryFor, parseSaid } from "@/lib/say";
+import { kindOfShop } from "@/lib/receipt";
+import { scanReceipt, ScanError, stopScanner, type Scan, type ScanProblem } from "@/lib/receipt-scan";
+import { amountSpans, categoryFor, parseSaid, type Said } from "@/lib/say";
 import { actions, readState, useStore } from "@/lib/store";
 import type { Settings, Transaction, TxType } from "@/lib/types";
 import { listen, voiceSupported, type VoiceLang, type VoiceProblem, type VoiceSession } from "@/lib/voice";
@@ -30,6 +32,16 @@ interface Row {
   /** False selama kategorinya masih tebakan. */
   picked: boolean;
 }
+
+const rowOf = (s: Said): Row => ({
+  id: newId(),
+  type: s.type,
+  amount: s.amount.toLocaleString("id-ID"),
+  note: s.note,
+  date: s.date,
+  categoryId: s.categoryId,
+  picked: false,
+});
 
 const MAX_TEXT = 600;
 const CATCH_MS = 760;
@@ -51,6 +63,12 @@ function voiceMessage(problem: VoiceProblem): string {
   if (problem === "offline") return tr("Suara butuh internet. Tulis dulu saja, mencatatnya tetap jalan.");
   if (problem === "silent") return tr("Belum terdengar apa-apa. Coba lagi, agak dekat ke ponsel.");
   return tr("Browser ini tidak mendukung suara. Buka ZWallet di Chrome atau Safari, atau pakai mikrofon di keyboard.");
+}
+
+function scanMessage(problem: ScanProblem): string {
+  if (problem === "photo") return tr("Foto ini tidak bisa dibuka. Coba foto lain.");
+  if (problem === "engine") return tr("Pembaca struk belum terunduh. Sambungkan internet sebentar, lalu coba lagi.");
+  return tr("Struknya belum terbaca. Foto lebih dekat, rata, dan terang.");
 }
 
 const valueOf = (r: Row) => clampAmount(parseNumberInput(r.amount));
@@ -84,7 +102,7 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
   const [text, setText] = useState(() => draft);
   /** Isi kalimat sebelum ucapan terakhir atau sebelum dihapus. */
   const [previous, setPrevious] = useState<string | null>(null);
-  const [step, setStep] = useState<"write" | "catch" | "check">("write");
+  const [step, setStep] = useState<"write" | "catch" | "scan" | "check">("write");
   const [rows, setRows] = useState<Row[]>([]);
   const [fixing, setFixing] = useState<string | null>(null);
   const [problem, setProblem] = useState("");
@@ -108,7 +126,25 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
 
   const said = step === "write" ? parseSaid(text, todayISO(), readState().transactions) : [];
 
+  /* ---- Foto struk ---- */
+  const camera = useRef<HTMLInputElement>(null);
+  const gallery = useRef<HTMLInputElement>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [scan, setScan] = useState<Scan | null>(null);
+  /** Kemajuan unduhan pertama, atau null saat sudah membaca. */
+  const [loading, setLoading] = useState<number | null>(0);
+  const scanRun = useRef(0);
+  useEffect(() => () => void (photo && URL.revokeObjectURL(photo)), [photo]);
+  useEffect(
+    () => () => {
+      scanRun.current = -1;
+      stopScanner();
+    },
+    [],
+  );
+
   const close = useCallback(() => {
+    scanRun.current++;
     session.current?.cancel();
     session.current = null;
     /*
@@ -134,7 +170,7 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
   }, [onClose, text, toast, sheet]);
   useBackToClose(open, close);
   /* Back mundur satu langkah dulu: dari hasil ke kalimat, dari merekam ke sebelum merekam. */
-  const inner = open && (voice !== "off" || step === "check");
+  const inner = open && (voice !== "off" || step === "check" || step === "scan");
   useBackToClose(inner, stepBack);
 
   /* Ikut bagian layar yang tidak tertutup keyboard. */
@@ -188,9 +224,11 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
     const t = window.setTimeout(() => setStep("check"), reduced ? 0 : CATCH_MS);
     return () => window.clearTimeout(t);
   }, [step, reduced]);
+  const scanStop = useRef<HTMLButtonElement>(null);
   const cameFrom = useRef(step);
   useLayoutEffect(() => {
     if (step === "check") heading.current?.focus({ preventScroll: true });
+    if (step === "scan") scanStop.current?.focus({ preventScroll: true });
     if (step === "write" && cameFrom.current !== "write") field.current?.focus({ preventScroll: true });
     cameFrom.current = step;
   }, [step]);
@@ -286,7 +324,52 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
   function stepBack() {
     if (listening) cancelListening();
     else if (voice === "notice") setVoice("off");
-    else setStep("write");
+    else {
+      scanRun.current++;
+      setStep("write");
+    }
+  }
+
+  async function readPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    // Dikosongkan supaya memilih foto yang sama lagi tetap terbaca sebagai perubahan.
+    e.target.value = "";
+    if (!file) return;
+    const run = ++scanRun.current;
+    const current = () => scanRun.current === run;
+    setProblem("");
+    setFixing(null);
+    setPhoto(URL.createObjectURL(file));
+    setLoading(0);
+    setStep("scan");
+    try {
+      const found = await scanReceipt(file, todayISO(), {
+        loading: (ratio) => current() && setLoading(ratio),
+        reading: () => current() && setLoading(null),
+      });
+      if (!current()) return;
+      const past = readState().transactions;
+      const amount = found.total ?? 0;
+      const fromText = parseSaid(text, todayISO(), past).map(rowOf);
+      setScan(found);
+      setRows([
+        ...fromText,
+        {
+          id: newId(),
+          type: "out",
+          amount: amount ? amount.toLocaleString("id-ID") : "",
+          note: found.shop,
+          date: found.date ?? todayISO(),
+          categoryId: categoryFor("out", found.shop, 0, past) || kindOfShop(found.shop),
+          picked: false,
+        },
+      ]);
+      setStep("check");
+    } catch (error) {
+      if (!current()) return;
+      setProblem(scanMessage(error instanceof ScanError ? error.problem : "unreadable"));
+      setStep("write");
+    }
   }
 
   function read(from = text) {
@@ -297,7 +380,8 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
       if (from === text) field.current?.focus();
       return;
     }
-    setRows(said.map((s) => ({ id: newId(), type: s.type, amount: s.amount.toLocaleString("id-ID"), note: s.note, date: s.date, categoryId: s.categoryId, picked: false })));
+    setRows(said.map(rowOf));
+    setScan(null);
     setProblem("");
     setFixing(null);
     setStep("catch");
@@ -309,7 +393,9 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
       list.map((r) => {
         if (r.id !== id) return r;
         const n = { ...r, ...next };
-        return n.picked ? n : { ...n, categoryId: categoryFor(n.type, n.note, valueOf(n), readState().transactions) };
+        if (n.picked) return n;
+        const guess = categoryFor(n.type, n.note, valueOf(n), readState().transactions);
+        return { ...n, categoryId: guess || (n.type === r.type ? r.categoryId : "") };
       }),
     );
   }
@@ -373,6 +459,8 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
         else close();
       }}
     >
+      <input ref={camera} type="file" accept="image/*" capture="environment" hidden tabIndex={-1} aria-hidden onChange={readPhoto} />
+      <input ref={gallery} type="file" accept="image/*" hidden tabIndex={-1} aria-hidden onChange={readPhoto} />
       <div ref={frame} className="lm-frame">
         {step === "write" ? (
           <>
@@ -462,8 +550,15 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
                       ))
                     : tr("Tulis seperti kamu mengucapkannya, atau ketuk mikrofon."))}
               </p>
-              {voice === "off" && (text.trim() || previous !== null) ? (
+              {voice === "off" ? (
                 <div className="lm-tools">
+                  <button type="button" onClick={() => camera.current?.click()}>
+                    <Camera aria-hidden className="size-[17px]" />
+                    {tr("Foto struk")}
+                  </button>
+                  <button type="button" aria-label={tr("Pilih foto struk dari galeri")} onClick={() => gallery.current?.click()}>
+                    <Images aria-hidden className="size-[17px]" />
+                  </button>
                   <span aria-hidden />
                   {previous !== null ? (
                     <button
@@ -520,6 +615,30 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
               )}
             </div>
           </>
+        ) : step === "scan" ? (
+          <>
+            <div className="lm-photo">
+              {/* eslint-disable-next-line @next/next/no-img-element -- foto lokal, tidak lewat server */}
+              {photo ? <img src={photo} alt="" /> : null}
+              <i aria-hidden />
+            </div>
+            <div className="lm-row">
+              <button ref={scanStop} type="button" className="lm-side" aria-label={tr("Batalkan foto")} onClick={stepBack}>
+                <X aria-hidden className="size-[22px]" />
+              </button>
+              <div className="lm-stack">
+                <Lumi mood="think" size={118} fins />
+                <Splash width={126} />
+              </div>
+              <span aria-hidden className="lm-side lm-ghost" />
+            </div>
+            <p className="lm-note" role="status">
+              {loading === null ? tr("Membaca setiap baris…") : tr("Menyiapkan pembaca struk…")}
+            </p>
+            <div aria-hidden className="lm-bar" data-busy={loading === null ? "" : undefined}>
+              <i style={{ transform: `scaleX(${loading ?? 1})` }} />
+            </div>
+          </>
         ) : step === "catch" ? (
           <>
             <div className="lm-bubble lm-said">
@@ -546,8 +665,21 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
                 {rows.length > 1 ? tr("Dapat semuanya, {v0}!", { v0: rows.length }) : tr("Dapat!")}
               </h2>
               <p className="lm-hint" role="status" data-bad={problem ? "" : undefined}>
-                {problem || tr("Ketuk untuk memperbaiki")}
+                {problem ||
+                  (!scan
+                    ? tr("Ketuk untuk memperbaiki")
+                    : scan.total === null
+                      ? tr("Totalnya tidak terbaca. Isi dulu, ya.")
+                      : scan.sure
+                        ? tr("Totalnya cocok dengan isi struk")
+                        : tr("Cocokkan totalnya dengan struk"))}
               </p>
+              {scan?.strip ? (
+                <figure className="lm-strip" data-sure={scan.sure ? "" : undefined}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- potongan foto lokal */}
+                  <img src={scan.strip} alt={tr("Potongan struk di bagian total")} />
+                </figure>
+              ) : null}
               <ul>
                 {rows.map((r, i) => {
                   const cat = r.categoryId ? getCategory(r.categoryId) : null;
@@ -639,9 +771,15 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
                   {formatIDR(Math.abs(income - out))}
                 </span>
               </div>
-              <button type="button" className="lm-back" onClick={() => setStep("write")}>
-                {tr("Ubah kalimat")}
-              </button>
+              {scan ? (
+                <button type="button" className="lm-back" onClick={() => camera.current?.click()}>
+                  {tr("Foto ulang")}
+                </button>
+              ) : (
+                <button type="button" className="lm-back" onClick={() => setStep("write")}>
+                  {tr("Ubah kalimat")}
+                </button>
+              )}
             </div>
             <div className="lm-foot">
               <button type="button" onClick={close}>

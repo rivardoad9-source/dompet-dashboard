@@ -52,3 +52,6 @@ next-env.d.ts
 
 # Konfigurasi lokal Claude Code (bukan bagian produk)
 .claude/
+
+# Mesin baca struk, disalin dari node_modules saat build
+/public/ocr/

@@ -6,7 +6,9 @@
  *
  * Bump CACHE when you ship a release so old assets get cleaned up.
  */
-const CACHE = "zwallet-v4";
+const CACHE = "zwallet-v5";
+/* Mesin baca struk beberapa MB dan jarang berubah: disimpan terpisah supaya tidak diunduh ulang di setiap rilis. */
+const OCR_CACHE = "zwallet-ocr-7.0.0";
 const OFFLINE_URL = "/";
 const PRECACHE = [
   "/",
@@ -52,7 +54,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== OCR_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -88,6 +90,18 @@ self.addEventListener("fetch", (event) => {
    * tengah rilis baru lebih berbahaya daripada gagal, dan saat offline Next.js
    * otomatis membuka halamannya lewat jalur navigasi di atas.
    */
+  if (url.pathname.startsWith("/ocr/")) {
+    event.respondWith(
+      caches.open(OCR_CACHE).then(async (cache) => {
+        const hit = await cache.match(url.pathname);
+        if (hit) return hit;
+        const response = await fetch(request);
+        if (response.ok) cache.put(url.pathname, response.clone());
+        return response;
+      }),
+    );
+    return;
+  }
   const immutable = url.pathname.startsWith("/_next/static/");
   if (!immutable && !/^\/(icons\/|manifest\.webmanifest$|favicon)/.test(url.pathname)) return;
 
