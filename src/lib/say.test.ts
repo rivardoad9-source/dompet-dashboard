@@ -23,6 +23,13 @@ describe("membaca kalimat", () => {
     ["laptop 7,5jt", [["Laptop", 7_500_000]]],
     ["makan siang dua puluh lima ribu, kos seratus lima puluh ribu", [["Makan siang", 25_000], ["Kos", 150_000]]],
     ["parkir seribu", [["Parkir", 1_000]]],
+    // Bentuk yang biasa keluar dari pengenal suara: tanpa koma, dengan "Rp" menempel.
+    ["nasi padang Rp25.000 gojek Rp14.000 kopi Rp18.000", [["Nasi padang", 25_000], ["Gojek", 14_000], ["Kopi", 18_000]]],
+    ["nasi padang 25 ribu rupiah gojek 14 ribu rupiah", [["Nasi padang", 25_000], ["Gojek", 14_000]]],
+    ["lunch 25,000 coffee IDR 18,000", [["Lunch", 25_000], ["Coffee", 18_000]]],
+    ["permen 500 perak", [["Permen", 500]]],
+    ["laptop satu setengah juta, kursi setengah juta", [["Laptop", 1_500_000], ["Kursi", 500_000]]],
+    ["parkir goceng, bakso ceban", [["Parkir", 5_000], ["Bakso", 10_000]]],
     ["25rb", [["", 25_000]]],
     ["vitamin B12 60rb", [["Vitamin B12", 60_000]]],
     ["beras 5kg 72.000", [["Beras 5kg", 72_000]]],

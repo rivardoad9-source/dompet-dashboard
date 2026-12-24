@@ -143,8 +143,12 @@ mengerjakan perubahan UI berikutnya.
 - Pembaca kalimat ada di `src/lib/say.ts` (tanpa jaringan, punya tes). Kasus
   baru ditambahkan ke tesnya dulu. Kategori yang tidak diketahui dibiarkan
   kosong dan diminta, tidak diisi "Lainnya" diam-diam.
-- Suara dan foto struk belum dibuat: menunggu keputusan pemilik soal privasi
-  dan biaya. Mikrofon di keyboard HP sudah bisa dipakai di layar kalimat.
+- Suara memakai pengenal bawaan browser (`src/lib/voice.ts`). Suaranya diolah
+  server Google atau Apple, jadi ada pemberitahuan sebelum pemakaian pertama.
+  Perilakunya beda di tiap ponsel: setiap sesi punya penjaga waktu supaya layar
+  tidak macet, dan bahasa bicara dipilih terpisah dari bahasa aplikasi.
+- Foto struk belum dibuat. Rencananya uji dulu akurasi cara gratis dengan
+  struk asli dari pemilik sebelum memakai AI berbayar.
 - Kelas CSS biasa mengalahkan utilitas Tailwind (yang ada di dalam layer).
   Kelas area aman pernah menghapus jarak bawah notifikasi, jadi menutupi
   navigasi. Tulis `env(safe-area-inset-bottom)` langsung di utilitasnya.

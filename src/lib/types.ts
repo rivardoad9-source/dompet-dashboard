@@ -84,6 +84,8 @@ export interface Settings {
   cashCheckedAt?: string;
   /** Hari yang dikonfirmasi tanpa belanja, supaya tidak ditanyakan lagi. */
   noSpendDays?: string[];
+  /** Bahasa yang diucapkan. Terisi berarti pemberitahuan soal suara sudah disetujui. */
+  voice?: "id" | "en";
 }
 
 /** Tagihan yang ditambahkan sendiri, bukan hasil deteksi dari riwayat. */

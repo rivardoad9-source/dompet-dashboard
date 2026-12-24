@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, X } from "lucide-react";
+import { Check, Mic, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Lumi, Splash } from "@/components/lumi/Lumi";
@@ -13,8 +13,9 @@ import { newId } from "@/lib/ids";
 import { useBackToClose } from "@/lib/layers";
 import { emitTxSaved, takeFullCelebration } from "@/lib/motion-events";
 import { amountSpans, categoryFor, parseSaid } from "@/lib/say";
-import { actions, readState } from "@/lib/store";
-import type { Transaction, TxType } from "@/lib/types";
+import { actions, readState, useStore } from "@/lib/store";
+import type { Settings, Transaction, TxType } from "@/lib/types";
+import { listen, voiceSupported, type VoiceLang, type VoiceProblem, type VoiceSession } from "@/lib/voice";
 import { useRecorded } from "./useRecorded";
 
 interface Row {
@@ -35,6 +36,21 @@ const FOCUSABLE = "button:not([disabled]), input, textarea";
 
 /** Kalimat yang ditutup tak sengaja. Cukup di memori. */
 let draft = "";
+
+/** Bahasa bicara tidak selalu sama dengan bahasa aplikasi: banyak yang memakai tampilan Inggris tapi mencatat dalam Indonesia. */
+function spokenLanguage(settings: Settings): VoiceLang {
+  if (settings.voice) return settings.voice;
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
+  const local = /^Asia\/(Jakarta|Pontianak|Makassar|Jayapura)$/.test(zone) || navigator.languages?.some((l) => /^id\b/i.test(l));
+  return settings.language === "id" || local ? "id" : "en";
+}
+
+function voiceMessage(problem: VoiceProblem): string {
+  if (problem === "denied") return tr("Mikrofon belum diizinkan. Nyalakan di pengaturan browser untuk situs ini.");
+  if (problem === "offline") return tr("Suara butuh internet. Tulis dulu saja, mencatatnya tetap jalan.");
+  if (problem === "silent") return tr("Belum terdengar apa-apa. Coba lagi, agak dekat ke ponsel.");
+  return tr("Suara tidak tersedia di sini. Pakai mikrofon di keyboard ponselmu.");
+}
 
 const valueOf = (r: Row) => clampAmount(parseNumberInput(r.amount));
 
@@ -68,6 +84,14 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
   const [rows, setRows] = useState<Row[]>([]);
   const [fixing, setFixing] = useState<string | null>(null);
   const [problem, setProblem] = useState("");
+  const { state } = useStore();
+  const lang = spokenLanguage(state.settings);
+  const canSpeak = voiceSupported();
+  const [voice, setVoice] = useState<"off" | "notice" | "starting" | "on">("off");
+  const session = useRef<VoiceSession | null>(null);
+  const stopButton = useRef<HTMLButtonElement>(null);
+  const goButton = useRef<HTMLButtonElement>(null);
+  const listening = voice === "starting" || voice === "on";
 
   const root = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
@@ -78,6 +102,8 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
   const said = step === "write" ? parseSaid(text, todayISO(), readState().transactions) : [];
 
   const close = useCallback(() => {
+    session.current?.cancel();
+    session.current = null;
     if (!done.current) draft = text.trim() ? text : "";
     onClose();
   }, [onClose, text]);
@@ -152,11 +178,79 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
     (e.shiftKey ? items.at(-1) : items[0])?.focus();
   }
 
-  function read() {
+  /* Mikrofon tidak boleh tertinggal menyala setelah layar ini hilang atau aplikasi ditinggal. */
+  useEffect(() => {
+    const leave = () => {
+      if (!document.hidden || !session.current) return;
+      session.current.cancel();
+      session.current = null;
+      setVoice("off");
+    };
+    document.addEventListener("visibilitychange", leave);
+    return () => {
+      document.removeEventListener("visibilitychange", leave);
+      session.current?.cancel();
+      session.current = null;
+    };
+  }, []);
+  const wasListening = useRef(false);
+  useLayoutEffect(() => {
+    if (listening) stopButton.current?.focus({ preventScroll: true });
+    else if (wasListening.current && step === "write") goButton.current?.focus({ preventScroll: true });
+    wasListening.current = listening;
+  }, [listening, step]);
+
+  const finishing = useRef(false);
+  function speak(spoken: VoiceLang, base = text) {
+    session.current?.cancel();
+    finishing.current = false;
+    setProblem("");
+    setVoice("starting");
+    const before = base.trim();
+    const joined = (heard: string) => [before, heard].filter(Boolean).join(/[,;.]$/.test(before) ? " " : ", ").slice(0, MAX_TEXT);
+    session.current = listen(spoken, {
+      ready: () => setVoice("on"),
+      text: (heard) => setText(joined(heard)),
+      done: (heard, why) => {
+        session.current = null;
+        setVoice("off");
+        if (why) return setProblem(voiceMessage(why));
+        // Berhenti sendiri karena jeda: biarkan pengguna menambah. Ditekan berhenti: langsung dipilah.
+        if (finishing.current) read(joined(heard));
+      },
+    });
+    spokenBase.current = base;
+  }
+  const spokenBase = useRef("");
+  function switchLanguage(next: VoiceLang) {
+    if (next === lang) return;
+    actions.setSettings({ voice: next });
+    setText(spokenBase.current);
+    speak(next, spokenBase.current);
+  }
+  function startVoice() {
+    if (!state.settings.voice) {
+      setProblem("");
+      return setVoice("notice");
+    }
+    speak(lang);
+  }
+  function stopListening() {
+    finishing.current = true;
+    session.current?.finish();
+  }
+  function cancelListening() {
+    session.current?.cancel();
+    session.current = null;
+    setVoice("off");
+  }
+
+  function read(from = text) {
     if (step !== "write") return;
+    const said = parseSaid(from, todayISO(), readState().transactions);
     if (!said.length) {
       setProblem(tr("Perlu minimal satu nominal, misalnya “kopi 18 ribu”."));
-      field.current?.focus();
+      if (from === text) field.current?.focus();
       return;
     }
     setRows(said.map((s) => ({ id: newId(), type: s.type, amount: s.amount.toLocaleString("id-ID"), note: s.note, date: s.date, categoryId: s.categoryId, picked: false })));
@@ -237,7 +331,47 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
         {step === "write" ? (
           <>
             <div className="lm-bubble">
+              {voice === "notice" ? (
+                <div className="lm-notice">
+                  <h2>{tr("Bicara ke Lumi")}</h2>
+                  <p>{tr("Suaramu diubah jadi teks oleh layanan suara browsermu, biasanya di server Google atau Apple. ZWallet tidak merekam atau menyimpan suaramu.")}</p>
+                  <div>
+                    <button type="button" onClick={() => setVoice("off")}>
+                      {tr("Ketik saja")}
+                    </button>
+                    <button
+                      type="button"
+                      data-main=""
+                      data-autofocus
+                      onClick={() => {
+                        actions.setSettings({ voice: lang });
+                        speak(lang);
+                      }}
+                    >
+                      {tr("Pakai suara")}
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+              {listening ? (
+                <div className="lm-listen">
+                  <p className="lm-live">{text ? <Marked text={text} /> : voice === "on" ? tr("Aku dengarkan…") : tr("Menyiapkan mikrofon…")}</p>
+                  <div aria-hidden className="lm-waves" data-on={voice === "on" ? "" : undefined}>
+                    {Array.from({ length: 19 }, (_, i) => (
+                      <i key={i} style={{ "--k": (0.3 + Math.abs(Math.sin(i * 1.9)) * 0.7).toFixed(2), "--at": `${-((i * 0.137) % 0.9).toFixed(2)}s` } as CSSProperties} />
+                    ))}
+                  </div>
+                  <div role="radiogroup" aria-label={tr("Bahasa yang diucapkan")} className="lm-chips lm-lang">
+                    {(["id", "en"] as const).map((l) => (
+                      <button key={l} type="button" role="radio" aria-checked={l === lang} onClick={() => switchLanguage(l)}>
+                        {l === "id" ? "Indonesia" : "English"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
               <textarea
+                hidden={voice !== "off"}
                 ref={field}
                 value={text}
                 maxLength={MAX_TEXT}
@@ -256,7 +390,7 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
                   read();
                 }}
               />
-              <p className="lm-heard" role="status" data-bad={problem ? "" : undefined}>
+              <p className="lm-heard" role="status" hidden={voice !== "off"} data-bad={problem ? "" : undefined}>
                 {problem ||
                   (said.length
                     ? said.map((s, i) => (
@@ -268,20 +402,38 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
                           </mark>{" "}
                         </span>
                       ))
-                    : tr("Tulis seperti kamu mengucapkannya. Mikrofon di keyboard juga bisa."))}
+                    : canSpeak
+                      ? tr("Tulis seperti kamu mengucapkannya, atau ketuk mikrofon.")
+                      : tr("Tulis seperti kamu mengucapkannya. Mikrofon di keyboard juga bisa."))}
               </p>
+              {canSpeak && voice === "off" && text.trim() ? (
+                <button type="button" className="lm-more" onClick={startVoice}>
+                  <Mic aria-hidden className="size-[17px]" />
+                  {tr("Tambah dengan suara")}
+                </button>
+              ) : null}
             </div>
             <div className="lm-row">
-              <button type="button" className="lm-side" aria-label={tr("Tutup")} onClick={close}>
+              <button type="button" className="lm-side" aria-label={listening ? tr("Batalkan suara") : tr("Tutup")} onClick={listening ? cancelListening : close}>
                 <X aria-hidden className="size-[22px]" />
               </button>
               <div className="lm-stack">
-                <Lumi mood={problem ? "wow" : said.length ? "happy" : "idle"} size={118} fins rise />
+                <Lumi mood={problem || listening ? "wow" : said.length ? "happy" : "idle"} size={118} fins rise />
                 <Splash width={126} />
               </div>
-              <button type="button" className="lm-go" aria-label={tr("Baca kalimatnya")} data-off={said.length ? undefined : ""} onClick={read}>
-                <Check aria-hidden className="size-7" strokeWidth={3} />
-              </button>
+              {listening ? (
+                <button ref={stopButton} type="button" className="lm-go" data-live="" aria-label={tr("Selesai bicara")} onClick={stopListening}>
+                  <span aria-hidden className="lm-stop" />
+                </button>
+              ) : canSpeak && !text.trim() ? (
+                <button ref={goButton} type="button" className="lm-go" aria-label={tr("Bicara")} disabled={voice === "notice"} onClick={startVoice}>
+                  <Mic aria-hidden className="size-7" />
+                </button>
+              ) : (
+                <button ref={goButton} type="button" className="lm-go" aria-label={tr("Baca kalimatnya")} data-off={said.length ? undefined : ""} onClick={() => read()}>
+                  <Check aria-hidden className="size-7" strokeWidth={3} />
+                </button>
+              )}
             </div>
           </>
         ) : step === "catch" ? (

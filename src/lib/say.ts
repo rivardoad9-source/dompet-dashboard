@@ -29,10 +29,12 @@ export interface AmountSpan {
 const DIGIT: Record<string, number> = { satu: 1, dua: 2, tiga: 3, empat: 4, lima: 5, enam: 6, tujuh: 7, delapan: 8, sembilan: 9 };
 const ONES = Object.keys(DIGIT).join("|");
 /** "dua puluh lima ribu", "seratus ribu", "sejuta": dikte sering menulis angka sebagai kata. */
-const SPELLED = `(?:(?:${ONES}|sepuluh|sebelas|seratus|puluh|belas|ratus)\\s+)+(?:ribu|rebu|juta)|seribu|sejuta`;
+const SPELLED = `(?:(?:${ONES}|sepuluh|sebelas|seratus|puluh|belas|ratus)\\s+)+(?:ribu|rebu|(?:setengah\\s+)?juta)|seribu|sejuta|setengah\\s+juta|goceng|ceban|noban|gocap`;
 const UNIT = "juta|jt|million|ratus\\s+ribu|ribu|rebu|rb|k|thousand";
-const amountPattern = () => new RegExp(`(?:rp\\.?\\s*)?(\\d{1,3}(?:[.,]\\d{3})+|\\d+(?:[.,]\\d+)?)(?:\\s*(${UNIT}))?(?![\\w])|\\b(${SPELLED})\\b`, "gi");
+const amountPattern = () => new RegExp(`(?:(?:rp|idr)\\.?\\s*)?(\\d{1,3}(?:[.,]\\d{3})+|\\d+(?:[.,]\\d+)?)(?:\\s*(${UNIT}))?(?![\\w])(?:\\s*(rupiahs?|perak)\\b)?|\\b(${SPELLED})\\b(?:\\s*rupiah\\b)?`, "gi");
 const COUNTED = /^\s*(?:gelas|porsi|buah|pcs|kg|gr|gram|x|botol|bungkus|liter|orang|hari|kali|lembar|jam|cups?|bottles?|days?|people|hours?)\b/i;
+
+const SLANG: Record<string, number> = { goceng: 5000, ceban: 10_000, noban: 20_000, gocap: 50_000 };
 
 function spelledValue(text: string): number {
   let total = 0;
@@ -40,6 +42,9 @@ function spelledValue(text: string): number {
   for (const w of text.toLowerCase().split(/\s+/)) {
     if (w === "seribu") total += 1000;
     else if (w === "sejuta") total += 1_000_000;
+    else if (w in SLANG) total += SLANG[w];
+    // "satu setengah juta", "setengah juta"
+    else if (w === "setengah") total += 500_000;
     else if (w === "sepuluh") group += 10;
     else if (w === "sebelas") group += 11;
     else if (w === "seratus") group += 100;
@@ -67,9 +72,9 @@ export function amountSpans(text: string): AmountSpan[] {
     let value: number;
     let bare = false;
     let million = false;
-    if (m[3]) {
-      value = spelledValue(m[3]);
-      million = /juta$/i.test(m[3]);
+    if (m[4]) {
+      value = spelledValue(m[4]);
+      million = /juta$/i.test(m[4]);
     } else {
       const unit = (m[2] ?? "").toLowerCase();
       const grouped = /^\d{1,3}(?:[.,]\d{3})+$/.test(m[1]);
@@ -79,10 +84,11 @@ export function amountSpans(text: string): AmountSpan[] {
       else if (unit.startsWith("ratus")) value = n * 100_000;
       else if (unit) value = n * 1000;
       else if (grouped) value = Number(m[1].replace(/[.,]/g, ""));
+      else if (m[3]) value = n;
       else {
         // "kopi 18" berarti 18 ribu: tidak ada belanja seharga 18 rupiah.
         value = n < 1000 ? n * 1000 : n;
-        bare = n < 1000 && !/^rp/i.test(m[0]);
+        bare = n < 1000 && !/^(?:rp|idr)/i.test(m[0]);
       }
     }
     value = clampAmount(Math.round(value));
@@ -110,7 +116,7 @@ export function amountSpans(text: string): AmountSpan[] {
 const SPLIT = /[,;\n]|\.(?=\s|$)|\s(?:dan|and|terus|trus|lalu|sama|plus|then)(?=\s)/i;
 const WHEN = /\b(?:(\d+|dua|tiga)\s*(?:hari|days?)\s*(?:yang\s+|yg\s+)?(?:lalu|ago)|kemarin\s+lusa|kemarin|kemaren|yesterday|hari\s+ini|today|tadi)\b/gi;
 const LEAD = /^(?:[\s,.;:-]+|(?:dan|and|then|terus|trus|lalu|sama|plus|beli|bayar|buat|for|i|bought|paid|spent|tadi|di|on|the|a|saya|gw|gue|aku|abis|habis|dapet|dapat|terima|received|got|makan(?=\s+(?!siang|malam|pagi|bareng|sama|di|jam)\S))(?=\s|$))+/i;
-const TAIL = /(?:[\s,.;:-]+|(?:^|\s)(?:seharga|harganya|for|costs?|sebesar|itu|was|is|of|dari|dan|and|habis|abis|kena|rp))+$/i;
+const TAIL = /(?:[\s,.;:-]+|(?:^|\s)(?:seharga|harganya|for|costs?|sebesar|itu|was|is|of|dari|dan|and|habis|abis|kena|rp|idr))+$/i;
 const INCOME = /\b(?:gajian|gaji|dapet|dapat|terima|received|salary|bonus|thr|refund|cashback|jual|sold)\b/i;
 const SPENDING = /\b(?:beli|bayar|paid|bought|spent)\b/i;
 const INCOME_CATEGORY: Array<[RegExp, string]> = [

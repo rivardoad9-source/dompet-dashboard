@@ -28,6 +28,24 @@
 .lm-heard[data-bad], .lm-hint[data-bad] { color: var(--danger); font-weight: 600; }
 .lm-said { max-height: 40%; overflow-wrap: anywhere; font-size: 18px; font-weight: 600; line-height: 1.6; text-align: center; }
 
+.lm-bubble [hidden] { display: none; }
+.lm-more { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; min-height: 44px; margin: 2px 0 -10px -4px; padding: 0 4px; font-size: 13px; font-weight: 600; color: #1f5da6; }
+.lm-listen, .lm-notice { position: relative; z-index: 1; }
+.lm-live { max-height: 30dvh; overflow-y: auto; overflow-wrap: anywhere; font-size: 18px; font-weight: 600; line-height: 1.6; text-align: center; }
+.lm-waves { display: flex; align-items: center; justify-content: center; gap: 4px; height: 34px; margin-top: 10px; }
+.lm-waves i { width: 4px; height: 100%; border-radius: 3px; background: linear-gradient(#7cc0f8, #2f76c8); transform: scaleY(0.12); transition: transform 0.3s; }
+.lm-waves[data-on] i { animation: lm-wave 0.9s ease-in-out infinite alternate; animation-delay: var(--at); }
+.lm-lang { justify-content: center; margin: 8px 0 -4px; }
+.lm-notice h2 { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+.lm-notice p { margin-top: 6px; font-size: 15px; line-height: 1.5; color: var(--ink-muted); }
+.lm-notice div { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; margin-top: 14px; }
+.lm-notice button { height: 48px; border-radius: 15px; font-size: 15px; font-weight: 600; background: var(--fill); }
+.lm-notice [data-main] { color: #fff; background: linear-gradient(#2f76c8, #2566b4); }
+.lm-stop { width: 22px; height: 22px; border-radius: 6px; background: #fff; }
+.lm-go[data-live] { position: relative; }
+.lm-go[data-live]::before { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7); animation: lm-ring 1.8s ease-out infinite; }
+.lm-go:disabled { opacity: 0.4; }
+
 .lm-row { flex: none; display: flex; align-items: flex-end; gap: 18px; }
 .lm-side, .lm-go { display: grid; place-items: center; flex: none; border-radius: 50%; transition: transform 0.16s var(--ease-out), opacity 0.2s; }
 .lm-side { width: 56px; height: 56px; margin-bottom: 8px; background: rgba(255, 255, 255, 0.18); }
@@ -66,7 +84,7 @@
 .lm-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 6px; }
 .lm-chips > span { flex: 1; }
 .lm-chips button { flex: none; height: 44px; padding: 0 11px; border-radius: 13px; font-size: 13px; font-weight: 600; color: var(--ink-muted); }
-.lm-chips [aria-pressed="true"] { color: var(--ink); background: var(--fill); }
+.lm-chips :is([aria-pressed="true"], [aria-checked="true"]) { color: var(--ink); background: var(--fill); }
 .lm-total { display: flex; justify-content: space-between; gap: 12px; border-top: 1px dashed #d3dfeb; padding-top: 12px; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .lm-back { display: block; min-height: 44px; margin: 4px auto -8px; padding: 0 14px; font-size: 13px; font-weight: 600; color: #1f5da6; }
 .lm-foot { flex: none; display: grid; grid-template-columns: 1fr 1.7fr; gap: 10px; width: 100%; max-width: 380px; margin-top: 14px; }
@@ -78,6 +96,8 @@
 @keyframes lm-in { from { opacity: 0; transform: translateY(26px) scale(0.96); } }
 @keyframes lm-slide { from { opacity: 0; transform: translateX(-12px); } }
 @keyframes lm-open { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes lm-wave { from { transform: scaleY(0.12); } to { transform: scaleY(var(--k)); } }
+@keyframes lm-ring { from { opacity: 0.8; } to { opacity: 0; transform: scale(1.5); } }
 @keyframes lm-swell { from { transform: scaleY(0.88); } to { transform: scaleY(1.08); } }
 /* Lintasan lempar koin: naik pelan, melayang di puncak, jatuh. */
 @keyframes lm-toss {
