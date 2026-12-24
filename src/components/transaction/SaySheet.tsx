@@ -50,7 +50,7 @@ function voiceMessage(problem: VoiceProblem): string {
   if (problem === "denied") return tr("Mikrofon belum diizinkan. Nyalakan di pengaturan browser untuk situs ini.");
   if (problem === "offline") return tr("Suara butuh internet. Tulis dulu saja, mencatatnya tetap jalan.");
   if (problem === "silent") return tr("Belum terdengar apa-apa. Coba lagi, agak dekat ke ponsel.");
-  return tr("Suara tidak tersedia di sini. Pakai mikrofon di keyboard ponselmu.");
+  return tr("Browser ini tidak mendukung suara. Buka ZWallet di Chrome atau Safari, atau pakai mikrofon di keyboard.");
 }
 
 const valueOf = (r: Row) => clampAmount(parseNumberInput(r.amount));
@@ -97,6 +97,7 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
   const spokenBase = useRef("");
   const stopButton = useRef<HTMLButtonElement>(null);
   const goButton = useRef<HTMLButtonElement>(null);
+  const micButton = useRef<HTMLButtonElement>(null);
   const listening = voice === "starting" || voice === "on";
 
   const root = useRef<HTMLDivElement>(null);
@@ -227,7 +228,7 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
   const wasListening = useRef(false);
   useLayoutEffect(() => {
     if (listening) stopButton.current?.focus({ preventScroll: true });
-    else if (wasListening.current && step === "write") goButton.current?.focus({ preventScroll: true });
+    else if (wasListening.current && step === "write") (field.current?.value.trim() ? goButton : micButton).current?.focus({ preventScroll: true });
     wasListening.current = listening;
   }, [listening, step]);
 
@@ -260,6 +261,7 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
     speak(next, spokenBase.current);
   }
   function startVoice() {
+    if (!canSpeak) return setProblem(voiceMessage("unavailable"));
     if (!state.settings.voice) {
       setProblem("");
       return setVoice("notice");
@@ -420,6 +422,11 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
                   </div>
                 </div>
               ) : null}
+              {voice === "off" ? (
+                <button type="button" className="lm-x" aria-label={tr("Tutup")} onClick={close}>
+                  <X aria-hidden className="size-5" />
+                </button>
+              ) : null}
               <textarea
                 hidden={voice !== "off"}
                 ref={field}
@@ -453,18 +460,10 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
                           </mark>{" "}
                         </span>
                       ))
-                    : canSpeak
-                      ? tr("Tulis seperti kamu mengucapkannya, atau ketuk mikrofon.")
-                      : tr("Tulis seperti kamu mengucapkannya. Mikrofon di keyboard juga bisa."))}
+                    : tr("Tulis seperti kamu mengucapkannya, atau ketuk mikrofon."))}
               </p>
               {voice === "off" && (text.trim() || previous !== null) ? (
                 <div className="lm-tools">
-                  {canSpeak && text.trim() ? (
-                    <button type="button" className="lm-more" onClick={startVoice}>
-                      <Mic aria-hidden className="size-[17px]" />
-                      {tr("Tambah suara")}
-                    </button>
-                  ) : null}
                   <span aria-hidden />
                   {previous !== null ? (
                     <button
@@ -496,9 +495,16 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
               ) : null}
             </div>
             <div className="lm-row">
-              <button type="button" className="lm-side" aria-label={listening ? tr("Batalkan suara") : tr("Tutup")} onClick={listening ? cancelListening : close}>
-                <X aria-hidden className="size-[22px]" />
-              </button>
+              {listening ? (
+                <button type="button" className="lm-side" aria-label={tr("Batalkan suara")} onClick={cancelListening}>
+                  <X aria-hidden className="size-[22px]" />
+                </button>
+              ) : (
+                // Selalu ada di tempat yang sama. Kalau browsernya tidak mendukung, ketukannya menjelaskan kenapa.
+                <button ref={micButton} type="button" className="lm-go lm-mic" aria-label={text.trim() ? tr("Tambah dengan suara") : tr("Bicara")} disabled={voice === "notice"} onClick={startVoice}>
+                  <Mic aria-hidden className="size-7" />
+                </button>
+              )}
               <div className="lm-stack">
                 <Lumi mood={problem || listening ? "wow" : said.length ? "happy" : "idle"} size={118} fins rise />
                 <Splash width={126} />
@@ -507,12 +513,8 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
                 <button ref={stopButton} type="button" className="lm-go" data-live="" aria-label={tr("Selesai bicara")} onClick={stopListening}>
                   <span aria-hidden className="lm-stop" />
                 </button>
-              ) : canSpeak && !text.trim() ? (
-                <button ref={goButton} type="button" className="lm-go" aria-label={tr("Bicara")} disabled={voice === "notice"} onClick={startVoice}>
-                  <Mic aria-hidden className="size-7" />
-                </button>
               ) : (
-                <button ref={goButton} type="button" className="lm-go" aria-label={tr("Baca kalimatnya")} data-off={said.length ? undefined : ""} onClick={() => read()}>
+                <button ref={goButton} type="button" className="lm-go lm-read" aria-label={tr("Baca kalimatnya")} data-off={said.length ? undefined : ""} onClick={() => read()}>
                   <Check aria-hidden className="size-7" strokeWidth={3} />
                 </button>
               )}

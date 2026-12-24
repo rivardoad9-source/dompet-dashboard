@@ -160,3 +160,6 @@ mengerjakan perubahan UI berikutnya.
   dan muncul lagi sebagai draf setelah back. Sekarang: X atau back saat merekam
   mengembalikan kalimat sebelum bicara, back dari hasil kembali ke kalimat, dan
   menutup layar membuang isinya dengan pilihan Urungkan.
+- Tombol yang hilang terasa seperti bug. Mikrofon tidak lagi disembunyikan saat
+  browser tidak mendukung suara: tombolnya tetap di tempat yang sama dan
+  ketukannya menjelaskan apa yang harus dilakukan.
