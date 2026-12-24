@@ -297,9 +297,10 @@ export function Sheet({
         <div className="dp-no-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pb-2">{children}</div>
 
         {footer ? (
-          <footer className="dp-safe-bottom border-t border-line bg-surface px-5 py-4">{footer}</footer>
+          <footer className="border-t border-line bg-surface px-5 pt-4 pb-[max(env(safe-area-inset-bottom),16px)]">{footer}</footer>
         ) : (
-          <div className="dp-safe-bottom pb-4" />
+          /* Layar pendek: keypad harus muat tanpa digulir. */
+          <div className="pb-[env(safe-area-inset-bottom)] [@media(min-height:700px)]:pb-[max(env(safe-area-inset-bottom),16px)]" />
         )}
       </div>
     </div>,

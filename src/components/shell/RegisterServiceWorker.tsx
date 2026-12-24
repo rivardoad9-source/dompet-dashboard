@@ -25,11 +25,25 @@ export function RegisterServiceWorker() {
      * Muat ulang sekali supaya JS dan CSS yang sedang berjalan ikut versi baru
      * — tanpa ini pengguna melihat cangkang lama sampai menutup aplikasinya.
      * Penjaga `reloading` mencegah putaran muat ulang tanpa henti.
+     *
+     * Pemasangan pertama juga menyalakan event ini, padahal halamannya sudah
+     * versi terbaru: tidak perlu dimuat ulang. Dan selama ada lembar terbuka,
+     * muat ulang ditunda supaya isian pengguna tidak hilang.
      */
+    let controlled = Boolean(navigator.serviceWorker.controller);
+    let waiting = 0;
+    const reload = () => {
+      if (document.querySelector('[role="dialog"]')) waiting = window.setTimeout(reload, 3000);
+      else window.location.reload();
+    };
     const onControllerChange = () => {
+      if (!controlled) {
+        controlled = true;
+        return;
+      }
       if (reloading) return;
       reloading = true;
-      window.location.reload();
+      reload();
     };
 
     const checkForUpdate = () => {
@@ -55,10 +69,14 @@ export function RegisterServiceWorker() {
     };
 
     navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
-    window.addEventListener("load", onLoad);
+    // Efek ini sering baru berjalan setelah `load` lewat. Menunggu event yang
+    // sudah lewat berarti mode offline tidak pernah aktif.
+    if (document.readyState === "complete") onLoad();
+    else window.addEventListener("load", onLoad);
 
     return () => {
       navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
+      window.clearTimeout(waiting);
       window.removeEventListener("load", onLoad);
       document.removeEventListener("visibilitychange", checkForUpdate);
     };

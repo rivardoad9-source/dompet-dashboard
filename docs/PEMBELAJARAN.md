@@ -131,3 +131,24 @@ mengerjakan perubahan UI berikutnya.
 - "Uangnya ke mana" di Beranda: lapisan air (`Ground.tsx`), hitungannya di
   `src/lib/strata.ts`, gerak airnya di `src/lib/water.ts`. Pemilik suka gerak
   yang merespons gulir: halus, dibatasi, lalu berhenti sepenuhnya.
+
+## Lumi dan catat dengan kalimat (24 Desember 2026)
+
+- Maskotnya lumba-lumba, hanya di tombol catat dan layar catat kalimat. Pemilik
+  tidak mau maskot di grafik, dan menolak fitur tarik ke bawah serta Insights.
+- Gambar yang digeser naik turun terasa kaku. Lumi digambar ulang di atas
+  tulang punggung setiap frame (`src/components/lumi/rig.ts`). Suasana hati
+  dicampur dengan bobot, tidak pernah diganti mendadak. Loopnya berhenti saat
+  layar diam supaya tidak menghabiskan baterai.
+- Pembaca kalimat ada di `src/lib/say.ts` (tanpa jaringan, punya tes). Kasus
+  baru ditambahkan ke tesnya dulu. Kategori yang tidak diketahui dibiarkan
+  kosong dan diminta, tidak diisi "Lainnya" diam-diam.
+- Suara dan foto struk belum dibuat: menunggu keputusan pemilik soal privasi
+  dan biaya. Mikrofon di keyboard HP sudah bisa dipakai di layar kalimat.
+- Kelas CSS biasa mengalahkan utilitas Tailwind (yang ada di dalam layer).
+  Kelas area aman pernah menghapus jarak bawah notifikasi, jadi menutupi
+  navigasi. Tulis `env(safe-area-inset-bottom)` langsung di utilitasnya.
+- Efek React bisa berjalan setelah `load`. Service worker tidak pernah terdaftar
+  karena menunggu event itu. Uji offline di browser sungguhan setiap rilis, dan
+  naikkan `CACHE` di `public/sw.js` kalau isinya berubah.
+- Jalankan `npm audit --omit=dev` sebelum rilis.

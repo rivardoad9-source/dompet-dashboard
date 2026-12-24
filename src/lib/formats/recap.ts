@@ -220,7 +220,7 @@ export async function buildRecapImage(input: RecapInput): Promise<Blob> {
   ctx.lineTo(W - 80, footerLine);
   ctx.stroke();
 
-  text(input.name ? `Dompet · ${input.name}` : "Dompet", 96, footerText, 28, 800, brand);
+  text(input.name ? `ZWallet · ${input.name}` : "ZWallet", 96, footerText, 28, 800, brand);
   text(
     tr("{n} transaksi tercatat", { n: input.summary.rows.reduce((s, r) => s + r.txCount, 0) }),
     W - 96,

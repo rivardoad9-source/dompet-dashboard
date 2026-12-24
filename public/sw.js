@@ -6,7 +6,7 @@
  *
  * Bump CACHE when you ship a release so old assets get cleaned up.
  */
-const CACHE = "zwallet-v3";
+const CACHE = "zwallet-v4";
 const OFFLINE_URL = "/";
 const PRECACHE = [
   "/",
@@ -20,39 +20,39 @@ const PRECACHE = [
   "/icons/icon-192.png",
 ];
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE)
-      // A single failed URL shouldn't abort the whole install.
-      .then((cache) => Promise.allSettled(PRECACHE.map((url) => cache.add(url))))
-      .then(() => self.skipWaiting()),
+/**
+ * Simpan halaman beserta JS, CSS, dan font yang disebut di dalamnya. Tanpa
+ * asetnya, halaman yang dibuka saat offline hanya cangkang yang tidak jalan.
+ */
+async function precache() {
+  const cache = await caches.open(CACHE);
+  const assets = new Set();
+  await Promise.allSettled(
+    PRECACHE.map(async (url) => {
+      const response = await fetch(url, { cache: "no-cache" });
+      if (!response.ok) return;
+      const copy = response.clone();
+      if ((response.headers.get("content-type") || "").includes("text/html")) {
+        const html = await response.text();
+        for (const [path] of html.matchAll(/\/_next\/static\/[^"'\\\s)]+/g)) assets.add(path);
+      }
+      await cache.put(url, copy);
+    }),
   );
+  // Satu berkas yang gagal tidak boleh membatalkan seluruh pemasangan.
+  await Promise.allSettled([...assets].map((path) => cache.add(path)));
+}
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
+/* Rilis lama dibuang seluruhnya, jadi berkasnya tidak menumpuk sampai browser membuang data pengguna. */
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      /*
-       * Berkas JS dan CSS Next.js bernama berdasarkan isinya, jadi setiap rilis
-       * menghasilkan nama baru dan yang lama tidak akan pernah diminta lagi.
-       * Tanpa pembersihan ini cache terus menumpuk sisa rilis lama sampai
-       * browser membuangnya paksa — dan yang ikut terbuang bisa jadi data
-       * pengguna. Aset yang masih dipakai akan ter-cache lagi sendiri saat
-       * pertama diminta.
-       */
-      .then(() => caches.open(CACHE))
-      .then((cache) =>
-        cache.keys().then((reqs) =>
-          Promise.all(
-            reqs
-              .filter((req) => !PRECACHE.some((url) => new URL(req.url).pathname === url))
-              .map((req) => cache.delete(req)),
-          ),
-        ),
-      )
       .then(() => self.clients.claim()),
   );
 });
@@ -69,28 +69,39 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy));
+          // Halaman galat server tidak boleh menggantikan salinan yang baik.
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then((cache) => cache.put(url.pathname, copy));
+          }
           return response;
         })
-        .catch(() => caches.match(request).then((hit) => hit ?? caches.match(OFFLINE_URL))),
+        .catch(() => caches.match(url.pathname).then((hit) => hit ?? caches.match(OFFLINE_URL))),
     );
     return;
   }
 
-  // Static assets: cache first, refresh in the background.
+  /*
+   * Berkas bernama isi (`/_next/static`) tidak pernah berubah: ambil dari cache.
+   * Ikon dan manifest boleh berubah, jadi jaringan dulu. Selain itu (misalnya
+   * data pindah halaman Next.js) tidak disentuh sama sekali: versi basi di
+   * tengah rilis baru lebih berbahaya daripada gagal, dan saat offline Next.js
+   * otomatis membuka halamannya lewat jalur navigasi di atas.
+   */
+  const immutable = url.pathname.startsWith("/_next/static/");
+  if (!immutable && !/^\/(icons\/|manifest\.webmanifest$|favicon)/.test(url.pathname)) return;
+
+  const fromNetwork = () =>
+    fetch(request).then((response) => {
+      if (response.ok) {
+        const copy = response.clone();
+        caches.open(CACHE).then((cache) => cache.put(request, copy));
+      }
+      return response;
+    });
   event.respondWith(
-    caches.match(request).then((hit) => {
-      const network = fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => hit);
-      return hit ?? network;
-    }),
+    immutable
+      ? caches.match(request).then((hit) => hit ?? fromNetwork())
+      : fromNetwork().catch(() => caches.match(request).then((hit) => hit ?? Response.error())),
   );
 });

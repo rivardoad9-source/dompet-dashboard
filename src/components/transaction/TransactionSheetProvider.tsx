@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import type { Transaction } from "@/lib/types";
+import { SaySheet } from "./SaySheet";
 import { TransactionSheet } from "./TransactionSheet";
 
 /** Titik layar tempat sheet "mekar" — biasanya pusat tombol catat. */
@@ -25,6 +26,8 @@ interface SheetApi {
   /** Call with no argument to create, or with a transaction to edit it. */
   open: (tx?: Transaction, opts?: { origin?: SheetOrigin; preset?: SheetPreset }) => void;
   close: () => void;
+  /** Catat beberapa sekaligus dari satu kalimat. */
+  say: () => void;
 }
 
 interface Session {
@@ -44,6 +47,7 @@ export function TransactionSheetProvider({ children }: { children: ReactNode }) 
    * mulai dari props, tanpa efek reset.
    */
   const [session, setSession] = useState<Session | null>(null);
+  const [saying, setSaying] = useState<{ key: number; open: boolean } | null>(null);
 
   const api = useMemo<SheetApi>(
     () => ({
@@ -56,10 +60,12 @@ export function TransactionSheetProvider({ children }: { children: ReactNode }) 
           open: true,
         }),
       close: () => setSession((s) => (s ? { ...s, open: false } : s)),
+      say: () => setSaying({ key: Date.now(), open: true }),
     }),
     [],
   );
 
+  const stopSaying = useCallback(() => setSaying((s) => (s ? { ...s, open: false } : s)), []);
   const handleClose = useCallback(() => setSession((s) => (s ? { ...s, open: false } : s)), []);
 
   return (
@@ -75,6 +81,7 @@ export function TransactionSheetProvider({ children }: { children: ReactNode }) 
           preset={session.preset}
         />
       ) : null}
+      {saying ? <SaySheet key={saying.key} open={saying.open} onClose={stopSaying} onGone={() => setSaying((s) => (s?.open ? s : null))} /> : null}
     </Ctx.Provider>
   );
 }

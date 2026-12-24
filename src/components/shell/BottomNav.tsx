@@ -3,7 +3,7 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { revealNav, useScrollState } from "@/lib/hero-bus";
 import { BOUNCE, SPRING } from "@/lib/horizon";
@@ -11,6 +11,38 @@ import { useReducedMotion } from "@/lib/hooks";
 import { isActivePath, PRIMARY_NAV } from "@/lib/nav";
 import { useTransactionSheet } from "@/components/transaction/TransactionSheetProvider";
 import { tr } from "@/lib/i18n";
+import { TX_SAVED } from "@/lib/motion-events";
+import { Lumi, type LumiHandle } from "@/components/lumi/Lumi";
+import type { Mood } from "@/components/lumi/rig";
+
+/** Senang sebentar setelah ada catatan baru, tidur di malam hari. */
+function useLumiMood(): Mood {
+  const [happy, setHappy] = useState(false);
+  const [night, setNight] = useState(false);
+  useEffect(() => {
+    let timer = 0;
+    const cheer = () => {
+      window.clearTimeout(timer);
+      setHappy(true);
+      timer = window.setTimeout(() => setHappy(false), 2600);
+    };
+    // `data-sky` diatur AppShell mengikuti jam; dibaca dari sana supaya langit dan Lumi selalu sepakat.
+    const root = document.documentElement;
+    const look = () => setNight(root.dataset.sky === "night");
+    look();
+    const watch = new MutationObserver(look);
+    watch.observe(root, { attributeFilter: ["data-sky"] });
+    window.addEventListener(TX_SAVED, cheer);
+    return () => {
+      window.clearTimeout(timer);
+      watch.disconnect();
+      window.removeEventListener(TX_SAVED, cheer);
+    };
+  }, []);
+  return happy ? "happy" : night ? "sleep" : "idle";
+}
+
+const HOLD = 420;
 
 /**
  * Kapsul navigasi: empat tab dan tombol catat di tengah, melayang di atas
@@ -35,6 +67,14 @@ export function BottomNav() {
   const fabRef = useRef<HTMLButtonElement>(null);
   const pillRef = useRef<HTMLSpanElement>(null);
   const prevIndex = useRef(-1);
+  const lumi = useRef<LumiHandle>(null);
+  const mood = useLumiMood();
+
+  /* Tahan tombol catat: tulis kalimat. Ketuk biasa tetap langsung ke keypad. */
+  const hold = useRef(0);
+  const held = useRef(false);
+  const release = () => window.clearTimeout(hold.current);
+  useEffect(() => release, []);
 
   const activeIndex = PRIMARY_NAV.findIndex((i) => isActivePath(pathname, i.href));
 
@@ -145,14 +185,42 @@ export function BottomNav() {
         {renderTab(1)}
 
         <button
-          ref={fabRef}
           type="button"
           onClick={() => {
+            lumi.current?.poke();
+            sheet.say();
+          }}
+          aria-label={tr("Catat dengan kalimat")}
+          className="lm-perch"
+        >
+          <Lumi ref={lumi} mood={mood} size={86} rise />
+        </button>
+        <button
+          ref={fabRef}
+          type="button"
+          onPointerDown={(e) => {
+            held.current = false;
+            release();
+            if (e.button) return;
+            hold.current = window.setTimeout(() => {
+              held.current = true;
+              sheet.say();
+            }, HOLD);
+          }}
+          onPointerUp={release}
+          onPointerLeave={release}
+          onPointerCancel={release}
+          onContextMenu={(e) => e.preventDefault()}
+          onClick={() => {
+            if (held.current) {
+              held.current = false;
+              return;
+            }
             const r = fabRef.current?.getBoundingClientRect();
             sheet.open(undefined, r ? { origin: { x: r.left + r.width / 2, y: r.top + r.height / 2 } } : undefined);
           }}
           aria-label={tr("Catat transaksi baru")}
-          className="dp-fab relative z-[2] mx-1 grid size-[58px] shrink-0 cursor-pointer place-items-center rounded-full bg-brand text-on-brand transition-transform duration-150 ease-[var(--ease-out)] active:scale-90"
+          className="dp-fab relative z-[2] mx-1 grid size-[58px] shrink-0 cursor-pointer select-none place-items-center rounded-full bg-brand text-on-brand transition-transform duration-150 ease-[var(--ease-out)] active:scale-90"
         >
           <Plus aria-hidden className="size-6" strokeWidth={2.4} />
         </button>

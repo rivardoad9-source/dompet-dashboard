@@ -237,7 +237,10 @@ export function Topbar() {
           <span id={TOP_ACTION_WIDE} className="contents" />
           <SearchBox />
           <PrivacyToggle />
-          <Button onClick={() => sheet.open()} className="ml-1">
+          <Button variant="secondary" onClick={() => sheet.say()} className="ml-1">
+            {tr("Tulis kalimat")}
+          </Button>
+          <Button onClick={() => sheet.open()}>
             <Plus className="size-4" />
             {tr("Catat Transaksi")}
           </Button>

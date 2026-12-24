@@ -411,6 +411,12 @@ export const actions = {
     update((s) => ({ ...s, transactions: s.transactions.filter((t) => t.id !== id) }));
   },
 
+  /** Membatalkan beberapa catatan yang disimpan sekaligus — satu commit. */
+  deleteTransactions(ids: string[]) {
+    const gone = new Set(ids);
+    update((s) => ({ ...s, transactions: s.transactions.filter((t) => !gone.has(t.id)) }));
+  },
+
   /** Penambahan massal dari importer — satu commit, bukan satu per baris. */
   addTransactions(list: Transaction[]) {
     if (!list.length) return;

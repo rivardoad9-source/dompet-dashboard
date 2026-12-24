@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./horizon.css";
+@import "./lumi.css";
 
 /* ==========================================================================
    DOMPET — Design Tokens
@@ -416,9 +417,6 @@ body {
    -------------------------------------------------------------------------- */
 
 /* Respects the notch / home indicator on installed PWAs */
-.dp-safe-bottom {
-  padding-bottom: max(env(safe-area-inset-bottom), 0px);
-}
 .dp-safe-top {
   padding-top: max(env(safe-area-inset-top), 0px);
 }
@@ -580,7 +578,8 @@ body {
   transition: transform 380ms var(--ease-sheet);
 }
 .dp-dock-wrap[data-away] {
-  transform: translateY(130%);
+  /* Lebih dari tinggi kapsulnya, karena Lumi menyembul di atasnya. */
+  transform: translateY(calc(130% + 56px));
 }
 .dp-dock-icon {
   transition: transform 300ms var(--ease-out);

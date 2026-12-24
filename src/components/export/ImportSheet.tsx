@@ -218,7 +218,7 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
       description={
         sheet
           ? tr("{v0} · {v1} baris terbaca{v2}", { v0: filename, v1: sheet.rows.length, v2: pdf ? tr(" dari {v0} halaman", { v0: pdf.pages }) : "" })
-          : tr("Excel/CSV dari aplikasi lain, rekening koran PDF, atau backup Dompet")
+          : tr("Excel/CSV dari aplikasi lain, rekening koran PDF, atau backup ZWallet")
       }
       size={sheet ? "lg" : "md"}
       footer={
@@ -259,7 +259,7 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
             </span>
             <span className="text-center text-xs leading-relaxed text-ink-muted">
               {tr(
-                "Excel (.xlsx) atau CSV dari aplikasi pencatat keuangan lain, rekening koran PDF dari bank — juga file backup .json dari Dompet.",
+                "Excel (.xlsx) atau CSV dari aplikasi pencatat keuangan lain, rekening koran PDF dari bank — juga file backup .json dari ZWallet.",
               )}
             </span>
           </button>

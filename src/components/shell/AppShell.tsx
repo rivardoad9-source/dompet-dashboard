@@ -39,7 +39,7 @@ function SaveFailedBanner() {
   return (
     <div
       role="alert"
-      className="dp-safe-top sticky top-0 z-30 px-4 py-2.5 text-center"
+      className="sticky top-0 z-30 px-4 pb-2.5 pt-[calc(env(safe-area-inset-top)+10px)] text-center"
       style={{ background: "var(--danger)", color: "var(--on-danger)" }}
     >
       <p className="text-xs font-bold leading-snug">
@@ -71,7 +71,7 @@ function RescueBanner() {
   }
 
   return (
-    <div role="alert" className="dp-safe-top relative z-30 bg-warning-soft px-4 py-3 text-ink">
+    <div role="alert" className="relative z-30 bg-warning-soft px-4 pb-3 pt-[calc(env(safe-area-inset-top)+12px)] text-ink">
       <p className="mx-auto max-w-[560px] text-[13px] leading-snug">
         <b className="font-semibold">{tr("Ada catatan yang tidak bisa dibaca.")}</b>{" "}
         {tr("Isi aslinya masih tersimpan di perangkat ini. Unduh salinannya supaya tidak hilang.")}
