@@ -72,9 +72,9 @@ export function BillLine({ bills, now, onOpen }: { bills: BillStatus[]; now: Dat
             key={b.key}
             type="button"
             className="hz-tag"
-            data-paid={b.paid || undefined}
+            data-paid={b.paidOn ? true : undefined}
             style={{ left: x[i], height: 52 + Math.sqrt(b.amount / max) * 50, ["--i" as string]: i }}
-            aria-label={tr("{v0}, tanggal {v1}, {v2}", { v0: b.name, v1: dayIn(b.day, now), v2: b.paid ? tr("lunas") : tr("belum dibayar") })}
+            aria-label={tr("{v0}, tanggal {v1}, {v2}", { v0: b.name, v1: dayIn(b.day, now), v2: b.paidOn ? tr("lunas") : tr("belum dibayar") })}
             onClick={() => onOpen(b.key)}
           >
             <Icon aria-hidden className="size-[17px]" />

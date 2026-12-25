@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { lens } from "@/lib/glass";
 
 export const TOP_ACTION = "zw-top-action";
 export const TOP_ACTION_WIDE = "zw-top-action-wide";
@@ -17,7 +18,7 @@ export function TopAction({ label, onClick, children }: { label: string; onClick
   const phone = useSyncExternalStore(none, () => document.getElementById(TOP_ACTION), () => null);
   const wide = useSyncExternalStore(none, () => document.getElementById(TOP_ACTION_WIDE), () => null);
   const button = (
-    <button type="button" className="hz-ib" aria-label={label} onClick={onClick}>
+    <button ref={lens} type="button" className="hz-ib zg" aria-label={label} onClick={onClick}>
       {children}
     </button>
   );

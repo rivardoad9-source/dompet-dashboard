@@ -9,7 +9,6 @@ import type { Transaction, TxType } from "./types";
  * selalu ditandai di layar, dan tanpa petunjuk yang cukup hasilnya null.
  */
 
-const DAY = 86_400_000;
 const daysAgo = (now: Date, n: number) => toISO(new Date(now.getFullYear(), now.getMonth(), now.getDate() - n));
 export const hourOf = (d: Date) => d.getHours() + d.getMinutes() / 60;
 
@@ -35,16 +34,30 @@ export function categoryFromNote(transactions: Transaction[], type: TxType, note
   return last && known ? last.categoryId : null;
 }
 
-const WORDS: Record<string, string> = {
-  makanan: "kopi|coffee|nasi|makan|mie|bakmi|ayam|bakso|sate|snack|jajan|lunch|dinner|breakfast|minum|warteg|padang",
-  transport: "gojek|grab|ojek|ojol|bensin|fuel|pertalite|parkir|parking|tol|bus|kereta|krl|mrt|maxim",
-  tagihan: "listrik|electricity|wifi|internet|pulsa|kuota|kos|sewa|rent|pdam|token",
-  hiburan: "film|cinema|bioskop|game|konser|spotify|netflix",
-  belanja: "baju|shopee|tokopedia|sepatu|kaos",
-  kesehatan: "obat|dokter|apotek|pharmacy|gym|vitamin|bpjs",
-  pendidikan: "buku|book|print|fotokopi|kuliah|kursus|course",
-};
-const RULES = Object.entries(WORDS).map(([id, words]) => [id, new RegExp(`\\b(${words})\\b`)] as const);
+/* Diperiksa berurutan: "cicilan motor" itu tagihan, "tiket kereta" itu transport, "grab food" itu makanan. */
+const WORDS: Array<[id: string, words: string]> = [
+  ["tagihan", "cicilan|angsuran|kredit|asuransi|pajak|iuran|insurance|subscription|langganan"],
+  ["kesehatan", "obat|dokter|dentist|doctor|apotek|apotik|pharmacy|medicine|klinik|clinic|puskesmas|hospital|rumah sakit|gigi|periksa|gym|fitness|vitamin|bpjs|masker"],
+  ["pendidikan", "buku|book|books|print|fotokopi|fotocopy|kuliah|kursus|course|spp|ukt|les|sekolah|school|tuition|udemy|pulpen|alat tulis|skripsi"],
+  [
+    "makanan",
+    "kopi|ngopi|ngemil|pempek|lontong|steak|seafood|coffee|teh|tea|jus|juice|boba|susu|milk|es|nasi|nasgor|nasduk|makan|sarapan|bubur|mie|mi|indomie|bakmi|ramen|sushi|pizza|burger|kfc|mcd|starbucks|ayam|geprek|lele|ikan|daging|telur|telor|tempe|bakso|soto|sate|seblak|cilok|cireng|batagor|siomay|martabak|gorengan|roti|kue|cake|pecel|rendang|rujak|snack|jajan|lunch|dinner|breakfast|brunch|food|gofood|minum|warteg|warung|warkop|padang|cafe|kafe|resto|restoran|restaurant|pasar|sayur|buah(?! buku)|beras|sembako|groceries|grocery|galon|aqua",
+  ],
+  [
+    "transport",
+    "gojek|gocar|goride|grab|grabcar|uber|taxi|taksi|ojek|ojol|maxim|indrive|angkot|bensin|fuel|petrol|pertalite|pertamax|solar|bbm|parkir|parking|tol|toll|bus|busway|transjakarta|kereta|train|krl|mrt|lrt|pesawat|flight|travel|tambal ban|ban|oli|servis motor|servis mobil|service motor|service mobil|motor|mobil",
+  ],
+  ["tagihan", "listrik|electricity|wifi|internet|pulsa|kuota|paket data|kos|kost|kosan|kontrakan|sewa|rent|pdam|token|gas|elpiji|lpg|indihome|figma|canva|chatgpt|claude|icloud|hosting|domain"],
+  ["hiburan", "nonton|film|movie|movies|cinema|bioskop|game|steam|konser|concert|spotify|netflix|disney|youtube|karaoke|museum|wisata|liburan|hotel|futsal|billiard|tiket|ticket|tickets"],
+  [
+    "belanja",
+    "belanja|shopping|baju|celana|jaket|kaos|shirt|clothes|sepatu|shoes|sandal|tas|shopee|tokopedia|lazada|blibli|indomaret|indomart|alfamart|alfamidi|supermarket|skincare|makeup|parfum|sabun|sampo|shampoo|odol|deterjen|tisu|popok|pampers|laptop|handphone|hp|charger|headset|keyboard|ongkir",
+  ],
+  ["lainnya", "sedekah|infaq|infak|zakat|donasi|donation|kondangan|sumbangan"],
+];
+const RULES = WORDS.map(([id, words]) => [id, new RegExp(`\\b(?:${words})\\b`)] as const);
+/** "kopii" dan "makaan" tetap terbaca. */
+const plainSpelling = (s: string) => s.replace(/([a-z])\1+/g, "$1");
 
 /**
  * Kategori yang paling mungkin: catatan yang sama, lalu kata umum, lalu
@@ -60,7 +73,7 @@ export function guessCategory(
   if (exact) return exact;
   const note = form.note.trim().toLowerCase();
   if (note.length > 2 && form.type === "out") {
-    const hit = RULES.find(([, re]) => re.test(note));
+    const hit = RULES.find(([, re]) => re.test(note)) ?? RULES.find(([, re]) => re.test(plainSpelling(note)));
     if (hit) return hit[0];
   }
   if (!form.amount) return null;
@@ -133,10 +146,4 @@ export function missedDay(transactions: Transaction[], noSpend: string[] = [], n
     if (transactions.some((t) => t.date < d)) return d;
   }
   return null;
-}
-
-/** Uang fisik perlu dicocokkan lagi setelah seminggu. */
-export function cashCheckDue(checkedAt: string | undefined, now = new Date()): boolean {
-  if (!checkedAt) return true;
-  return now.getTime() - new Date(`${checkedAt}T00:00:00`).getTime() >= 7 * DAY;
 }

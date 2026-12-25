@@ -169,3 +169,25 @@ mengerjakan perubahan UI berikutnya.
 - Tombol yang hilang terasa seperti bug. Mikrofon tidak lagi disembunyikan saat
   browser tidak mendukung suara: tombolnya tetap di tempat yang sama dan
   ketukannya menjelaskan apa yang harus dilakukan.
+
+## Tombol kaca, menu Lumi, dan simulasi 20 orang (25 Desember 2026)
+
+- Tombol kaca: kelas `zg` (`src/app/glass.css`), perilakunya di
+  `src/lib/glass.ts`. Pembiasan hanya di Chromium, mulai 700 ms setelah tombol
+  dipasang (kalau tidak, animasi buka detail tersendat), dan mati sendiri kalau
+  gulirnya lambat. Di atas putih kaca butuh sedikit warna.
+- Layar Lumi dibuka dengan tiga pilihan: struk, ucapkan, ketik. Pemilik tidak mau
+  keyboard muncul sendiri. Keyboard hanya boleh muncul setelah "Ketik" atau
+  "Ubah kalimat" (`wantKeys`), tidak saat kembali dari langkah lain.
+- Lumi dipasang sekali untuk semua langkah dan meluncur (`useGlide`). Lumi di
+  tombol + berhenti digambar selama layar itu terbuka.
+- Menahan tombol lalu melepas jari di atas layar yang baru muncul ikut menekan
+  tombol di bawah jari. `swallowRelease` membuang ketukan itu.
+- Pertanyaan "Ada Rp X di dompetmu?" dihapus dari Beranda karena mengganggu.
+  Hitung uang tetap ada di Pengaturan dan di balik ikon (?).
+- Simulasi 20 orang dengan kalimat masing-masing menemukan yang tidak terlihat
+  dari tes fitur: uang masuk tercatat keluar, "2x35rb", "sejuta dua ratus",
+  "tadi malam", dan tagihan baru yang langsung "telat". Ukur pembaca kalimat
+  dengan kalimat yang belum pernah dilihat, bukan yang dipakai saat memperbaiki.
+- Jatah nol harus menyebut sebabnya. "Pas habis untuk hari ini" salah kalau
+  jatahnya memang sudah nol sejak pagi.

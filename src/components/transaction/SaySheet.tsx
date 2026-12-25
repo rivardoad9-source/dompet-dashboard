@@ -1,12 +1,13 @@
 "use client";
 
-import { Camera, Check, Images, Mic, RotateCcw, Trash2, X } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { Camera, Check, ChevronLeft, Images, Keyboard, Mic, RotateCcw, ScanText, Trash2, X, type LucideIcon } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { Lumi, Splash } from "@/components/lumi/Lumi";
 import { useToast } from "@/components/ui/Toast";
 import { categoriesOfType, getCategory, shortLabel } from "@/lib/categories";
 import { clampAmount, dateInline, formatIDR, formatNumberInput, parseNumberInput, shiftDay, todayISO } from "@/lib/format";
+import { SPRING } from "@/lib/horizon";
 import { useReducedMotion } from "@/lib/hooks";
 import { tr } from "@/lib/i18n";
 import { newId } from "@/lib/ids";
@@ -89,6 +90,44 @@ function Marked({ text }: { text: string }) {
   );
 }
 
+/** Meluncur dari kotak lamanya ke tempat baru, juga kalau luncuran sebelumnya belum selesai. */
+function useGlide(reduced: boolean) {
+  const el = useRef<HTMLDivElement>(null);
+  const last = useRef<DOMRect | null>(null);
+  const run = useRef<Animation | null>(null);
+  const glide = useCallback(() => {
+    const node = el.current;
+    if (!node) {
+      last.current = null;
+      return;
+    }
+    const mid = run.current?.playState === "running" ? new DOMMatrix(getComputedStyle(node).transform) : null;
+    run.current?.cancel();
+    const now = node.getBoundingClientRect();
+    const was = last.current;
+    last.current = now;
+    if (!was || reduced || !now.width) return;
+    const x = was.x + (mid?.e ?? 0) - now.x;
+    const y = was.y + (mid?.f ?? 0) - now.y;
+    const k = (was.width * (mid?.a ?? 1)) / now.width;
+    if (Math.abs(x) + Math.abs(y) < 1 && Math.abs(k - 1) < 0.01) return;
+    run.current = node.animate([{ transform: `translate(${x}px, ${y}px) scale(${k})` }, { transform: "none" }], { duration: 560, easing: SPRING });
+  }, [reduced]);
+  return [el, glide] as const;
+}
+
+/** Satu pilihan di menu: bulatan kaca dengan namanya. */
+function Pick({ icon: Icon, label, main, ref, onClick }: { icon: LucideIcon; label: string; main?: boolean; ref?: Ref<HTMLButtonElement>; onClick: () => void }) {
+  return (
+    <button ref={ref} type="button" className="lm-o" data-main={main ? "" : undefined} onClick={onClick}>
+      <span className={main ? "zg zg-blue" : "zg zg-dark"}>
+        <Icon aria-hidden className={main ? "size-8" : "size-[26px]"} strokeWidth={1.8} />
+      </span>
+      {label}
+    </button>
+  );
+}
+
 /**
  * Catat beberapa sekaligus dari satu kalimat: tulis, Lumi memilah, periksa,
  * simpan. Pembacaannya di perangkat (`lib/say.ts`), dan tidak ada yang
@@ -102,6 +141,8 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
   const [text, setText] = useState(() => draft);
   /** Isi kalimat sebelum ucapan terakhir atau sebelum dihapus. */
   const [previous, setPrevious] = useState<string | null>(null);
+  /** Pilihan cara mencatat. Keyboard hanya muncul setelah "Ketik" diketuk. */
+  const [mode, setMode] = useState<"menu" | "photo" | "type">("menu");
   const [step, setStep] = useState<"write" | "catch" | "scan" | "check">("write");
   const [rows, setRows] = useState<Row[]>([]);
   const [fixing, setFixing] = useState<string | null>(null);
@@ -117,12 +158,17 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
   const goButton = useRef<HTMLButtonElement>(null);
   const micButton = useRef<HTMLButtonElement>(null);
   const listening = voice === "starting" || voice === "on";
+  const typing = mode === "type" || previous !== null || !!text.trim();
+  const menu = step === "write" && voice === "off" && !typing;
+  /** Permintaan fokus yang datang dari ketukan pengguna, jadi keyboard boleh muncul. */
+  const wantKeys = useRef(false);
 
   const root = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const done = useRef(false);
+  const [stack, glide] = useGlide(reduced);
 
   const said = step === "write" ? parseSaid(text, todayISO(), readState().transactions) : [];
 
@@ -169,9 +215,10 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
     onClose();
   }, [onClose, text, toast, sheet]);
   useBackToClose(open, close);
-  /* Back mundur satu langkah dulu: dari hasil ke kalimat, dari merekam ke sebelum merekam. */
-  const inner = open && (voice !== "off" || step === "check" || step === "scan");
-  useBackToClose(inner, stepBack);
+  /* Back mundur satu langkah dulu: dari hasil ke kalimat, dari merekam ke sebelum merekam, lalu ke menu. */
+  const depth = !open ? 0 : (typing || mode === "photo" ? 1 : 0) + (voice !== "off" || step === "check" || step === "scan" ? 1 : 0);
+  useBackToClose(depth > 0, stepBack);
+  useBackToClose(depth > 1, stepBack);
 
   /* Ikut bagian layar yang tidak tertutup keyboard. */
   useLayoutEffect(() => {
@@ -181,6 +228,7 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
       frame.current.style.height = `${view.height}px`;
       frame.current.style.transform = `translateY(${view.offsetTop}px)`;
       frame.current.toggleAttribute("data-tight", view.height < 520);
+      glide();
     };
     fit();
     view?.addEventListener("resize", fit);
@@ -189,18 +237,17 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
       view?.removeEventListener("resize", fit);
       view?.removeEventListener("scroll", fit);
     };
-  }, []);
+  }, [glide]);
+  useLayoutEffect(glide, [glide, step, mode, voice, typing]);
 
-  /* Masuk, fokus, dan kunci gulir. Fokus di layout effect supaya masih dalam ketukan pengguna (iOS). */
+  /* Masuk, fokus, dan kunci gulir. Fokusnya ke tombol, bukan ke kolom teks: keyboard tidak boleh muncul sendiri. */
   useLayoutEffect(() => {
     if (!open) return;
-    const start = draft;
     draft = "";
     const before = document.activeElement as HTMLElement | null;
     const { overflow } = document.body.style;
     document.body.style.overflow = "hidden";
-    field.current?.focus({ preventScroll: true });
-    field.current?.setSelectionRange(start.length, start.length);
+    (micButton.current ?? goButton.current)?.focus({ preventScroll: true });
     root.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-out" });
     return () => {
       document.body.style.overflow = overflow;
@@ -215,9 +262,11 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
   useEffect(() => {
     if (open) return;
     root.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: "ease-out", fill: "forwards" });
+    // Isinya ikut turun ke tombol +, tempat Lumi berasal.
+    if (!reduced) frame.current?.animate([{ translate: "0 0", scale: "1" }, { translate: "0 36px", scale: "0.96" }], { duration: 210, easing: "ease-in", fill: "forwards" });
     const t = window.setTimeout(() => gone.current(), 210);
     return () => window.clearTimeout(t);
-  }, [open]);
+  }, [open, reduced]);
 
   useEffect(() => {
     if (step !== "catch") return;
@@ -225,18 +274,24 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
     return () => window.clearTimeout(t);
   }, [step, reduced]);
   const scanStop = useRef<HTMLButtonElement>(null);
-  const cameFrom = useRef(step);
+  const cameFrom = useRef({ step, mode });
   useLayoutEffect(() => {
     if (step === "check") heading.current?.focus({ preventScroll: true });
     if (step === "scan") scanStop.current?.focus({ preventScroll: true });
-    if (step === "write" && cameFrom.current !== "write") field.current?.focus({ preventScroll: true });
-    cameFrom.current = step;
-  }, [step]);
+    if (wantKeys.current && field.current) {
+      // Di layout effect supaya masih dalam ketukan pengguna; iOS menolak keyboard di luar itu.
+      const end = field.current.value.length;
+      field.current.focus({ preventScroll: true });
+      field.current.setSelectionRange(end, end);
+    } else if (step === "write" && (cameFrom.current.step !== "write" || cameFrom.current.mode !== mode)) (goButton.current ?? micButton.current)?.focus({ preventScroll: true });
+    wantKeys.current = false;
+    cameFrom.current = { step, mode };
+  }, [step, mode, voice]);
 
   function onKeyDown(e: React.KeyboardEvent) {
     if (e.key === "Escape") {
       e.stopPropagation();
-      if (inner) stepBack();
+      if (depth) stepBack();
       else close();
     }
     if (e.key !== "Tab" || !root.current) return;
@@ -277,7 +332,11 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
     setProblem("");
     setVoice("starting");
     const before = base.trim();
-    const joined = (heard: string) => [before, heard].filter(Boolean).join(/[,;.]$/.test(before) ? " " : ", ").slice(0, MAX_TEXT);
+    const joined = (heard: string) =>
+      [before, heard]
+        .filter(Boolean)
+        .join(/[,;.]$/.test(before) ? " " : ", ")
+        .slice(0, MAX_TEXT);
     session.current = listen(spoken, {
       ready: () => setVoice("on"),
       text: (heard) => setText(joined(heard)),
@@ -324,10 +383,18 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
   function stepBack() {
     if (listening) cancelListening();
     else if (voice === "notice") setVoice("off");
-    else {
+    else if (step !== "write") {
       scanRun.current++;
       setStep("write");
-    }
+    } else if (text.trim()) close();
+    else choose("menu");
+  }
+  function choose(next: typeof mode) {
+    wantKeys.current = next === "type";
+    setProblem("");
+    setPrevious(null);
+    setVoice("off");
+    setMode(next);
   }
 
   async function readPhoto(e: React.ChangeEvent<HTMLInputElement>) {
@@ -350,10 +417,8 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
       if (!current()) return;
       const past = readState().transactions;
       const amount = found.total ?? 0;
-      const fromText = parseSaid(text, todayISO(), past).map(rowOf);
       setScan(found);
       setRows([
-        ...fromText,
         {
           id: newId(),
           type: "out",
@@ -377,7 +442,6 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
     const said = parseSaid(from, todayISO(), readState().transactions);
     if (!said.length) {
       setProblem(tr("Perlu minimal satu nominal, misalnya “kopi 18 ribu”."));
-      if (from === text) field.current?.focus();
       return;
     }
     setRows(said.map(rowOf));
@@ -455,207 +519,222 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
       onKeyDown={onKeyDown}
       onClick={(e) => {
         if (step !== "write" || (e.target !== e.currentTarget && e.target !== frame.current)) return;
-        if (inner) stepBack();
+        if (depth) stepBack();
         else close();
       }}
     >
       <input ref={camera} type="file" accept="image/*" capture="environment" hidden tabIndex={-1} aria-hidden onChange={readPhoto} />
       <input ref={gallery} type="file" accept="image/*" hidden tabIndex={-1} aria-hidden onChange={readPhoto} />
       <div ref={frame} className="lm-frame">
-        {step === "write" ? (
+        {step === "check" ? null : menu ? (
           <>
-            <div className="lm-bubble">
-              {voice === "notice" ? (
-                <div className="lm-notice">
-                  <h2>{tr("Bicara ke Lumi")}</h2>
-                  <p>{tr("Suaramu diubah jadi teks oleh layanan suara browsermu, biasanya di server Google atau Apple. ZWallet tidak merekam atau menyimpan suaramu.")}</p>
-                  <div>
-                    <button type="button" onClick={() => setVoice("off")}>
-                      {tr("Ketik saja")}
-                    </button>
-                    <button
-                      type="button"
-                      data-main=""
-                      data-autofocus
-                      onClick={() => {
-                        actions.setSettings({ voice: lang });
-                        speak(lang);
-                      }}
-                    >
-                      {tr("Pakai suara")}
-                    </button>
-                  </div>
-                </div>
-              ) : null}
-              {listening ? (
-                <div className="lm-listen">
-                  <p className="lm-live">{text ? <Marked text={text} /> : voice === "on" ? tr("Aku dengarkan…") : tr("Menyiapkan mikrofon…")}</p>
-                  <div aria-hidden className="lm-waves" data-on={voice === "on" ? "" : undefined}>
-                    {Array.from({ length: 19 }, (_, i) => (
-                      <i key={i} style={{ "--k": (0.3 + Math.abs(Math.sin(i * 1.9)) * 0.7).toFixed(2), "--at": `${-((i * 0.137) % 0.9).toFixed(2)}s` } as CSSProperties} />
-                    ))}
-                  </div>
-                  <div role="radiogroup" aria-label={tr("Bahasa yang diucapkan")} className="lm-chips lm-lang">
-                    {(["id", "en"] as const).map((l) => (
-                      <button key={l} type="button" role="radio" aria-checked={l === lang} onClick={() => switchLanguage(l)}>
-                        {l === "id" ? "Indonesia" : "English"}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="lm-tools" data-center="">
-                    <button type="button" onClick={startOver}>
-                      <RotateCcw aria-hidden className="size-[17px]" />
-                      {tr("Ulang dari awal")}
-                    </button>
-                  </div>
-                </div>
-              ) : null}
-              {voice === "off" ? (
-                <button type="button" className="lm-x" aria-label={tr("Tutup")} onClick={close}>
-                  <X aria-hidden className="size-5" />
-                </button>
-              ) : null}
-              <textarea
-                hidden={voice !== "off"}
-                ref={field}
-                value={text}
-                maxLength={MAX_TEXT}
-                enterKeyHint="done"
-                autoComplete="off"
-                aria-label={tr("Apa saja yang kamu belanjakan?")}
-                placeholder={tr("Nasi padang 25 ribu, gojek 14rb, kopi 18k")}
-                onChange={(e) => {
-                  setProblem("");
-                  setPrevious(null);
-                  setText(e.target.value);
-                }}
-                onKeyDown={(e) => {
-                  // Enter milik keyboard yang sedang menyusun kata (IME) bukan perintah.
-                  if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
-                  e.preventDefault();
-                  read();
-                }}
-              />
-              <p className="lm-heard" role="status" hidden={voice !== "off"} data-bad={problem ? "" : undefined}>
-                {problem ||
-                  (said.length
-                    ? said.map((s, i) => (
-                        <span key={i}>
-                          {s.note || getCategory(s.categoryId || (s.type === "in" ? "lain-masuk" : "lainnya")).label}{" "}
-                          <mark>
-                            {s.type === "in" ? "+" : ""}
-                            {s.amount.toLocaleString("id-ID")}
-                          </mark>{" "}
-                        </span>
-                      ))
-                    : tr("Tulis seperti kamu mengucapkannya, atau ketuk mikrofon."))}
-              </p>
-              {voice === "off" ? (
-                <div className="lm-tools">
-                  <button type="button" onClick={() => camera.current?.click()}>
-                    <Camera aria-hidden className="size-[17px]" />
-                    {tr("Foto struk")}
-                  </button>
-                  <button type="button" aria-label={tr("Pilih foto struk dari galeri")} onClick={() => gallery.current?.click()}>
-                    <Images aria-hidden className="size-[17px]" />
-                  </button>
-                  <span aria-hidden />
-                  {previous !== null ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setProblem("");
-                        setText(previous);
-                        setPrevious(null);
-                      }}
-                    >
-                      <RotateCcw aria-hidden className="size-[17px]" />
-                      {tr("Urungkan")}
-                    </button>
-                  ) : null}
-                  {text.trim() ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setProblem("");
-                        setPrevious(text);
-                        setText("");
-                      }}
-                    >
-                      <Trash2 aria-hidden className="size-[17px]" />
-                      {tr("Hapus semua isi")}
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
+            <button type="button" className="lm-close zg zg-dark" aria-label={tr("Tutup")} onClick={close}>
+              <X aria-hidden className="size-[21px]" />
+            </button>
+            <div key={mode} className="lm-q">
+              <p>{mode === "photo" ? tr("Struknya di mana?") : tr("Kamu beli apa?")}</p>
+              <small role="status">{problem}</small>
             </div>
+          </>
+        ) : step === "write" ? (
+          <div className="lm-bubble">
+            {voice === "notice" ? (
+              <div className="lm-notice">
+                <h2>{tr("Bicara ke Lumi")}</h2>
+                <p>{tr("Suaramu diubah jadi teks oleh layanan suara browsermu, biasanya di server Google atau Apple. ZWallet tidak merekam atau menyimpan suaramu.")}</p>
+                <div>
+                  <button type="button" onClick={() => choose("type")}>
+                    {tr("Ketik saja")}
+                  </button>
+                  <button
+                    type="button"
+                    data-main=""
+                    data-autofocus
+                    onClick={() => {
+                      actions.setSettings({ voice: lang });
+                      speak(lang);
+                    }}
+                  >
+                    {tr("Pakai suara")}
+                  </button>
+                </div>
+              </div>
+            ) : null}
+            {listening ? (
+              <div className="lm-listen">
+                <p className="lm-live">{text ? <Marked text={text} /> : voice === "on" ? tr("Aku dengarkan…") : tr("Menyiapkan mikrofon…")}</p>
+                <div aria-hidden className="lm-waves" data-on={voice === "on" ? "" : undefined}>
+                  {Array.from({ length: 19 }, (_, i) => (
+                    <i key={i} style={{ "--k": (0.3 + Math.abs(Math.sin(i * 1.9)) * 0.7).toFixed(2), "--at": `${-((i * 0.137) % 0.9).toFixed(2)}s` } as CSSProperties} />
+                  ))}
+                </div>
+                <div role="radiogroup" aria-label={tr("Bahasa yang diucapkan")} className="lm-chips lm-lang">
+                  {(["id", "en"] as const).map((l) => (
+                    <button key={l} type="button" role="radio" aria-checked={l === lang} onClick={() => switchLanguage(l)}>
+                      {l === "id" ? "Indonesia" : "English"}
+                    </button>
+                  ))}
+                </div>
+                <div className="lm-tools" data-center="">
+                  <button type="button" onClick={startOver}>
+                    <RotateCcw aria-hidden className="size-[17px]" />
+                    {tr("Ulang dari awal")}
+                  </button>
+                </div>
+              </div>
+            ) : null}
+            {voice === "off" ? (
+              <button type="button" className="lm-x" aria-label={tr("Tutup")} onClick={close}>
+                <X aria-hidden className="size-5" />
+              </button>
+            ) : null}
+            <textarea
+              hidden={voice !== "off"}
+              ref={field}
+              value={text}
+              maxLength={MAX_TEXT}
+              enterKeyHint="done"
+              autoComplete="off"
+              aria-label={tr("Apa saja yang kamu belanjakan?")}
+              placeholder={tr("Nasi padang 25 ribu, gojek 14rb, kopi 18k")}
+              onChange={(e) => {
+                setProblem("");
+                setPrevious(null);
+                setMode("type");
+                setText(e.target.value);
+              }}
+              onKeyDown={(e) => {
+                // Enter milik keyboard yang sedang menyusun kata (IME) bukan perintah.
+                if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                e.preventDefault();
+                read();
+              }}
+            />
+            <p className="lm-heard" role="status" hidden={voice !== "off"} data-bad={problem ? "" : undefined}>
+              {problem ||
+                (said.length
+                  ? said.map((s, i) => (
+                      <span key={i}>
+                        {s.note || getCategory(s.categoryId || (s.type === "in" ? "lain-masuk" : "lainnya")).label}{" "}
+                        <mark>
+                          {s.type === "in" ? "+" : ""}
+                          {s.amount.toLocaleString("id-ID")}
+                        </mark>{" "}
+                      </span>
+                    ))
+                  : tr("Tulis seperti kamu mengucapkannya, atau ketuk mikrofon."))}
+            </p>
+            {voice === "off" && (previous !== null || text.trim()) ? (
+              <div className="lm-tools">
+                {previous !== null ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProblem("");
+                      setText(previous);
+                      setPrevious(null);
+                    }}
+                  >
+                    <RotateCcw aria-hidden className="size-[17px]" />
+                    {tr("Urungkan")}
+                  </button>
+                ) : null}
+                {text.trim() ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProblem("");
+                      setPrevious(text);
+                      setText("");
+                    }}
+                  >
+                    <Trash2 aria-hidden className="size-[17px]" />
+                    {tr("Hapus semua isi")}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        ) : step === "scan" ? (
+          <div className="lm-photo">
+            {/* eslint-disable-next-line @next/next/no-img-element -- foto lokal, tidak lewat server */}
+            {photo ? <img src={photo} alt="" /> : null}
+            <i aria-hidden />
+          </div>
+        ) : (
+          <div className="lm-bubble lm-said">
+            <Marked text={text} />
+          </div>
+        )}
+
+        {/* Lumi dipasang sekali untuk semua langkah, supaya ia meluncur dan bukan muncul ulang. */}
+        {step === "check" ? null : (
+          <>
             <div className="lm-row">
-              {listening ? (
-                <button type="button" className="lm-side" aria-label={tr("Batalkan suara")} onClick={cancelListening}>
+              {step === "scan" ? (
+                <button ref={scanStop} type="button" className="lm-side zg zg-dark" aria-label={tr("Batalkan foto")} onClick={stepBack}>
                   <X aria-hidden className="size-[22px]" />
                 </button>
-              ) : (
+              ) : listening ? (
+                <button type="button" className="lm-side zg zg-dark" aria-label={tr("Batalkan suara")} onClick={cancelListening}>
+                  <X aria-hidden className="size-[22px]" />
+                </button>
+              ) : step === "write" && !menu && voice === "off" ? (
                 // Selalu ada di tempat yang sama. Kalau browsernya tidak mendukung, ketukannya menjelaskan kenapa.
-                <button ref={micButton} type="button" className="lm-go lm-mic" aria-label={text.trim() ? tr("Tambah dengan suara") : tr("Bicara")} disabled={voice === "notice"} onClick={startVoice}>
+                <button ref={micButton} type="button" className="lm-go lm-mic zg zg-blue" aria-label={text.trim() ? tr("Tambah dengan suara") : tr("Bicara")} onClick={startVoice}>
                   <Mic aria-hidden className="size-7" />
                 </button>
-              )}
-              <div className="lm-stack">
-                <Lumi mood={problem || listening ? "wow" : said.length ? "happy" : "idle"} size={118} fins rise />
-                <Splash width={126} />
+              ) : null}
+              <div key="lumi" ref={stack} className="lm-glide">
+                <div className="lm-stack">
+                  <Lumi mood={step !== "write" ? "think" : problem || listening || mode === "photo" ? "wow" : said.length ? "happy" : "idle"} size={menu ? 150 : 118} fins rise />
+                  {step === "catch" ? [0, 1, 2].map((i) => <i key={i} aria-hidden className="lm-coin" style={{ "--at": `${i * -0.4}s` } as CSSProperties} />) : null}
+                  <Splash key="splash" width={menu ? 160 : 126} />
+                </div>
               </div>
-              {listening ? (
-                <button ref={stopButton} type="button" className="lm-go" data-live="" aria-label={tr("Selesai bicara")} onClick={stopListening}>
+              {step === "scan" ? (
+                <span aria-hidden className="lm-side lm-ghost" />
+              ) : listening ? (
+                <button ref={stopButton} type="button" className="lm-go zg zg-blue" data-live="" aria-label={tr("Selesai bicara")} onClick={stopListening}>
                   <span aria-hidden className="lm-stop" />
                 </button>
-              ) : (
-                <button ref={goButton} type="button" className="lm-go lm-read" aria-label={tr("Baca kalimatnya")} data-off={said.length ? undefined : ""} onClick={() => read()}>
+              ) : step === "write" && !menu && voice === "off" ? (
+                <button ref={goButton} type="button" className={said.length ? "lm-go lm-read zg zg-blue" : "lm-go lm-read zg zg-dark"} aria-label={tr("Baca kalimatnya")} onClick={() => read()}>
                   <Check aria-hidden className="size-7" strokeWidth={3} />
                 </button>
-              )}
+              ) : null}
             </div>
-          </>
-        ) : step === "scan" ? (
-          <>
-            <div className="lm-photo">
-              {/* eslint-disable-next-line @next/next/no-img-element -- foto lokal, tidak lewat server */}
-              {photo ? <img src={photo} alt="" /> : null}
-              <i aria-hidden />
-            </div>
-            <div className="lm-row">
-              <button ref={scanStop} type="button" className="lm-side" aria-label={tr("Batalkan foto")} onClick={stepBack}>
-                <X aria-hidden className="size-[22px]" />
-              </button>
-              <div className="lm-stack">
-                <Lumi mood="think" size={118} fins />
-                <Splash width={126} />
+            {menu ? (
+              <div key={mode} className="lm-picks">
+                {mode === "photo" ? (
+                  <>
+                    <Pick icon={Images} label={tr("Galeri")} onClick={() => gallery.current?.click()} />
+                    <Pick ref={micButton} main icon={Camera} label={tr("Kamera")} onClick={() => camera.current?.click()} />
+                    <Pick icon={ChevronLeft} label={tr("Kembali")} onClick={() => choose("menu")} />
+                  </>
+                ) : (
+                  <>
+                    <Pick icon={ScanText} label={tr("Struk")} onClick={() => choose("photo")} />
+                    <Pick ref={micButton} main icon={Mic} label={tr("Ucapkan")} onClick={startVoice} />
+                    <Pick icon={Keyboard} label={tr("Ketik")} onClick={() => choose("type")} />
+                  </>
+                )}
               </div>
-              <span aria-hidden className="lm-side lm-ghost" />
-            </div>
-            <p className="lm-note" role="status">
-              {loading === null ? tr("Membaca setiap baris…") : tr("Menyiapkan pembaca struk…")}
-            </p>
-            <div aria-hidden className="lm-bar" data-busy={loading === null ? "" : undefined}>
-              <i style={{ transform: `scaleX(${loading ?? 1})` }} />
-            </div>
+            ) : null}
+            {step === "scan" || step === "catch" ? (
+              <p className="lm-note" role="status">
+                {step === "catch" ? tr("Menangkap semuanya…") : loading === null ? tr("Membaca setiap baris…") : tr("Menyiapkan pembaca struk…")}
+              </p>
+            ) : null}
+            {step === "scan" ? (
+              <div aria-hidden className="lm-bar" data-busy={loading === null ? "" : undefined}>
+                <i style={{ transform: `scaleX(${loading ?? 1})` }} />
+              </div>
+            ) : null}
           </>
-        ) : step === "catch" ? (
-          <>
-            <div className="lm-bubble lm-said">
-              <Marked text={text} />
-            </div>
-            <div className="lm-stack">
-              <Lumi mood="think" size={136} fins rise />
-              {[0, 1, 2].map((i) => (
-                <i key={i} aria-hidden className="lm-coin" style={{ "--at": `${i * -0.4}s` } as CSSProperties} />
-              ))}
-              <Splash width={146} />
-            </div>
-            <p className="lm-note" role="status">
-              {tr("Menangkap semuanya…")}
-            </p>
-          </>
-        ) : (
+        )}
+
+        {step === "check" ? (
           <>
             <div className="lm-peek">
               <Lumi mood="happy" size={136} rise />
@@ -666,13 +745,7 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
               </h2>
               <p className="lm-hint" role="status" data-bad={problem ? "" : undefined}>
                 {problem ||
-                  (!scan
-                    ? tr("Ketuk untuk memperbaiki")
-                    : scan.total === null
-                      ? tr("Totalnya tidak terbaca. Isi dulu, ya.")
-                      : scan.sure
-                        ? tr("Totalnya cocok dengan isi struk")
-                        : tr("Cocokkan totalnya dengan struk"))}
+                  (!scan ? tr("Ketuk untuk memperbaiki") : scan.total === null ? tr("Totalnya tidak terbaca. Isi dulu, ya.") : scan.sure ? tr("Totalnya cocok dengan isi struk") : tr("Cocokkan totalnya dengan struk"))}
               </p>
               {scan?.strip ? (
                 <figure className="lm-strip" data-sure={scan.sure ? "" : undefined}>
@@ -776,21 +849,28 @@ export function SaySheet({ open, onClose, onGone }: { open: boolean; onClose: ()
                   {tr("Foto ulang")}
                 </button>
               ) : (
-                <button type="button" className="lm-back" onClick={() => setStep("write")}>
+                <button
+                  type="button"
+                  className="lm-back"
+                  onClick={() => {
+                    wantKeys.current = true;
+                    setStep("write");
+                  }}
+                >
                   {tr("Ubah kalimat")}
                 </button>
               )}
             </div>
             <div className="lm-foot">
-              <button type="button" onClick={close}>
+              <button type="button" className="zg zg-dark" onClick={close}>
                 {tr("Batal")}
               </button>
-              <button type="button" className="lm-save" onClick={save}>
+              <button type="button" className="lm-save zg zg-blue zg-wide" onClick={save}>
                 {rows.length > 1 ? tr("Simpan semua ({v0})", { v0: rows.length }) : tr("Simpan")}
               </button>
             </div>
           </>
-        )}
+        ) : null}
       </div>
     </div>,
     document.body,

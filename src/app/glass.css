@@ -1,0 +1,95 @@
+/* Tombol kaca. `zg` di elemennya; `src/lib/glass.ts` mengisi titik sentuh
+   (--px, --py), menahan `data-press`, dan memutar cahaya tepinya (--a). */
+
+.zg {
+  --a: 0deg;
+  --tint: rgba(255, 255, 255, 0.1);
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.05) 45%, rgba(255, 255, 255, 0.2)), var(--tint);
+  -webkit-backdrop-filter: blur(1.5px) saturate(112%) brightness(1.03);
+  backdrop-filter: blur(1.5px) saturate(112%) brightness(1.03);
+  box-shadow: 0 6px 16px -8px rgba(20, 62, 110, 0.4), inset 0 -5px 9px -7px rgba(255, 255, 255, 0.95), inset 0 4px 8px -6px rgba(24, 74, 130, 0.22);
+  transition: transform 0.55s cubic-bezier(0.3, 1.7, 0.5, 1), color 0.2s, opacity 0.2s;
+}
+/* Tepi: dua busur terang. */
+.zg::before,
+.dp-dock::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 1.3px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from calc(var(--a, 0deg) - 60deg), #fff, rgba(255, 255, 255, 0.16) 18%, rgba(255, 255, 255, 0.05) 38%, rgba(255, 255, 255, 0.9) 52%, rgba(255, 255, 255, 0.22) 66%, rgba(255, 255, 255, 0.12) 84%, #fff);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* Isian putih yang mekar dari titik sentuh. */
+.zg::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--px, 50%) var(--py, 50%), #fff, rgba(255, 255, 255, 0.72));
+  opacity: 0;
+  transform: scale(0.35);
+  transform-origin: var(--px, 50%) var(--py, 50%);
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.3, 1), opacity 0.4s;
+}
+.zg[data-press]::after { opacity: 1; transform: none; transition: transform 0.32s cubic-bezier(0.3, 1.5, 0.5, 1), opacity 0.1s; }
+.zg:active { transform: none; }
+.zg[data-press] { transform: scale(1.1); transition-duration: 0.18s; }
+.zg.hz-bt[data-press], .lm-foot .zg[data-press] { transform: scale(1.025); }
+.zg:disabled { opacity: 0.4; }
+
+/* Di atas putih kaca butuh sedikit warna supaya tetap terbaca. */
+:is(.dp-topbar, .hz-det-head)[data-solid] .zg { --tint: rgba(140, 198, 248, 0.2); }
+@media (min-width: 1024px) { .dp-topbar .zg { --tint: rgba(140, 198, 248, 0.2); } }
+
+/* Kaca biru: aksi utama. */
+.zg-blue, [data-theme="langit"] .dp-fab.zg-blue {
+  color: #fff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: radial-gradient(circle at 30% 16%, rgba(255, 255, 255, 0.55), transparent 40%), radial-gradient(circle at 72% 94%, rgba(160, 214, 255, 0.75), transparent 48%), linear-gradient(160deg, #4c9be8, #2566b4);
+  box-shadow: 0 12px 22px -9px rgba(37, 102, 180, 0.8), inset 0 -6px 10px -6px rgba(255, 255, 255, 0.7), inset 0 5px 9px -6px rgba(255, 255, 255, 0.6);
+}
+.zg-blue::after { background: radial-gradient(circle at var(--px, 50%) var(--py, 50%), rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.12)); }
+/* Tombol lebar: teksnya di tengah, jadi kilaunya lebih rendah. */
+.zg-wide.zg-blue {
+  background: radial-gradient(130% 90% at 22% 0, rgba(255, 255, 255, 0.32), transparent 55%), linear-gradient(170deg, #3f8bdc, #2566b4 70%);
+  box-shadow: 0 12px 22px -12px rgba(37, 102, 180, 0.8), inset 0 -7px 12px -8px rgba(255, 255, 255, 0.75);
+}
+
+/* Di atas latar gelap layar catat. Latar itu sudah buram, jadi tanpa filter kedua. */
+.zg-dark { --tint: rgba(255, 255, 255, 0.13); color: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(145deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.03) 45%, rgba(255, 255, 255, 0.14)), var(--tint); }
+.zg-dark[data-press] { color: #1b5596; }
+
+/* Menu bawah */
+[data-theme="langit"] .dp-dock {
+  background: linear-gradient(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.68) 50%, rgba(255, 255, 255, 0.76));
+  -webkit-backdrop-filter: blur(9px) saturate(135%);
+  backdrop-filter: blur(9px) saturate(135%);
+  box-shadow: 0 18px 34px -16px rgba(29, 79, 138, 0.5), 0 2px 6px -2px rgba(15, 36, 56, 0.12), inset 0 -8px 14px -10px #fff, inset 0 6px 12px -9px rgba(24, 74, 130, 0.2);
+}
+/* Air biru tua lewat di bawahnya, jadi tintanya dibuat gelap. */
+.dp-dock .text-ink-muted { color: #2b4560; }
+.dp-dock-label { font-size: min(0.75rem, 3.4vw); }
+.dp-dock-pill { background: linear-gradient(160deg, rgba(255, 255, 255, 0.78), rgba(190, 220, 250, 0.42) 55%, rgba(255, 255, 255, 0.6)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85), inset 0 -5px 8px -6px #fff, 0 5px 12px -7px rgba(30, 86, 150, 0.45); }
+
+/* Kaki layar detail */
+.hz-det-foot .zg { min-width: 56px; min-height: 56px; border-radius: 28px; }
+.hz-det-foot .zg:not(.zg-blue) { --tint: rgba(150, 200, 245, 0.26); color: #1b5596; }
+.hz-det-foot .zg[data-bad] { --tint: rgba(214, 62, 88, 0.13); color: #b0304b; }
+
+@media (prefers-reduced-motion: reduce) {
+  .zg[data-press] { transform: none; }
+  .zg::after { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .zg:not(.zg-blue, .zg-dark), [data-theme="langit"] .dp-dock { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

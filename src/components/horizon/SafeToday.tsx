@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleHelp } from "lucide-react";
 import { useMemo, useState, type CSSProperties } from "react";
 import { safeToSpend } from "@/lib/bills";
 import { cn } from "@/lib/cn";
@@ -34,16 +35,25 @@ export function SafeToday({ now }: { now: Date }) {
   return (
     <section className="hz-blk">
       <div className="hz-bh">
-        <h2>{over ? tr("Lewat jatah hari ini") : tr("Aman dipakai hari ini")}</h2>
-        <button type="button" className="hz-lk" onClick={() => setExplain(true)}>
-          {tr("Cara hitungnya")}
-        </button>
+        <h2 className="flex items-center">
+          {over ? tr("Lewat jatah hari ini") : tr("Aman dipakai hari ini")}
+          <button type="button" className="hz-ib -my-3 text-ink-muted" aria-label={tr("Cara hitungnya")} onClick={() => setExplain(true)}>
+            <CircleHelp aria-hidden className="size-[17px]" />
+          </button>
+        </h2>
       </div>
       <p className="hz-sf tabular-nums">
         {money(Math.abs(s.leftToday))}
         <small>{over ? tr("di atas {v0}", { v0: money(s.perDay) }) : tr("dari {v0}", { v0: money(s.perDay) })}</small>
       </p>
-      {over ? (
+      {s.perDay < 1000 ? (
+        // Jatahnya memang nol: sebutkan sebabnya, bukan "habis untuk hari ini".
+        <p className="hz-say">
+          {s.limitedBy === "income"
+            ? tr("Belanja dan tagihan bulan ini sudah melewati pemasukan bulananmu, {v0}. Jatahnya mulai lagi bulan depan.", { v0: money(s.avgIncome) })
+            : tr("Uang yang ada sudah disisihkan untuk tagihan yang akan datang.")}
+        </p>
+      ) : over ? (
         <p className="hz-say" data-bad>
           {tr("Tidak apa-apa kalau memang perlu. Mulai besok jatahnya sekitar {v0} sehari.", { v0: money(tomorrow) })}
         </p>
@@ -134,16 +144,19 @@ function Setup({ empty }: { empty: boolean }) {
   return (
     <form className="hz-blk" onSubmit={submit}>
       <h2 className="text-[17px] font-semibold text-ink">{tr("Berapa yang aman dipakai sehari?")}</h2>
-      {empty ? (
-        <label className="mt-3 block text-[13px] font-semibold text-ink">
-          {tr("Uang yang kamu punya sekarang")}
-          <input className="hz-in mt-1.5 font-medium" inputMode="numeric" value={cash} onChange={(e) => setCash(formatNumberInput(e.target.value))} placeholder="Rp 0" />
+      {/* Berdampingan, supaya tombolnya terlihat tanpa menggulir di ponsel pendek. */}
+      <div className={cn("mt-3 grid items-end gap-2.5", empty && "grid-cols-2")}>
+        {empty ? (
+          <label className="block text-[13px] font-semibold text-ink">
+            {tr("Uang yang kamu punya sekarang")}
+            <input className="hz-in mt-1.5 font-medium" inputMode="numeric" value={cash} onChange={(e) => setCash(formatNumberInput(e.target.value))} placeholder="Rp 0" />
+          </label>
+        ) : null}
+        <label className="block text-[13px] font-semibold text-ink">
+          {tr("Pemasukan di bulan biasa")}
+          <input className="hz-in mt-1.5 font-medium" inputMode="numeric" value={income} onChange={(e) => setIncome(formatNumberInput(e.target.value))} placeholder={tr("Kira-kira saja")} />
         </label>
-      ) : null}
-      <label className="mt-3 block text-[13px] font-semibold text-ink">
-        {tr("Pemasukan di bulan biasa")}
-        <input className="hz-in mt-1.5 font-medium" inputMode="numeric" value={income} onChange={(e) => setIncome(formatNumberInput(e.target.value))} placeholder={tr("Kira-kira saja")} />
-      </label>
+      </div>
       {error ? (
         <p role="alert" className="mt-2.5 text-[13px] font-semibold text-danger">
           {error}

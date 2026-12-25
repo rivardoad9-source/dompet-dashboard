@@ -97,6 +97,8 @@ export interface ManualBill {
   amount: number;
   /** Tanggal jatuh tempo setiap bulan, 1–31. */
   day: number;
+  /** Bulan pertama yang ditagih, `YYYY-MM`. Diisi kalau tanggalnya sudah lewat saat ditambahkan. */
+  from?: string;
 }
 
 /**

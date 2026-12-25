@@ -17,6 +17,7 @@ import { cn } from "@/lib/cn";
 import { getCategory } from "@/lib/categories";
 import { billKey } from "@/lib/bills";
 import { dateInline, formatDate, formatIDR, monthLabel, plain, todayISO, toISO } from "@/lib/format";
+import { lens } from "@/lib/glass";
 import { useMounted, useReducedMotion } from "@/lib/hooks";
 import { revealNav } from "@/lib/hero-bus";
 import { SPRING } from "@/lib/horizon";
@@ -152,6 +153,7 @@ function DetailScreen({
         );
     void anim;
     backRef.current?.focus({ preventScroll: true });
+    return lens(backRef.current);
     // Sekali saat dipasang.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -236,11 +238,11 @@ function DetailScreen({
     >
       <div className="hz-det-head dp-safe-top" data-solid={solid || undefined}>
         <div className="flex h-16 items-center gap-2 px-4">
-          <button ref={backRef} type="button" onClick={onClose} aria-label={tr("Kembali")} className="hz-ib hz-gl">
+          <button ref={backRef} type="button" onClick={onClose} aria-label={tr("Kembali")} className="hz-ib zg">
             <ChevronLeft aria-hidden className="size-[22px]" />
           </button>
           <span className="min-w-0 flex-1 truncate text-center text-[15px] font-semibold text-ink">{title}</span>
-          <button type="button" onClick={() => setSharing(true)} aria-label={tr("Bagikan sebagai gambar")} className="hz-ib hz-gl">
+          <button ref={lens} type="button" onClick={() => setSharing(true)} aria-label={tr("Bagikan sebagai gambar")} className="hz-ib zg">
             <Share2 aria-hidden className="size-[18px]" />
           </button>
         </div>
@@ -297,7 +299,7 @@ function DetailScreen({
 
       <div className="hz-det-foot">
         {income ? (
-          <button type="button" className="hz-bt" data-pri onClick={() => editor.open(tx)}>
+          <button type="button" className="hz-bt zg zg-blue zg-wide" onClick={() => editor.open(tx)}>
             <Pencil aria-hidden className="size-[17px]" />
             {tr("Ubah")}
           </button>
@@ -305,8 +307,7 @@ function DetailScreen({
           <>
             <button
               type="button"
-              className="hz-bt"
-              data-pri
+              className="hz-bt zg zg-blue zg-wide"
               onClick={() => {
                 onClose();
                 recorded({ type: tx.type, amount: tx.amount, categoryId: tx.categoryId, note: tx.note, date: todayISO() });
@@ -314,12 +315,12 @@ function DetailScreen({
             >
               {tr("Catat lagi hari ini")}
             </button>
-            <button type="button" className="hz-bt" aria-label={tr("Ubah transaksi")} onClick={() => editor.open(tx)}>
+            <button type="button" className="hz-bt zg" aria-label={tr("Ubah transaksi")} onClick={() => editor.open(tx)}>
               <Pencil aria-hidden className="size-[18px]" />
             </button>
           </>
         )}
-        <button type="button" className="hz-bt" data-bad aria-label={tr("Hapus transaksi")} onClick={remove}>
+        <button type="button" className="hz-bt zg" data-bad aria-label={tr("Hapus transaksi")} onClick={remove}>
           <Trash2 aria-hidden className="size-[18px]" />
         </button>
       </div>

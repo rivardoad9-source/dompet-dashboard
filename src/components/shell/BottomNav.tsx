@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
+import { lens } from "@/lib/glass";
 import { revealNav, useScrollState } from "@/lib/hero-bus";
 import { BOUNCE, SPRING } from "@/lib/horizon";
 import { useReducedMotion } from "@/lib/hooks";
@@ -45,6 +46,25 @@ function useLumiMood(): Mood {
 const HOLD = 420;
 
 /**
+ * Buang ketukan yang lahir saat jari dilepas setelah menahan. Layar yang baru
+ * terbuka sudah ada di bawah jari, jadi tanpa ini tombolnya ikut tertekan.
+ */
+function swallowRelease() {
+  const stop = (e: Event) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  window.addEventListener("click", stop, true);
+  const up = () => {
+    window.removeEventListener("pointerup", up, true);
+    window.removeEventListener("pointercancel", up, true);
+    window.setTimeout(() => window.removeEventListener("click", stop, true), 60);
+  };
+  window.addEventListener("pointerup", up, true);
+  window.addEventListener("pointercancel", up, true);
+}
+
+/**
  * Kapsul navigasi: empat tab dan tombol catat di tengah, melayang di atas
  * konten. Disembunyikan dari `lg` ke atas, tempat sidebar mengambil alih.
  *
@@ -70,9 +90,10 @@ export function BottomNav() {
   const lumi = useRef<LumiHandle>(null);
   const mood = useLumiMood();
 
+  useLayoutEffect(() => lens(navRef.current), []);
+
   /* Tahan tombol catat: tulis kalimat. Ketuk biasa tetap langsung ke keypad. */
   const hold = useRef(0);
-  const held = useRef(false);
   const release = () => window.clearTimeout(hold.current);
   useEffect(() => release, []);
 
@@ -173,7 +194,7 @@ export function BottomNav() {
     >
       <div
         ref={navRef}
-        className="dp-dock dp-panel pointer-events-auto relative mx-auto flex max-w-[398px] items-center rounded-[33px] p-[5px] backdrop-blur-xl"
+        className="dp-dock dp-panel pointer-events-auto relative mx-auto flex max-w-[398px] items-center rounded-[33px] p-[5px]"
       >
         <span
           ref={pillRef}
@@ -199,11 +220,10 @@ export function BottomNav() {
           ref={fabRef}
           type="button"
           onPointerDown={(e) => {
-            held.current = false;
             release();
             if (e.button) return;
             hold.current = window.setTimeout(() => {
-              held.current = true;
+              swallowRelease();
               sheet.say();
             }, HOLD);
           }}
@@ -212,15 +232,11 @@ export function BottomNav() {
           onPointerCancel={release}
           onContextMenu={(e) => e.preventDefault()}
           onClick={() => {
-            if (held.current) {
-              held.current = false;
-              return;
-            }
             const r = fabRef.current?.getBoundingClientRect();
             sheet.open(undefined, r ? { origin: { x: r.left + r.width / 2, y: r.top + r.height / 2 } } : undefined);
           }}
           aria-label={tr("Catat transaksi baru")}
-          className="dp-fab relative z-[2] mx-1 grid size-[58px] shrink-0 cursor-pointer select-none place-items-center rounded-full bg-brand text-on-brand transition-transform duration-150 ease-[var(--ease-out)] active:scale-90"
+          className="dp-fab zg zg-blue z-[2] mx-1 grid size-[58px] shrink-0 cursor-pointer select-none place-items-center rounded-full"
         >
           <Plus aria-hidden className="size-6" strokeWidth={2.4} />
         </button>

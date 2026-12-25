@@ -28,6 +28,7 @@ export interface DetectedBill {
   /** Pembayaran, terbaru dulu. */
   payments: Transaction[];
   manual: boolean;
+  from?: string;
 }
 
 const parseDay = (iso: string) => Number(iso.slice(8, 10));
@@ -87,6 +88,7 @@ export function detectBills(transactions: Transaction[], tracked: ReadonlySet<st
 }
 
 export interface BillStatus extends DetectedBill {
+  /** Beres untuk bulan ini: sudah dibayar, atau baru ditagih mulai bulan depan. */
   paid: boolean;
   /** Pembayaran bulan ini, kalau ada. */
   paidOn: string | null;
@@ -103,13 +105,14 @@ function withStatus(b: DetectedBill, now: Date): BillStatus {
   const paidTx = b.payments.find((t) => t.date.startsWith(thisMonth)) ?? null;
   const y = now.getFullYear();
   const m = now.getMonth();
-  const due = paidTx
+  const paid = Boolean(paidTx) || (b.from ?? "") > thisMonth;
+  const due = paid
     ? new Date(y, m + 1, Math.min(b.day, daysIn(y, m + 1)))
     : new Date(y, m, Math.min(b.day, daysIn(y, m)));
   const today = new Date(y, m, now.getDate());
   return {
     ...b,
-    paid: Boolean(paidTx),
+    paid,
     paidOn: paidTx?.date ?? null,
     due,
     daysUntil: Math.round((due.getTime() - today.getTime()) / 86_400_000),
@@ -129,6 +132,7 @@ function manualAsDetected(mb: ManualBill, transactions: Transaction[]): Detected
     months: [...new Set(payments.map((t) => t.date.slice(0, 7)))].sort(),
     payments,
     manual: true,
+    from: mb.from,
   };
 }
 

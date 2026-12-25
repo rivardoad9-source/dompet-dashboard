@@ -3,37 +3,34 @@
 import { X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { dateInline, formatIDR, todayISO } from "@/lib/format";
-import { cashCheckDue, missedDay, usualNow } from "@/lib/guess";
+import { missedDay, usualNow } from "@/lib/guess";
 import { tr } from "@/lib/i18n";
-import { liquidBalance } from "@/lib/stats";
 import { actions, useStore } from "@/lib/store";
 import type { Transaction } from "@/lib/types";
 import { useRecorded } from "@/components/transaction/useRecorded";
 import { useTransactionSheet } from "@/components/transaction/TransactionSheetProvider";
 import { useToast } from "@/components/ui/Toast";
-import { CashCount } from "./CashCount";
 
-type Kind = "missed" | "usual" | "cash";
+type Kind = "missed" | "usual";
 
 /** Yang ditutup pengguna tidak kembali sampai aplikasi dibuka lagi. */
 const dismissed = new Set<Kind>();
 
 /**
  * Satu pertanyaan di Beranda, paling banyak satu dalam satu waktu: hari yang
- * lupa dicatat, belanja yang biasa di jam ini, atau cocokkan uang fisik.
+ * lupa dicatat, atau belanja yang biasa di jam ini. Mencocokkan uang fisik ada
+ * di Pengaturan: ditanyakan di sini mengganggu pemilik.
  */
 export function Question({ now }: { now: Date }) {
   const { state } = useStore();
-  const { privacy, noSpendDays, cashCheckedAt } = state.settings;
+  const { privacy, noSpendDays } = state.settings;
   const toast = useToast();
   const sheet = useTransactionSheet();
   const recorded = useRecorded();
   const [, refresh] = useState(0);
-  const [counting, setCounting] = useState(false);
 
   const missed = useMemo(() => missedDay(state.transactions, noSpendDays, now), [state.transactions, noSpendDays, now]);
   const usual = useMemo(() => usualNow(state.transactions), [state.transactions]);
-  const balance = liquidBalance(state);
 
   const kind: Kind | null = !state.transactions.length
     ? null
@@ -41,9 +38,7 @@ export function Question({ now }: { now: Date }) {
       ? "missed"
       : usual && !dismissed.has("usual")
         ? "usual"
-        : balance > 0 && cashCheckDue(cashCheckedAt, now) && !dismissed.has("cash")
-          ? "cash"
-          : null;
+        : null;
 
   const money = (n: number) => (privacy ? "Rp •••••" : formatIDR(n));
   const hide = (k: Kind) => {
@@ -77,17 +72,6 @@ export function Question({ now }: { now: Date }) {
         recorded({ ...pickUp(usual), amount: usual.amount, date: todayISO() });
       },
     },
-    cash: {
-      title: tr("Ada {v0} di dompetmu?", { v0: money(balance) }),
-      hint: tr("Cek singkat supaya angka hari ini tetap benar."),
-      no: tr("Hitung dulu"),
-      yes: tr("Ya, cocok"),
-      onNo: () => setCounting(true),
-      onYes: () => {
-        actions.setSettings({ cashCheckedAt: todayISO() });
-        toast.success(tr("Cocok. Cek berikutnya seminggu lagi."));
-      },
-    },
   };
   const q = kind && view[kind];
 
@@ -112,7 +96,6 @@ export function Question({ now }: { now: Date }) {
           </div>
         </section>
       ) : null}
-      <CashCount open={counting} onClose={() => setCounting(false)} />
     </>
   );
 }

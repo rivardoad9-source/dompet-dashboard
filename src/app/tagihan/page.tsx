@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { billSuggestions, trackedBills, type BillStatus } from "@/lib/bills";
 import { getCategory } from "@/lib/categories";
 import { cn } from "@/lib/cn";
-import { formatIDR, formatNumberInput, parseNumberInput, plain, todayISO } from "@/lib/format";
+import { formatIDR, formatNumberInput, parseNumberInput, plain, todayISO, toISO } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { dateLocale, getLang, tr } from "@/lib/i18n";
 import { actions, useStore } from "@/lib/store";
@@ -86,14 +86,14 @@ export default function TagihanPage() {
         <Plus aria-hidden className="size-[22px]" />
       </TopAction>
       <section className="hz-sky pb-[18px]">
-        <div className="hz-lab">{unpaid.length ? tr("Belum dibayar bulan ini") : bills.length ? tr("Lunas semua bulan ini") : tr("Tagihan bulan ini")}</div>
+        <div className="hz-lab">{unpaid.length ? tr("Belum dibayar bulan ini") : bills.some((b) => b.paidOn) ? tr("Lunas semua bulan ini") : tr("Tagihan bulan ini")}</div>
         <p className="hz-big tabular-nums">
           <i>Rp</i>
           {plain(unpaid.length ? left : total, privacy)}
         </p>
         <p className="hz-cmp">
           {bills.length
-            ? tr("{v0} dari {v1} dibayar, {v2} setiap bulan", { v0: bills.length - unpaid.length, v1: bills.length, v2: money(total) })
+            ? tr("{v0} dari {v1} dibayar, {v2} setiap bulan", { v0: bills.filter((b) => b.paidOn).length, v1: bills.length, v2: money(total) })
             : tr("Belum ada yang dilacak.")}
         </p>
         {bills.length ? <BillLine bills={byDay} now={now} onOpen={setOpenKey} /> : null}
@@ -114,13 +114,15 @@ export default function TagihanPage() {
                 <div className="hz-rows flex items-center">
                   <button type="button" className="hz-row min-w-0 flex-1" onClick={() => setOpenKey(b.key)}>
                     <Icon aria-hidden className="size-5" style={{ color: `var(${cat.colorVar})` }} />
-                    <span className={cn("n", b.paid && "text-ink-muted")}>{b.name}</span>
+                    <span className={cn("n", b.paidOn && "text-ink-muted")}>{b.name}</span>
                     <span className="a">{plain(b.amount, privacy)}</span>
                   </button>
-                  {b.paid ? (
+                  {b.paidOn ? (
                     <span className="hz-tick" role="img" aria-label={tr("Lunas")}>
                       <Check aria-hidden className="size-[13px]" strokeWidth={3.2} />
                     </span>
+                  ) : b.paid ? (
+                    <span className="ml-2 whitespace-nowrap text-[13px] text-ink-muted">{tr("mulai {v0}", { v0: b.due.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" }) })}</span>
                   ) : (
                     <button type="button" className="hz-pay ml-2" aria-label={tr("Bayar {v0}", { v0: b.name })} onClick={() => pay(b)}>
                       {tr("Bayar")}
@@ -238,6 +240,8 @@ function AddBillSheet({ open, onClose, onAdded }: { open: boolean; onClose: () =
 
   function submit() {
     const n = name.trim();
+    // Tanggalnya sudah lewat: bulan ini dianggap beres, bukan langsung telat.
+    const now = new Date();
     const a = parseNumberInput(amount);
     const d = Number(day);
     const err = !n
@@ -248,7 +252,7 @@ function AddBillSheet({ open, onClose, onAdded }: { open: boolean; onClose: () =
           ? tr("Tanggal jatuh tempo harus 1 sampai 31.")
           : "";
     if (err) return setError(err);
-    actions.addManualBill({ key: n.toLowerCase(), name: n, categoryId: "tagihan", amount: a, day: d });
+    actions.addManualBill({ key: n.toLowerCase(), name: n, categoryId: "tagihan", amount: a, day: d, ...(d < now.getDate() && { from: toISO(new Date(now.getFullYear(), now.getMonth() + 1, 1)).slice(0, 7) }) });
     onAdded(n);
     setName("");
     setAmount("");

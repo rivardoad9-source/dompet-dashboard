@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
+import { lens } from "@/lib/glass";
 import { useHeroSnapshot, useScrollState } from "@/lib/hero-bus";
 import { pageTitle } from "@/lib/nav";
 import { actions, useStore } from "@/lib/store";
@@ -136,14 +137,13 @@ function MobileProfileButton({
 }) {
   return (
     <Link
+      ref={lens}
       href="/pengaturan"
       aria-label={tr("Buka pengaturan, backup, dan ekspor data")}
       aria-current={active ? "page" : undefined}
       className={cn(
         // 44px: batas minimum target sentuh yang nyaman untuk ibu jari.
-        "relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-full text-[13px] font-bold",
-        "transition duration-200 ease-out active:scale-95",
-        "bg-white text-brand",
+        "zg grid size-11 shrink-0 place-items-center overflow-hidden rounded-full text-[13px] font-bold text-ink",
         active && "ring-2 ring-brand",
       )}
     >
@@ -183,7 +183,7 @@ export function Topbar() {
       )}
     >
       {/* ---- Mobile ---- */}
-      <div className="mx-auto flex h-16 max-w-[600px] items-center gap-1 px-5 lg:hidden">
+      <div className="mx-auto flex h-16 max-w-[600px] items-center gap-2.5 px-5 lg:hidden">
         <div className="relative min-w-0 flex-1 overflow-hidden">
           <div
             className={cn(

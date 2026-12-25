@@ -2,17 +2,18 @@
 
 import { ChevronLeft, ChevronRight, Download, Search } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { getCategory } from "@/lib/categories";
 import { formatIDR, monthLabel, monthName, toISO } from "@/lib/format";
 import { revealNav } from "@/lib/hero-bus";
-import { useToday } from "@/lib/hooks";
-import { spendPerDay } from "@/lib/horizon";
+import { useReducedMotion, useToday } from "@/lib/hooks";
+import { SPRING, spendPerDay } from "@/lib/horizon";
 import { tr } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { Transaction, TxType } from "@/lib/types";
 import { ExportSheet } from "@/components/export/ExportSheet";
 import { newestFirst, TxRows } from "@/components/horizon/TxRows";
+import { lens } from "@/lib/glass";
 import { TopAction } from "@/components/shell/TopAction";
 import { Skeleton } from "@/components/ui/Feedback";
 
@@ -91,6 +92,16 @@ function HistoryView() {
     window.setTimeout(revealNav, 80);
   }
 
+  /* Bulan baru masuk dari arah tombol yang ditekan. */
+  const reduced = useReducedMotion();
+  const lastKey = useRef(key);
+  useLayoutEffect(() => {
+    const from = key > lastKey.current ? 28 : -28;
+    if (key === lastKey.current) return;
+    lastKey.current = key;
+    listRef.current?.animate([{ opacity: 0, transform: reduced ? "none" : `translateX(${from}px)` }, { opacity: 1, transform: "none" }], { duration: reduced ? 150 : 420, easing: SPRING });
+  }, [key, reduced]);
+
   /* Datang dari batang di Beranda: langsung ke harinya. */
   const landed = useRef(false);
   useEffect(() => {
@@ -106,9 +117,12 @@ function HistoryView() {
 
   const change = (k: string | undefined) => {
     if (!k) return;
-    setPicked(k);
-    setLimit(PAGE);
-    setMarked(null);
+    // Boleh disela, supaya tombolnya tetap menanggapi sentuhan selagi daftarnya disusun.
+    startTransition(() => {
+      setPicked(k);
+      setLimit(PAGE);
+      setMarked(null);
+    });
   };
   const aim = (e: React.PointerEvent<HTMLElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -128,11 +142,11 @@ function HistoryView() {
 
       <section className="hz-sky pb-3.5">
         <div className="hz-mon">
-          <button type="button" className="hz-ib" disabled={at <= 0} aria-label={tr("Bulan sebelumnya")} onClick={() => change(months[at - 1])}>
+          <button ref={lens} type="button" className="hz-ib zg" disabled={at <= 0} aria-label={tr("Bulan sebelumnya")} onClick={() => change(months[at - 1])}>
             <ChevronLeft aria-hidden className="size-[22px]" />
           </button>
           <b aria-live="polite">{y === now.getFullYear() ? monthName(m - 1) : monthLabel(key)}</b>
-          <button type="button" className="hz-ib" disabled={at >= months.length - 1} aria-label={tr("Bulan berikutnya")} onClick={() => change(months[at + 1])}>
+          <button ref={lens} type="button" className="hz-ib zg" disabled={at >= months.length - 1} aria-label={tr("Bulan berikutnya")} onClick={() => change(months[at + 1])}>
             <ChevronRight aria-hidden className="size-[22px]" />
           </button>
         </div>
@@ -150,7 +164,6 @@ function HistoryView() {
           ))}
         </div>
         <div
-          key={key}
           className="hz-dbar"
           role="img"
           aria-label={tr("Belanja per hari. Geser untuk melompat ke tanggalnya")}

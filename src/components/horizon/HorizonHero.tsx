@@ -92,7 +92,10 @@ export function HorizonHero({ now }: { now: Date }) {
     set("line", { d: path });
     set("ahead", { d: d.today < d.days ? `M${x(d.today)} ${y(d.now[d.today])}L${W} ${y(d.end)}` : "" });
     set("rule", { d: `M${ax} 0V${BASE + 8}`, opacity: away });
-    set("name", { x: W - 20, y: Math.max(12, y(last) + (d.end > last ? 16 : -8)), opacity: last ? 1 - away : 0 });
+    // Nama bulan lalu di ujung kanan bukitnya. Kalau tertabrak titik hari ini, pindah ke langit di kiri titik.
+    const nameY = Math.max(12, y(last) + (d.end > last ? 16 : -8));
+    const hit = ax > W - 110 && Math.abs(nameY - 4 - ay) < 30;
+    set("name", { x: hit ? ax - 26 : W - 20, y: hit ? Math.max(4, ay - 12) : nameY, opacity: last ? 1 - away : 0 });
     set("stroke", { x2: W });
     set("clip", { width: W + 40 });
     for (const n of ["glow", "halo", "dot"]) set(n, { cx: ax, cy: ay });

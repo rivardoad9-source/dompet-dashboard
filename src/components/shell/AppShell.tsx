@@ -11,6 +11,7 @@ import { BottomNav } from "./BottomNav";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 import { toISO } from "@/lib/format";
+import { startGlass } from "@/lib/glass";
 import { skyTime } from "@/lib/horizon";
 import { tr } from "@/lib/i18n";
 
@@ -129,6 +130,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useHydration();
   useOpeningPlayedOnce();
   useSky();
+  useEffect(startGlass, []);
   /*
    * Teks diterjemahkan lewat `tr()` saat render, termasuk di komponen yang
    * tidak berlangganan ke store (kapsul navigasi, label kategori). Mengganti

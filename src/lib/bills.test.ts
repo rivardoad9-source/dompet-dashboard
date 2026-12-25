@@ -115,3 +115,16 @@ describe("tagihan", () => {
     expect(billSuggestions(state)).toHaveLength(0);
   });
 });
+
+describe("tagihan yang baru ditambahkan", () => {
+  const manual = { key: "wifi", name: "Wifi", categoryId: "tagihan", amount: 300_000, day: 5 };
+  const state = (from?: string) => ({ transactions: [], bills: { tracked: [], dismissed: [], manual: [{ ...manual, from }] } });
+  it("tanggal yang sudah lewat tidak langsung telat", () => {
+    const now = new Date(2026, 11, 25);
+    expect(trackedBills(state("2027-01"), now)[0]).toMatchObject({ paid: true, paidOn: null, daysUntil: 11 });
+    expect(trackedBills(state(), now)[0]).toMatchObject({ paid: false, daysUntil: -20 });
+  });
+  it("mulai ditagih di bulan pertamanya", () => {
+    expect(trackedBills(state("2027-01"), new Date(2027, 0, 7))[0]).toMatchObject({ paid: false, daysUntil: -2 });
+  });
+});

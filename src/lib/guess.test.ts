@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cashCheckDue, categoryFromNote, guessCategory, missedDay, usualNow } from "./guess";
+import { categoryFromNote, guessCategory, missedDay, usualNow } from "./guess";
 import type { Transaction } from "./types";
 
 const t = (note: string, categoryId: string, date: string, type: "in" | "out" = "out"): Transaction => ({ id: note + date, type, amount: 1, note, date, categoryId, createdAt: 0 });
@@ -49,9 +49,5 @@ describe("kebiasaan dan tebakan", () => {
     expect(missedDay(history, [], now)).toBe("2026-12-21");
     expect(missedDay(history, ["2026-12-21"], now)).toBeNull();
     expect(missedDay([at("a", 1, "makanan", "2026-12-22", 9)], [], now)).toBeNull();
-  });
-
-  it("cek uang fisik seminggu sekali", () => {
-    expect([undefined, "2026-12-20", "2026-12-15"].map((d) => cashCheckDue(d, now))).toEqual([true, false, true]);
   });
 });

@@ -86,7 +86,9 @@ function tick(ms: number) {
   const dt = Math.min(0.05, Math.max(0, now - last));
   last = now;
   let moving = false;
-  for (const r of rigs) moving = r.frame(now, dt) || moving;
+  // Yang tertutup layar catat tidak digambar: setiap perubahannya memaksa seluruh latar buram dihitung ulang.
+  const covered = [...rigs].some((r) => r.front);
+  for (const r of rigs) if (!covered || r.front) moving = r.frame(now, dt) || moving;
   if (moving) frame = requestAnimationFrame(tick);
 }
 
@@ -127,6 +129,8 @@ export interface RigOptions {
 }
 
 export class LumiRig {
+  /** Berada di layar catat, di atas segalanya. */
+  readonly front: boolean;
   private parts: Record<string, SVGElement>;
   private weight: Record<Mood, number>;
   private mood: Mood;
@@ -146,6 +150,7 @@ export class LumiRig {
 
   constructor(private svg: SVGSVGElement, { mood, rise = false, still = false }: RigOptions) {
     this.parts = {};
+    this.front = Boolean(svg.closest(".lm-over"));
     svg.querySelectorAll<SVGElement>("[data-p]").forEach((el) => (this.parts[el.dataset.p!] = el));
     this.mood = mood;
     this.still = still;

@@ -33,6 +33,13 @@ describe("membaca kalimat", () => {
     ["25rb", [["", 25_000]]],
     ["vitamin B12 60rb", [["Vitamin B12", 60_000]]],
     ["beras 5kg 72.000", [["Beras 5kg", 72_000]]],
+    ["makan berdua 2x35rb, nonton 2 tiket 100rb", [["Makan berdua", 70_000], ["Nonton 2 tiket", 100_000]]],
+    ["3 x 15rb kopi susu", [["Kopi susu", 45_000]]],
+    ["telur 28rb x 2", [["Telur", 56_000]]],
+    ["sewa sejuta dua ratus, parkir dua ribu lima ratus", [["Sewa", 1_200_000], ["Parkir", 2_500]]],
+    ["dua juta tiga ratus lima puluh ribu buat kos", [["Kos", 2_350_000]]],
+    ["kue 1 juta 200", [["Kue", 1_200_000]]],
+    ["tgl 20 servis motor 175rb", [["Servis motor", 175_000]]],
   ])("%s", (s, want) => {
     expect(brief(s as string)).toEqual(want);
   });
@@ -48,6 +55,13 @@ describe("membaca kalimat", () => {
     expect(dates("kemarin kopi 18k, hari ini gojek 14k")).toEqual(["23", "24"]);
     expect(dates("2 hari lalu bensin 50rb")).toEqual(["22"]);
     expect(dates("bensin 50rb 3 hari yang lalu")).toEqual(["21"]);
+    // 24 Desember 2026 hari Kamis.
+    expect(dates("senin bensin 50rb, sabtu kemarin kopi 18rb")).toEqual(["21", "19"]);
+    expect(dates("kamis lalu kopi 18rb")).toEqual(["17"]);
+    expect(dates("tgl 20 bensin 50rb")).toEqual(["20"]);
+    expect(read("tgl 28 kos 900rb")[0].date).toBe("2026-11-28");
+    expect(dates("tadi malam martabak 45rb")).toEqual(["23"]);
+    expect(parseSaid("tadi malam martabak 45rb", TODAY, [], new Date("2026-12-24T23:10:00"))[0].date).toBe(TODAY);
     expect(brief("2 hari lalu bensin 50rb")).toEqual([["Bensin", 50_000]]);
   });
 
@@ -57,11 +71,26 @@ describe("membaca kalimat", () => {
     expect(read("bayar gaji art 500rb")[0]).toMatchObject({ type: "out" });
   });
 
+  it.each([
+    "narik hari ini 187rb", "kiriman ortu 1,5jt", "dp klien 2,5jt", "uang pensiun 3 juta", "jualan nasi uduk 350rb", "dividen 85rb", "andi bayar utang 200rb",
+    "temen balikin duit 100rb", "bos transfer 1,5 juta", "transferan dari kakak 300rb", "got paid 4 million", "dikasih mama 200rb", "uang makan dari kantor 50rb", "bunga bank 12rb",
+  ])("uang masuk: %s", (s) => expect(read(s)[0].type).toBe("in"));
+  it.each([
+    "bayar utang 150rb", "tarik tunai 300rb", "transfer ke ibu 500rb", "biaya transfer 6500", "coffee with client 60k", "kirim paket 18rb", "beli bunga 50rb", "kasih mama 200rb", "gw bayar utang 50rb",
+  ])("uang keluar: %s", (s) => expect(read(s)[0].type).toBe("out"));
+  it("arah yang pernah dibetulkan pengguna diingat", () => {
+    const past: Transaction = { id: "1", type: "in", amount: 1, note: "Setoran warung", date: "2026-12-01", categoryId: "lain-masuk", createdAt: 0 };
+    expect(read("setoran warung 90rb")[0].type).toBe("out");
+    expect(read("setoran warung 90rb", [past])[0]).toMatchObject({ type: "in", categoryId: "lain-masuk" });
+  });
+
   it("kategori dari riwayat dan kata umum, kosong kalau tidak tahu", () => {
     const past: Transaction = { id: "1", type: "out", amount: 1, note: "Gojek", date: "2026-11-01", categoryId: "hiburan", createdAt: 0 };
     expect(read("gojek 14rb", [past])[0].categoryId).toBe("hiburan");
     expect(read("gojek 14rb")[0].categoryId).toBe("transport");
     expect(read("xyzzy 14rb")[0].categoryId).toBe("");
+    for (const [s, id] of [["cicilan motor 985rb", "tagihan"], ["tiket kereta 300rb", "transport"], ["nonton 2 tiket 100rb", "hiburan"], ["kopii 18rb", "makanan"], ["nasgor 15rb", "makanan"], ["2 buah buku 80rb", "pendidikan"], ["tambal ban 15rb", "transport"]])
+      expect([s, read(s)[0].categoryId]).toEqual([s, id]);
   });
 
   it("nominal besar dibatasi dan selalu bilangan bulat", () => {
