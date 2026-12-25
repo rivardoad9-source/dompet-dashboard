@@ -9,7 +9,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
 
 /** Warna lembar rupiah, disederhanakan supaya angka putih di atasnya terbaca. */
-export const NOTE_COLOR: Record<number, string> = {
+const NOTE_COLOR: Record<number, string> = {
   100_000: "#b83a53",
   50_000: "#3568a8",
   20_000: "#2f7d55",
@@ -45,6 +45,7 @@ function CountBody({ onDone }: { onDone: () => void }) {
 
   function done() {
     const today = todayISO();
+    const first = !state.transactions.length;
     const checkedBefore = state.settings.cashCheckedAt;
     actions.setSettings({ cashCheckedAt: today });
     onDone();
@@ -53,10 +54,11 @@ function CountBody({ onDone }: { onDone: () => void }) {
       type: diff < 0 ? "out" : "in",
       amount: Math.abs(diff),
       categoryId: diff < 0 ? "lainnya" : "lain-masuk",
-      note: diff < 0 ? tr("Belanja tak tercatat") : tr("Uang lebih"),
-      // Bukan belanja hari ini, jadi tidak memakan jatah hari ini.
+      note: diff < 0 ? tr("Belanja tak tercatat") : first ? tr("Uang awal") : tr("Uang lebih"),
+      // Selisihnya terjadi sebelum dihitung, jadi tidak menambah angka hari ini.
       date: today.endsWith("-01") ? today : shiftDay(today, -1),
-      adjust: true,
+      // Hitungan pertama adalah uang awal, bukan pemasukan.
+      ...(first ? { opening: true } : { adjust: true }),
     });
     toast.show(tr("Dompet dan ZWallet cocok lagi"), {
       action: {

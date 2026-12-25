@@ -78,7 +78,7 @@ export interface Settings {
   uiVersion?: number;
   /** Bahasa antarmuka. Inggris bawaan; data lama tanpa field ini ikut Inggris. */
   language: "en" | "id";
-  /** Perkiraan pemasukan sebulan dari pengguna baru, dipakai sampai ada riwayat. */
+  /** Isian fitur jatah harian yang sudah dihapus. Tidak dibaca lagi. */
   incomeGuess?: number;
   /** Tanggal terakhir uang fisik dicocokkan dengan saldo, `YYYY-MM-DD`. */
   cashCheckedAt?: string;

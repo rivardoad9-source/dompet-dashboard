@@ -702,10 +702,6 @@ body,
 .zw-math li > span:last-child {
   white-space: nowrap;
 }
-.zw-math li.zw-pick {
-  font-weight: 700;
-  color: var(--brand);
-}
 .zw-n {
   margin-top: 8px;
   font-size: 52px;

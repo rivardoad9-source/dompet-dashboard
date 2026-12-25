@@ -98,20 +98,6 @@ export function horizonData(state: Pick<AppState, "transactions" | "bills">, now
   return { now: all.slice(0, today + 1), prev, today, days, end, max: Math.max(end, prev[prev.length - 1], 1) };
 }
 
-/** Lembar uang yang membentuk sebuah nominal. Lebih dari lima lembar digabung per pecahan. */
-export function banknotes(amount: number): { value: number; count: number }[] {
-  let left = Math.floor(amount / 1000);
-  const units = left < 20 ? [10, 5, 2, 1] : [100, 50, 20, 10, 5];
-  const out: { value: number; count: number }[] = [];
-  for (const u of units) {
-    const count = Math.floor(left / u);
-    if (count) out.push({ value: u * 1000, count });
-    left -= count * u;
-  }
-  const total = out.reduce((s, n) => s + n.count, 0);
-  return total <= 5 ? out.flatMap((n) => Array.from({ length: n.count }, () => ({ value: n.value, count: 1 }))) : out;
-}
-
 /** Bentuk punggung bukit dari belanja harian: dihaluskan, 0 sampai 1. */
 export function ridge(days: number[]): number[] {
   const s = Math.max(1.1, days.length / 26);

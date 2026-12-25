@@ -2,11 +2,11 @@ import { toISO } from "./format";
 import type { AppState, BillsState, ManualBill, Transaction } from "./types";
 
 /**
- * Tagihan rutin, Recap bulanan, dan Safe to spend.
+ * Tagihan rutin dan Recap bulanan.
  *
  * Semuanya dihitung dari riwayat transaksi setiap kali dibaca. Tidak ada
  * angka yang disimpan terpisah, jadi mengedit atau menghapus satu transaksi
- * langsung tercermin di ketiganya tanpa sinkronisasi apa pun.
+ * langsung tercermin di keduanya tanpa sinkronisasi apa pun.
  */
 
 export const EMPTY_BILLS: BillsState = { tracked: [], dismissed: [], manual: [] };
@@ -50,7 +50,7 @@ const newestFirst = (a: Transaction, b: Transaction) =>
  * Syarat itu hanya untuk mengenali tagihan BARU. Yang kuncinya ada di
  * `tracked` sudah dipastikan pengguna, jadi tetap muncul walau nominalnya
  * naik, tanggalnya mundur, atau dibayar dua kali dalam sebulan. Tanpa ini
- * listrik yang naik 30% hilang diam-diam dari daftar dan dari Safe to spend.
+ * listrik yang naik 30% hilang diam-diam dari daftar.
  */
 export function detectBills(transactions: Transaction[], tracked: ReadonlySet<string> = new Set()): DetectedBill[] {
   const groups = new Map<string, Transaction[]>();
@@ -156,139 +156,6 @@ export function billSuggestions(state: Pick<AppState, "transactions" | "bills">)
 /** Kunci semua tagihan yang dilacak, untuk memisahkan belanja tetap dari belanja harian. */
 export function billKeys(state: Pick<AppState, "transactions" | "bills">): Set<string> {
   return new Set(trackedBills(state).map((b) => b.key));
-}
-
-/* ==========================================================================
-   Safe to spend
-   ========================================================================== */
-
-export interface SafeToSpend {
-  /** Bulan yang dipakai untuk rata-rata, terbaru dulu. Kosong = memakai perkiraan pengguna. */
-  months: string[];
-  avgIncome: number;
-  fixedBills: number;
-  unpaidBills: number;
-  /** Belanja harian bulan ini sebelum hari ini, tanpa tagihan. */
-  spentBefore: number;
-  spentToday: number;
-  daysLeft: number;
-  /** Jalur pemasukan per hari, sudah memperhitungkan awal bulan depan. */
-  perDayIncome: number;
-  /** Pembagi jalur pemasukan: sisa hari bulan ini, atau `WINDOW_DAYS`. */
-  incomeDays: number;
-  /** Jatah hari-hari bulan depan yang ikut dihitung. 0 kalau hanya bulan ini. */
-  incomeNext: number;
-  /** Uang tunai pagi ini (sebelum belanja hari ini). */
-  cashMorning: number;
-  /** Jalur cash per hari, setelah menyisihkan tagihan yang akan datang. */
-  perDayCash: number;
-  /** Pembagi jalur cash: sisa hari bulan ini, atau `WINDOW_DAYS`. */
-  cashDays: number;
-  /** Tagihan awal bulan depan yang disisihkan. 0 kalau hanya bulan ini. */
-  cashNextBills: number;
-  /** Batas harian: yang lebih kecil dari dua jalur, dibulatkan ke bawah per Rp1.000. */
-  perDay: number;
-  limitedBy: "income" | "cash";
-  /** Sisa untuk hari ini. Negatif berarti melewati batas. */
-  leftToday: number;
-}
-
-/** Yang lebih kecil antara membagi sisa bulan ini dan membagi 30 hari ke depan. */
-function tighter(room: number, daysLeft: number, nextMonth: number) {
-  const month = { perDay: room / daysLeft, days: daysLeft, ahead: false };
-  if (daysLeft >= WINDOW_DAYS) return month;
-  const ahead = { perDay: Math.max(0, room + nextMonth) / WINDOW_DAYS, days: WINDOW_DAYS, ahead: true };
-  return ahead.perDay < month.perDay ? ahead : month;
-}
-
-/** Uang yang ada harus cukup untuk sedikitnya sekian hari ke depan. */
-export const WINDOW_DAYS = 30;
-
-/**
- * Pemasukan tidak menentu, jadi acuannya rata-rata tiga bulan terakhir yang
- * punya catatan, bukan pemasukan bulan ini. Bulan sebelum pengguna mulai
- * mencatat dilewati supaya rata-ratanya tidak terseret nol.
- *
- * Rata-rata bisa menjanjikan uang yang tidak ada di tangan, maka hasilnya
- * dibandingkan dengan cash nyata dikurangi tagihan yang belum dibayar, dan
- * yang dipakai yang lebih kecil.
- *
- * Kedua jalur juga melihat 30 hari ke depan, tidak berhenti di akhir bulan.
- * Kalau hanya dibagi sisa hari bulan ini, seluruh sisa jatah "aman" dihabiskan
- * di tanggal 31 (pernah: Rp1.250.000, lalu Rp108.000 besoknya) padahal kos
- * jatuh tempo tanggal 5. Setiap jalur memakai hasil yang lebih kecil antara
- * hitungan bulan ini dan hitungan 30 hari, jadi angkanya tidak pernah lebih
- * longgar daripada hitungan bulan ini saja.
- *
- * @returns null kalau belum ada satu bulan pun yang bisa dijadikan acuan.
- */
-export function safeToSpend(
-  state: Pick<AppState, "transactions" | "bills">,
-  balance: number,
-  now = new Date(),
-  incomeGuess = 0,
-): SafeToSpend | null {
-  const y = now.getFullYear();
-  const m = now.getMonth();
-  const today = toISO(now);
-  const thisMonth = today.slice(0, 7);
-  const tx = state.transactions;
-
-  const months = [1, 2, 3]
-    .map((i) => toISO(new Date(y, m - i, 1)).slice(0, 7))
-    .filter((k) => tx.some((t) => !t.opening && t.date.startsWith(k)));
-
-  const avgIncome = months.length
-    ? tx.filter((t) => t.type === "in" && !t.opening && months.includes(t.date.slice(0, 7))).reduce((s, t) => s + t.amount, 0) / months.length
-    : incomeGuess;
-  if (avgIncome <= 0) return null;
-
-  const bills = trackedBills(state, now);
-  const keys = new Set(bills.map((b) => b.key));
-  const fixedBills = bills.reduce((s, b) => s + b.amount, 0);
-  const unpaidBills = bills.filter((b) => !b.paid).reduce((s, b) => s + b.amount, 0);
-
-  const daily = tx.filter((t) => t.type === "out" && t.date.startsWith(thisMonth) && !keys.has(billKey(t)));
-  const spentBefore = daily.filter((t) => t.date < today).reduce((s, t) => s + t.amount, 0);
-  const spentToday = daily.filter((t) => t.date === today).reduce((s, t) => s + t.amount, 0);
-
-  const daysLeft = daysIn(y, m) - now.getDate() + 1;
-  const cashMorning = balance + spentToday;
-  const daysNext = Math.max(0, WINDOW_DAYS - daysLeft);
-
-  const monthRoom = Math.max(0, avgIncome - fixedBills - spentBefore);
-  const nextRoom = (Math.max(0, avgIncome - fixedBills) / WINDOW_DAYS) * daysNext;
-  const income = tighter(monthRoom, daysLeft, nextRoom);
-
-  const nextMonthDays = daysIn(y, m + 1);
-  const nextBills = bills
-    .filter((b) => Math.min(b.day, nextMonthDays) <= daysNext)
-    .reduce((s, b) => s + b.amount, 0);
-  const cash = tighter(Math.max(0, cashMorning - unpaidBills), daysLeft, -nextBills);
-
-  const perDayIncome = income.perDay;
-  const perDayCash = cash.perDay;
-  const perDay = Math.floor(Math.min(perDayIncome, perDayCash) / 1000) * 1000;
-
-  return {
-    months,
-    avgIncome,
-    fixedBills,
-    unpaidBills,
-    spentBefore,
-    spentToday,
-    daysLeft,
-    perDayIncome,
-    incomeDays: income.days,
-    incomeNext: income.ahead ? nextRoom : 0,
-    cashMorning,
-    perDayCash,
-    cashDays: cash.days,
-    cashNextBills: cash.ahead ? nextBills : 0,
-    perDay,
-    limitedBy: perDayCash < perDayIncome ? "cash" : "income",
-    leftToday: perDay - spentToday,
-  };
 }
 
 /* ==========================================================================

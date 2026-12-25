@@ -2,7 +2,6 @@
 
 import { CalendarDays, ChevronLeft, ChevronRight, Delete, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { safeToSpend } from "@/lib/bills";
 import { categoriesOfType, shortLabel } from "@/lib/categories";
 import { clampAmount, dateInline, formatIDR, monthLabel, shiftDay, shiftMonth, tiny, todayISO } from "@/lib/format";
 import { guessCategory, habits } from "@/lib/guess";
@@ -10,8 +9,7 @@ import { useReducedMotion } from "@/lib/hooks";
 import { daysInMonth } from "@/lib/horizon";
 import { dateLocale, tr } from "@/lib/i18n";
 import { emitTxSaved, takeFullCelebration, type TxSavedDetail } from "@/lib/motion-events";
-import { liquidBalance } from "@/lib/stats";
-import { actions, readState, useStore } from "@/lib/store";
+import { actions, readState } from "@/lib/store";
 import type { Transaction, TxType } from "@/lib/types";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
@@ -82,7 +80,6 @@ export function TransactionSheet({
   const toast = useToast();
   const recorded = useRecorded();
   const reduced = useReducedMotion();
-  const { state } = useStore();
   const [form, setForm] = useState<FormState>(() => withGuess(initialForm(editing, preset)));
   const [saved, setSaved] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -183,26 +180,13 @@ export function TransactionSheet({
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
-  /* Sisa jatah hari ini kalau belanja ini jadi disimpan. */
-  const safe = useMemo(() => safeToSpend(state, liquidBalance(state), new Date(), state.settings.incomeGuess), [state]);
   let hint = "";
   let bad = false;
   if (askCategory && !form.categoryId) {
     hint = tr("Pilih kategori dulu");
     bad = true;
   } else if (preset?.lastAmount) hint = tr("Terakhir kali {v0}", { v0: formatIDR(preset.lastAmount) });
-  else if (form.type === "out" && !editing) {
-    if (form.date !== today) hint = tr("Masuk ke {v0}", { v0: dateInline(form.date) });
-    else if (safe && !state.settings.privacy && !saved) {
-      const left = safe.leftToday - amount;
-      bad = left < 0;
-      hint = bad
-        ? tr("Lewat {v0} untuk hari ini", { v0: formatIDR(-left) })
-        : amount
-          ? tr("Sisa {v0} untuk hari ini", { v0: formatIDR(left) })
-          : tr("{v0} aman dipakai hari ini", { v0: formatIDR(left) });
-    }
-  }
+  else if (form.type === "out" && !editing && form.date !== today) hint = tr("Masuk ke {v0}", { v0: dateInline(form.date) });
 
   const pick = (date: string) => {
     patch({ date });

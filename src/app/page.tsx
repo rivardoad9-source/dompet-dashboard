@@ -13,14 +13,14 @@ import { billWhen } from "@/components/horizon/billText";
 import { Ground } from "@/components/horizon/Ground";
 import { HorizonHero } from "@/components/horizon/HorizonHero";
 import { Question } from "@/components/horizon/Question";
-import { SafeToday } from "@/components/horizon/SafeToday";
 import { newestFirst, TxRows } from "@/components/horizon/TxRows";
 import { useFlip } from "@/components/horizon/useFlip";
+import { useTransactionSheet } from "@/components/transaction/TransactionSheetProvider";
 import { RecapStory } from "@/components/recap/RecapStory";
 import { Skeleton } from "@/components/ui/Feedback";
 
 /**
- * Beranda: cakrawala bulan ini, jatah hari ini, satu pertanyaan, tagihan
+ * Beranda: cakrawala bulan ini, satu pertanyaan, tagihan
  * berikutnya, tujuh hari terakhir, catatan tiga hari terakhir, dan ke mana
  * uangnya pergi sebagai dasar halaman.
  */
@@ -37,7 +37,6 @@ export default function BerandaPage() {
     <div className="mx-auto max-w-[560px]">
       <HorizonHero now={now} />
       <div ref={below}>
-        <SafeToday now={now} />
         <Question now={now} />
         {state.transactions.length ? (
           <div data-flip="rest">
@@ -47,8 +46,24 @@ export default function BerandaPage() {
             <Latest privacy={privacy} />
             <Ground now={now} />
           </div>
-        ) : null}
+        ) : (
+          <FirstRecord />
+        )}
       </div>
+    </div>
+  );
+}
+
+/** Pengguna baru: satu ajakan, tanpa isian apa pun. */
+function FirstRecord() {
+  const sheet = useTransactionSheet();
+  return (
+    <div className="hz-empty">
+      <b>{tr("Belum ada catatan")}</b>
+      {tr("Catat belanja pertamamu, atau ketuk Lumi dan ceritakan saja.")}
+      <button type="button" className="hz-bt mx-auto mt-4" data-pri onClick={() => sheet.open()}>
+        {tr("Catat yang pertama")}
+      </button>
     </div>
   );
 }

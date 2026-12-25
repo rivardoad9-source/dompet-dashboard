@@ -189,5 +189,5 @@ mengerjakan perubahan UI berikutnya.
   dari tes fitur: uang masuk tercatat keluar, "2x35rb", "sejuta dua ratus",
   "tadi malam", dan tagihan baru yang langsung "telat". Ukur pembaca kalimat
   dengan kalimat yang belum pernah dilihat, bukan yang dipakai saat memperbaiki.
-- Jatah nol harus menyebut sebabnya. "Pas habis untuk hari ini" salah kalau
-  jatahnya memang sudah nol sejak pagi.
+- Fitur jatah harian (Safe to spend) dihapus atas permintaan pemilik: angkanya
+  sering nol dan tidak membantu untuk pemasukan yang tidak menentu.

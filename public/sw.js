@@ -6,7 +6,7 @@
  *
  * Bump CACHE when you ship a release so old assets get cleaned up.
  */
-const CACHE = "zwallet-v6";
+const CACHE = "zwallet-v7";
 /* Mesin baca struk beberapa MB dan jarang berubah: disimpan terpisah supaya tidak diunduh ulang di setiap rilis. */
 const OCR_CACHE = "zwallet-ocr-7.0.0";
 const OFFLINE_URL = "/";

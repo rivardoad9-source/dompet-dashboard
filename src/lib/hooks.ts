@@ -80,7 +80,7 @@ const SERVER_DAY = new Date(0);
 
 /**
  * Hari ini, dan berganti sendiri lewat tengah malam. Aplikasi yang dibiarkan
- * terbuka semalaman tidak boleh menampilkan jatah kemarin.
+ * terbuka semalaman tidak boleh menampilkan angka kemarin.
  */
 export function useToday(): Date {
   return useSyncExternalStore(subscribeDay, getToday, () => SERVER_DAY);

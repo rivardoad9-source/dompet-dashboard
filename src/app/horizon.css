@@ -95,11 +95,8 @@
 .hz-bh { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .hz-bh h2 { font-size: 15px; font-weight: 600; color: var(--ink); }
 .hz-lk { font-size: 13px; font-weight: 600; color: var(--brand); padding: 12px 0 12px 12px; margin: -12px 0; }
-.hz-sf { margin-top: 1px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; color: var(--ink); }
-.hz-sf small { margin-left: 6px; font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--ink-muted); }
 
 /* Lembar uang */
-.hz-notes { display: flex; height: 50px; margin-top: 12px; }
 .hz-note {
   position: relative; flex: 0 1 86px; height: 46px; margin-right: -18px; border-radius: 7px; color: #fff; text-align: left;
   background:
@@ -113,8 +110,6 @@
 .hz-note b { position: absolute; left: 9px; top: 9px; font-size: 13px; line-height: 1; letter-spacing: -0.02em; }
 .hz-note em { position: absolute; left: 9px; bottom: 8px; font-style: normal; font-size: 12px; font-weight: 600; line-height: 1; }
 .hz-note:active { transform: translateY(-6px); }
-.hz-say { margin-top: 12px; padding: 12px 14px; border-radius: 14px; font-size: 13px; line-height: 1.45; background: var(--fill); color: var(--ink-muted); }
-.hz-say[data-bad] { background: #fbebee; color: #84243a; }
 
 /* Pertanyaan: paling banyak satu dalam satu waktu */
 .hz-ask { position: relative; margin-top: 22px; padding: 15px 16px 16px; border-radius: 18px; background: linear-gradient(150deg, #f0f8fe, #f7fafd 55%, #fdf8f1); box-shadow: inset 0 0 0 1px #e6eff8, 0 14px 26px -22px rgba(29, 79, 138, 0.5); }

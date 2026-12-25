@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { banknotes, contrast, cumulative, curve, horizonData, onCurve, ridge, ridgeTone, skyTime, spendPerDay, type Pt } from "./horizon";
+import { contrast, cumulative, curve, horizonData, onCurve, ridge, ridgeTone, skyTime, spendPerDay, type Pt } from "./horizon";
 import type { Transaction } from "./types";
 
 const t = (amount: number, date: string, type: "in" | "out" = "out"): Transaction => ({ id: date + amount, type, amount, note: "x", date, categoryId: "makanan", createdAt: 0 });
@@ -38,15 +38,6 @@ it("data Beranda di tanggal 1, tanggal 31, dan tanpa catatan tidak menghasilkan 
       expect(Number.isFinite(h.end) && Number.isFinite(h.max) && h.max > 0).toBe(true);
     }
   }
-});
-
-it("lembar uang berjumlah sama dengan nominalnya", () => {
-  const sum = (n: number) => banknotes(n).reduce((s, x) => s + x.value * x.count, 0);
-  expect(sum(140_000)).toBe(140_000);
-  expect(sum(13_000)).toBe(13_000);
-  expect(sum(1_405_000)).toBe(1_405_000);
-  expect(banknotes(900)).toEqual([]);
-  expect(banknotes(140_000)).toHaveLength(3);
 });
 
 it("bukit 0 sampai 1, termasuk bulan tanpa belanja", () => {
