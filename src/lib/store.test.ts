@@ -39,6 +39,30 @@ const add = (s: Awaited<ReturnType<typeof open>>) => s.actions.addTransaction({ 
 
 beforeEach(() => void vi.unstubAllGlobals());
 
+it("backup asing tidak bisa merusak aplikasi atau memuat gambar dari internet", async () => {
+  const s = await open(saved([row]));
+  const jahat = { name: { a: 1 }, avatar: "https://contoh.id/lacak.png", noSpendDays: 5, language: "xx", voice: "zz", privacy: "ya", heroMetric: null, cashCheckedAt: 7 };
+  s.actions.replaceState({ transactions: [row], settings: jahat, bills: { manual: [{ key: "a", name: "a", amount: -5e300, day: 3.5, categoryId: {} }] } } as never);
+  const { settings, bills } = s.readState();
+  expect(settings).toMatchObject({ avatar: "", language: "en", privacy: false, heroMetric: "keluar" });
+  expect(typeof settings.name).toBe("string");
+  expect([settings.noSpendDays, settings.voice, settings.cashCheckedAt]).toEqual([undefined, undefined, undefined]);
+  expect(bills.manual[0]).toMatchObject({ categoryId: "tagihan", day: 3 });
+  for (const avatar of ["data:image/svg+xml;base64,PHN2Zz4=", "data:text/html,<b>", "//contoh.id/a.png", "data:image/png;base64,AA==\" onerror=x"]) {
+    s.actions.replaceState({ ...s.readState(), settings: { ...settings, avatar } });
+    expect(s.readState().settings.avatar).toBe("");
+  }
+  const foto = "data:image/jpeg;base64,/9j/4AAQ+Sk==";
+  s.actions.replaceState({ ...s.readState(), settings: { ...settings, name: "Ani", avatar: foto, voice: "id", noSpendDays: ["2026-12-01"] } });
+  expect(s.readState().settings).toMatchObject({ name: "Ani", avatar: foto, voice: "id", noSpendDays: ["2026-12-01"] });
+});
+
+it("pengaturan yang sudah terlanjur rusak di perangkat ikut sembuh saat dibuka", async () => {
+  const s = await open(JSON.stringify({ transactions: [row], budgets: [], goals: [], settings: { name: null, noSpendDays: "x", uiVersion: 4 } }));
+  expect(s.readState().transactions).toHaveLength(1);
+  expect(typeof s.readState().settings.name).toBe("string");
+});
+
 it("data sehat dibaca utuh tanpa salinan penyelamat", async () => {
   const s = await open(saved([row]));
   expect(s.readState().transactions).toHaveLength(1);

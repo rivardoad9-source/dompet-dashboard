@@ -125,13 +125,44 @@ function reconcile(raw: unknown): AppState {
   const state: AppState = {
     transactions: parsed.transactions,
     budgets: Array.isArray(parsed.budgets) && parsed.budgets.length ? parsed.budgets : base.budgets,
-    goals: Array.isArray(parsed.goals) ? parsed.goals : base.goals,
+    goals: Array.isArray(parsed.goals) ? parsed.goals.map((g) => (g && typeof g === "object" ? { ...g, name: typeof g.name === "string" ? g.name : "" } : g)) : base.goals,
     bills: reconcileBills(parsed.bills),
-    settings: { ...base.settings, ...(parsed.settings ?? {}) },
+    settings: reconcileSettings(parsed.settings),
   };
 
   // Saring dulu: baris null akan menjatuhkan `migrateIds`, dan semuanya ikut hilang.
   return migrateIds(sanitizeAmounts(migrateTheme(state, parsed.settings?.uiVersion ?? 1)));
+}
+
+/** Foto profil hanya boleh gambar yang tertanam. Alamat internet akan membocorkan kapan aplikasi dibuka. */
+const AVATAR = /^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/=]+$/i;
+const MAX_AVATAR = 300_000;
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Pengaturan dari penyimpanan atau berkas backup, diperiksa satu per satu.
+ * Yang bentuknya salah kembali ke bawaan: satu nama yang bukan teks pernah
+ * cukup untuk mematikan semua halaman, termasuk Pengaturan.
+ */
+function reconcileSettings(raw: unknown): Settings {
+  const out = { ...emptyState().settings };
+  if (!raw || typeof raw !== "object") return out;
+  const r = raw as Record<string, unknown>;
+  const day = (v: unknown): v is string => typeof v === "string" && ISO_DAY.test(v);
+  if (typeof r.name === "string") out.name = r.name.slice(0, 60);
+  if (typeof r.theme === "string") out.theme = r.theme as ThemeName;
+  if (typeof r.privacy === "boolean") out.privacy = r.privacy;
+  // Nilai lama "anggaran" dipindahkan oleh `migrateTheme`; yang tidak dikenal ditangani `getHeroMetric`.
+  if (typeof r.heroMetric === "string") out.heroMetric = r.heroMetric as Settings["heroMetric"];
+  if (typeof r.homeChart === "string") out.homeChart = r.homeChart as Settings["homeChart"];
+  if (typeof r.avatar === "string" && r.avatar.length <= MAX_AVATAR && AVATAR.test(r.avatar)) out.avatar = r.avatar;
+  if (typeof r.uiVersion === "number") out.uiVersion = r.uiVersion;
+  if (r.language === "id" || r.language === "en") out.language = r.language;
+  if (r.voice === "id" || r.voice === "en") out.voice = r.voice;
+  if (typeof r.incomeGuess === "number") out.incomeGuess = clampAmount(r.incomeGuess);
+  if (day(r.cashCheckedAt)) out.cashCheckedAt = r.cashCheckedAt;
+  if (Array.isArray(r.noSpendDays)) out.noSpendDays = r.noSpendDays.filter(day).slice(-14);
+  return out;
 }
 
 function reconcileBills(raw: unknown): BillsState {
@@ -139,10 +170,19 @@ function reconcileBills(raw: unknown): BillsState {
   const b = raw as Partial<BillsState>;
   const strings = (x: unknown) => (Array.isArray(x) ? x.filter((v): v is string => typeof v === "string") : []);
   const manual = Array.isArray(b.manual)
-    ? b.manual.filter(
+    ? b.manual
+        .filter(
         (m): m is ManualBill =>
           !!m && typeof m.key === "string" && typeof m.name === "string" && Number.isFinite(m.amount) && m.day >= 1 && m.day <= 31,
-      )
+        )
+        .map((m) => ({
+          key: m.key,
+          name: m.name,
+          categoryId: typeof m.categoryId === "string" ? m.categoryId : "tagihan",
+          amount: clampAmount(m.amount),
+          day: Math.floor(m.day),
+          ...(typeof m.from === "string" && { from: m.from }),
+        }))
     : [];
   return { tracked: strings(b.tracked), dismissed: strings(b.dismissed), manual };
 }
@@ -556,7 +596,6 @@ export const actions = {
    * kepercayaan pengguna.
    */
   replaceState(next: AppState, label = tr("Ganti seluruh data")): boolean {
-    const undoable = saveUndo(snapshot.state, label);
     /*
      * Wajib disaring, bukan opsional.
      *
@@ -566,7 +605,8 @@ export const actions = {
      * cukup untuk membuat seluruh angka di aplikasi menjadi `NaN`, dan justru
      * inilah jalur yang dipakai orang ketika sedang panik kehilangan data.
      */
-    const safe = sanitizeAmounts(next);
+    const safe = reconcile(next);
+    const undoable = saveUndo(snapshot.state, label);
     writesLocked = false;
     commit(safe);
     applyTheme(safe.settings.theme);
@@ -607,7 +647,7 @@ export const actions = {
     const snap = readUndo();
     if (!snap) return false;
 
-    commit({ ...snap.state, settings: snapshot.state.settings });
+    commit({ ...reconcile(snap.state), settings: snapshot.state.settings });
     applyTheme(snapshot.state.settings.theme);
     applyLang(snapshot.state.settings.language);
     clearUndo();

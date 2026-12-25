@@ -191,3 +191,14 @@ mengerjakan perubahan UI berikutnya.
   dengan kalimat yang belum pernah dilihat, bukan yang dipakai saat memperbaiki.
 - Fitur jatah harian (Safe to spend) dihapus atas permintaan pemilik: angkanya
   sering nol dan tidak membantu untuk pemasukan yang tidak menentu.
+
+## Keamanan (25 Desember 2026)
+
+- Isi backup adalah masukan asing. Semua yang masuk, termasuk Urungkan, lewat
+  `reconcile` di `store.ts`. Isian pengaturan baru wajib ditambahkan di
+  `reconcileSettings`, kalau tidak nilainya hilang saat aplikasi dibuka lagi.
+- Foto profil hanya boleh `data:image/...` yang tertanam, bukan alamat internet.
+- Header keamanan ada di `next.config.ts`. Layanan dari domain lain (font,
+  analitik, API) akan ditolak sampai domainnya ditambahkan ke `csp`.
+- `global-error.tsx` adalah jalan terakhir mengambil catatan kalau aplikasi mati.
+  Jangan membuatnya bergantung pada komponen atau gaya aplikasi.
