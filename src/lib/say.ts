@@ -193,9 +193,10 @@ function dateOf(word: RegExpMatchArray, today: string, hour: number): string {
   return /^(?:kemar|yest)/.test(w) ? shiftDay(today, -1) : today;
 }
 
+/** Nominal yang mirip hanya dipakai kalau tidak ada nama. Kata yang tidak dikenal lebih baik ditanyakan daripada salah diam-diam. */
 export function categoryFor(type: TxType, note: string, amount: number, transactions: Transaction[], now = new Date()): string {
   const hint = type === "in" ? INCOME_CATEGORY.find(([re]) => re.test(note))?.[1] : undefined;
-  const id = hint ?? guessCategory(transactions, { type, amount, note }, now) ?? "";
+  const id = hint ?? guessCategory(transactions, { type, amount: note.trim() ? 0 : amount, note }, now) ?? "";
   return categoriesOfType(type).some((c) => c.id === id) ? id : "";
 }
 

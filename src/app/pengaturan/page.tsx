@@ -122,7 +122,7 @@ export default function PengaturanPage() {
               placeholder={tr("Nama kamu")}
               aria-label={tr("Nama panggilan")}
               onChange={(e) => actions.setSettings({ name: e.target.value })}
-              className="zw-name-input w-full bg-transparent text-[19px] font-bold tracking-tight text-ink placeholder:text-ink-faint"
+              className="zw-name-input -my-2 h-11 w-full bg-transparent text-[19px] font-bold tracking-tight text-ink placeholder:text-ink-faint"
             />
             <p className="mt-0.5 text-[13px] text-ink-muted">
               {tr("Datamu hanya ada di perangkat ini")}
@@ -446,7 +446,7 @@ function StorageGroup({ transactions, refresh, onUndo }: { transactions: number;
                 if (result === "granted") toast.success(tr("Penyimpanan permanen aktif"));
                 else toast.error(tr("Browser belum mengabulkan. Pasang aplikasi ke layar utama, lalu coba lagi."));
               }}
-              className="shrink-0 rounded-full bg-brand px-3.5 py-1.5 text-[13px] font-semibold text-on-brand disabled:opacity-50"
+              className="hz-tap shrink-0 rounded-full bg-brand px-3.5 py-1.5 text-[13px] font-semibold text-on-brand disabled:opacity-50"
             >
               {asking ? tr("Meminta…") : tr("Aktifkan")}
             </button>
@@ -467,7 +467,7 @@ function StorageGroup({ transactions, refresh, onUndo }: { transactions: number;
                 if (ok) toast.success(tr("Data sebelumnya dikembalikan"));
                 else toast.error(tr("Tidak ada yang bisa diurungkan."));
               }}
-              className="shrink-0 rounded-full bg-surface-2 px-3.5 py-1.5 text-[13px] font-semibold text-ink"
+              className="hz-tap shrink-0 rounded-full bg-surface-2 px-3.5 py-1.5 text-[13px] font-semibold text-ink"
             >
               {tr("Urungkan")}
             </button>
@@ -527,7 +527,7 @@ function HeroMetricPicker() {
               className={cn("zw-metric min-w-0 rounded-2xl p-3 text-left", on && "zw-metric-on")}
             >
               <span className="block truncate text-xs font-semibold">{m.label}</span>
-              <span className="mt-0.5 block truncate text-[17px] font-bold tabular-nums tracking-tight">
+              <span className="mt-0.5 block truncate text-[clamp(14px,4.4vw,17px)] font-bold tabular-nums tracking-tight">
                 {privacy ? "Rp ••••" : `${v < 0 ? "−" : ""}${formatIDR(Math.abs(v))}`}
               </span>
             </button>

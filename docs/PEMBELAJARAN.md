@@ -215,3 +215,7 @@ mengerjakan perubahan UI berikutnya.
   belakang layar Lumi (tanpa buram bebannya 20 kali lebih ringan).
 - Lapisan air dilukis hanya sampai permukaan lapisan berikutnya, dan ukuran
   kotaknya tidak dibaca di setiap frame.
+- Audit menyeluruh yang berguna: buka semua layar dan lembar otomatis di 320, 360,
+  dan huruf 130% dalam dua bahasa, uji data 6.000 catatan, dan lompat ke tahun
+  baru. Kategori dari nominal yang mirip tidak dipakai kalau namanya ada tapi
+  tidak dikenal: ditanyakan saja.

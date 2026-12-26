@@ -55,7 +55,7 @@ export function HorizonHero({ now }: { now: Date }) {
     if (heroMetric === "saldo" && aside > 0) return tr("{v0} disisihkan di Tabungan versi lama, tidak dihitung di saldo.", { v0: money(aside) });
     if (!state.transactions.length) return tr("Daratan ini naik setiap uang keluar.");
     if (heroMetric !== "keluar") return tr("Keluar {v0} bulan ini", { v0: money(totals.expense) });
-    if (!hasPrev) return tr("Bulan pertamamu. Bukitnya mulai dari sini.");
+    if (!hasPrev) return state.transactions.some((t) => t.date < `${key}-01`) ? tr("Belum ada catatan di {v0} untuk dibandingkan.", { v0: prevMonth }) : tr("Bulan pertamamu. Bukitnya mulai dari sini.");
     const diff = data.now[data.today] - data.prev[Math.min(data.today, data.prev.length - 1)];
     return tr(diff > 0 ? "{v0} lebih banyak dari {v1} di tanggal {v2}" : "{v0} lebih sedikit dari {v1} di tanggal {v2}", {
       v0: money(Math.abs(diff)),
@@ -92,10 +92,10 @@ export function HorizonHero({ now }: { now: Date }) {
     set("line", { d: path });
     set("ahead", { d: d.today < d.days ? `M${x(d.today)} ${y(d.now[d.today])}L${W} ${y(d.end)}` : "" });
     set("rule", { d: `M${ax} 0V${BASE + 8}`, opacity: away });
-    // Nama bulan lalu di ujung kanan bukitnya. Kalau tertabrak titik hari ini, pindah ke langit di kiri titik.
-    const nameY = Math.max(12, y(last) + (d.end > last ? 16 : -8));
+    // Nama bulan lalu di ujung kanan bukitnya. Kalau tertabrak titik hari ini, turun ke daratan di bawahnya.
+    const nameY = Math.max(20, y(last) + (d.end > last ? 16 : -8));
     const hit = ax > W - 110 && Math.abs(nameY - 4 - ay) < 30;
-    set("name", { x: hit ? ax - 26 : W - 20, y: hit ? Math.max(4, ay - 12) : nameY, opacity: last ? 1 - away : 0 });
+    set("name", { x: W - 20, y: hit ? ay + 34 : nameY, opacity: last ? 1 - away : 0 });
     set("stroke", { x2: W });
     set("clip", { width: W + 40 });
     for (const n of ["glow", "halo", "dot"]) set(n, { cx: ax, cy: ay });

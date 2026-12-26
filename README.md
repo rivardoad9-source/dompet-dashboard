@@ -204,11 +204,11 @@ Aturan yang dipegang di seluruh kode: **komponen tidak pernah menulis warna ment
 | Framework | Next.js 16 (App Router, Turbopack) | Semua halaman ter-prerender statis, cepat, dan mudah dipahami pembeli |
 | Styling | Tailwind CSS v4 (CSS-first) | Tidak ada `tailwind.config.js`; token langsung di `globals.css` |
 | Ikon | `lucide-react` | Konsisten, tree-shakeable, tanpa emoji sebagai ikon |
-| Grafik | SVG kustom (ring) + `recharts` | Ring ringan dan sepenuhnya bisa distyle; Recharts untuk grafik garis/batang |
+| Grafik | SVG kustom | Digambar langsung per frame, tanpa pustaka grafik |
 | Font | Plus Jakarta Sans via `next/font` | Self-hosted otomatis, angka tabular, tanpa layout shift |
 | Data | `localStorage` + `useSyncExternalStore` | Nol biaya server, nol konfigurasi; lapisan simpan terisolasi di dua fungsi kalau mau ditukar |
 
-Total dependency runtime: **lima** (`next`, `react`, `react-dom`, `lucide-react`, `recharts`). Tidak ada state manager, tidak ada UI kit, tidak ada utility library.
+Total dependency runtime: **enam** (`next`, `react`, `react-dom`, `lucide-react`, `tesseract.js`, dan data bahasanya). Tidak ada state manager, tidak ada UI kit, tidak ada utility library.
 
 ---
 

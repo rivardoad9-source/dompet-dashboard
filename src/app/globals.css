@@ -429,31 +429,6 @@ body {
   scrollbar-width: none;
 }
 
-/* --------------------------------------------------------------------------
-   Grafik: matikan seleksi bawaan browser.
-
-   Menyentuh grafik di Android memicu pemilihan teks pada elemen SVG-nya, dan
-   yang muncul adalah kotak sorot putih tebal mengelilingi area plot — terlihat
-   seperti aplikasi error, padahal pengguna cuma ingin melihat tooltip.
-   Grafik tidak punya teks yang perlu disalin, jadi seleksinya dimatikan
-   sepenuhnya, termasuk callout tekan-tahan di iOS.
-   -------------------------------------------------------------------------- */
-.recharts-wrapper,
-.recharts-surface,
-.recharts-responsive-container {
-  outline: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.recharts-wrapper:focus,
-.recharts-wrapper:focus-visible,
-.recharts-surface:focus,
-.recharts-surface:focus-visible {
-  outline: none;
-}
 
 /* --------------------------------------------------------------------------
    Tema Langit — langit, kaca, dan kartu tanpa garis.
@@ -565,8 +540,8 @@ body {
       box-shadow 260ms var(--ease-out);
   }
   [data-theme="langit"] .dp-topbar[data-solid] {
-    /* Nyaris penuh, tanpa buram: buram selebar layar dihitung ulang di setiap frame gulir. */
-    background: rgba(248, 252, 255, 0.96);
+    /* Warna penuh, tanpa buram: buram selebar layar dihitung ulang di setiap frame gulir. */
+    background: #f9fcff;
     box-shadow: 0 1px 0 rgba(15, 36, 56, 0.07);
   }
 }
