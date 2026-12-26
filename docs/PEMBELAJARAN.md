@@ -202,3 +202,15 @@ mengerjakan perubahan UI berikutnya.
   analitik, API) akan ditolak sampai domainnya ditambahkan ke `csp`.
 - `global-error.tsx` adalah jalan terakhir mengambil catatan kalau aplikasi mati.
   Jangan membuatnya bergantung pada komponen atau gaya aplikasi.
+
+## Kelancaran (26 Desember 2026)
+
+- Pemilik merasa aplikasinya berat. `requestAnimationFrame` tidak menangkapnya:
+  ukur beban proses GPU, dan matikan efek satu per satu untuk mencari sebabnya.
+  Pastikan juga halamannya sungguh tergulir saat diukur.
+- Apa pun yang bergerak di atas atau di bawah bidang buram memaksa buramnya
+  dihitung ulang. Lumi di tombol + karena itu 30 gambar sedetik, diam saat
+  halaman digulir, dan berhenti setelah 8 detik tanpa sentuhan.
+- Buram selebar layar tidak dipakai di kepala yang menempel saat digulir.
+- Lapisan air dilukis hanya sampai permukaan lapisan berikutnya, dan ukuran
+  kotaknya tidak dibaca di setiap frame.

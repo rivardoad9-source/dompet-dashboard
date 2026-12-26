@@ -67,12 +67,11 @@ function bend(el: HTMLElement) {
   const w = el.offsetWidth;
   const h = el.offsetHeight;
   if (!w || !h) return;
-  const wide = w > h * 2;
-  const id = canBend() ? filterFor(w, h, wide ? 46 : 34) : "";
-  el.style.backdropFilter = id ? `url(#${id}) blur(${wide ? 8 : 0.6}px) saturate(${wide ? 135 : 112}%)` : "";
+  const id = canBend() ? filterFor(w, h, 34) : "";
+  el.style.backdropFilter = id ? `url(#${id}) blur(0.6px) saturate(112%)` : "";
 }
 
-/** Ref untuk kaca yang membiaskan latarnya. */
+/** Ref untuk tombol kaca yang membiaskan latarnya. Tidak untuk bidang lebar: terlalu berat saat digulir. */
 export function lens(el: HTMLElement | null) {
   if (!el) return;
   lenses.add(el);

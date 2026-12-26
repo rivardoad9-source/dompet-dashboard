@@ -37,7 +37,7 @@ const OUTLINE = [0.02, 0.1, 0.2, 0.32, 0.44, 0.56, ...[0, 0.3, 0.55, 0.75, 0.89,
 const BELLY = [-0.05, 0.06, 0.16, 0.26, 0.34];
 const BELLY_TOP = 0.42;
 /** Tenang selama ini, lalu geraknya mereda dan berhenti. */
-const REST_AFTER = 14;
+const REST_AFTER = 8;
 
 const n1 = (v: number) => v.toFixed(1);
 
@@ -79,15 +79,36 @@ let touchedAt = 0;
 const rigs = new Set<LumiRig>();
 let frame = 0;
 let last = 0;
+/**
+ * Lumi di tombol + menumpang di atas menu kaca, jadi setiap gambarnya memaksa
+ * buram menu dihitung ulang. Karena itu ia digambar 30 kali sedetik, penuh
+ * hanya sebentar saat bereaksi, dan diam selama halaman digulir.
+ */
+const CALM_FRAME = 1 / 30 - 0.004;
+const LIVELY_FOR = 1.2;
+const AFTER_SCROLL = 160;
+let livelyUntil = 0;
+let scrolling = 0;
+
+function lively() {
+  livelyUntil = performance.now() / 1000 + LIVELY_FOR;
+}
 
 function tick(ms: number) {
   frame = 0;
   const now = ms / 1000;
+  const covered = [...rigs].some((r) => r.front);
+  if (!covered) {
+    if (scrolling) return;
+    if (now > livelyUntil && now - last < CALM_FRAME) {
+      frame = requestAnimationFrame(tick);
+      return;
+    }
+  }
   const dt = Math.min(0.05, Math.max(0, now - last));
   last = now;
   let moving = false;
   // Yang tertutup layar catat tidak digambar: setiap perubahannya memaksa seluruh latar buram dihitung ulang.
-  const covered = [...rigs].some((r) => r.front);
   for (const r of rigs) if (!covered || r.front) moving = r.frame(now, dt) || moving;
   if (moving) frame = requestAnimationFrame(tick);
 }
@@ -97,6 +118,14 @@ function wake() {
   if (frame || !rigs.size || document.hidden) return;
   last = touchedAt;
   frame = requestAnimationFrame(tick);
+}
+
+function onScroll() {
+  window.clearTimeout(scrolling);
+  scrolling = window.setTimeout(() => {
+    scrolling = 0;
+    wake();
+  }, AFTER_SCROLL);
 }
 
 function onPointer(e: PointerEvent) {
@@ -117,7 +146,7 @@ function listen(on: boolean) {
   const f = on ? "addEventListener" : "removeEventListener";
   window[f]("pointermove", onPointer as EventListener, { passive: true });
   window[f]("pointerdown", onPointer as EventListener, { passive: true });
-  window[f]("scroll", wake, { passive: true });
+  document[f]("scroll", onScroll, { capture: true, passive: true });
   document[f]("visibilitychange", onVisible);
 }
 
@@ -163,6 +192,7 @@ export class LumiRig {
     if (still) return;
     if (!rigs.size) listen(true);
     rigs.add(this);
+    lively();
     wake();
   }
 
@@ -182,12 +212,14 @@ export class LumiRig {
       return;
     }
     this.squash.v -= 0.7;
+    lively();
     wake();
   }
 
   /** Memantul pelan, misalnya saat disentuh. */
   poke() {
     this.squash.v -= 1.9;
+    lively();
     if (!this.still) wake();
   }
 

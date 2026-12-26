@@ -47,7 +47,7 @@
 .zg:disabled { opacity: 0.4; }
 
 /* Di atas putih kaca butuh sedikit warna supaya tetap terbaca. */
-:is(.dp-topbar, .hz-det-head)[data-solid] .zg { --tint: rgba(140, 198, 248, 0.2); }
+:is(.dp-topbar, .hz-det-head)[data-solid] .zg { --tint: rgba(140, 198, 248, 0.2); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 @media (min-width: 1024px) { .dp-topbar .zg { --tint: rgba(140, 198, 248, 0.2); } }
 
 /* Kaca biru: aksi utama. */

@@ -565,10 +565,9 @@ body {
       box-shadow 260ms var(--ease-out);
   }
   [data-theme="langit"] .dp-topbar[data-solid] {
-    background: rgba(255, 255, 255, 0.78);
+    /* Nyaris penuh, tanpa buram: buram selebar layar dihitung ulang di setiap frame gulir. */
+    background: rgba(248, 252, 255, 0.96);
     box-shadow: 0 1px 0 rgba(15, 36, 56, 0.07);
-    -webkit-backdrop-filter: blur(18px) saturate(170%);
-    backdrop-filter: blur(18px) saturate(170%);
   }
 }
 
@@ -577,6 +576,11 @@ body {
    ========================================================================== */
 .dp-dock-wrap {
   transition: transform 380ms var(--ease-sheet);
+}
+/* Di luar layar, kacanya tidak perlu dihitung lagi. */
+.dp-dock-wrap[data-away] .dp-dock {
+  visibility: hidden;
+  transition: visibility 0s 380ms;
 }
 .dp-dock-wrap[data-away] {
   /* Lebih dari tinggi kapsulnya, karena Lumi menyembul di atasnya. */

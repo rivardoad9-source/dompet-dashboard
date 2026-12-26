@@ -38,6 +38,8 @@ export function Ground({ now }: { now: Date }) {
   const box = useRef<HTMLDivElement>(null);
   const seen = useRef<Heights | null>(null);
   const water = useRef(still());
+  /** Ukuran kotak, diukur sekali: membacanya setiap frame memaksa tata letak dihitung ulang. */
+  const size = useRef<[number, number] | null>(null);
   const money = (n: number) => (privacy ? "Rp •••••" : formatIDR(Math.round(n)));
 
   const total = layers.reduce((s, l) => s + heightOf(l), 0) + 10;
@@ -47,8 +49,8 @@ export function Ground({ now }: { now: Date }) {
     (h: Heights) => {
       const root = box.current;
       if (!root) return;
-      const W = root.clientWidth;
-      const H = root.clientHeight;
+      const [W, H] = (size.current ??= [root.clientWidth, root.clientHeight]);
+      const rippling = h === seen.current;
       const groups = root.querySelectorAll("[data-soil]");
       const rows = root.querySelectorAll<HTMLElement>("[data-layer]");
       let y = 0;
@@ -57,9 +59,11 @@ export function Ground({ now }: { now: Date }) {
           const x = j / 14;
           return [x * W, y + Math.sin(x * 9.1 + i * 2.1) * (i ? 4.5 : 6) + (i ? 0 : 6) + lift(water.current, x, i, layers.length)];
         });
-        const d = `${curve(wave)}V${H}H0Z`;
+        // Cukup sampai di bawah permukaan lapisan berikutnya. Kalau semuanya sampai dasar, area yang sama dilukis berkali-kali.
+        const floor = i === layers.length - 1 ? H : Math.min(H, y + (h[l.id] ?? 0) + 30);
+        const d = `${curve(wave)}V${floor}H0Z`;
         groups[i]?.querySelectorAll("path").forEach((p) => p.setAttribute("d", d));
-        if (rows[i]) {
+        if (rows[i] && !rippling) {
           rows[i].style.top = `${y + 5}px`;
           rows[i].style.height = `${h[l.id] ?? 0}px`;
         }
@@ -73,6 +77,7 @@ export function Ground({ now }: { now: Date }) {
   useLayoutEffect(() => {
     const root = box.current;
     if (!root || !layers.length) return;
+    size.current = null;
     const goal: Heights = Object.fromEntries(layers.map((l) => [l.id, heightOf(l)]));
     const rows = root.querySelectorAll<HTMLElement>("[data-layer]");
     const show = (k: number) => rows.forEach((r, i) => (r.style.opacity = String(Math.max(0, Math.min(1, k * 3 - 1.5 - i * 0.12)))));
@@ -131,7 +136,8 @@ export function Ground({ now }: { now: Date }) {
     const ro = new ResizeObserver(() => {
       if (root.clientWidth === width) return;
       width = root.clientWidth;
-      if (seen.current) draw(seen.current);
+      size.current = null;
+      if (seen.current) draw({ ...seen.current });
     });
     ro.observe(root);
     return () => ro.disconnect();

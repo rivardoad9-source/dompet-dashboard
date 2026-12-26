@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
-import { lens } from "@/lib/glass";
 import { revealNav, useScrollState } from "@/lib/hero-bus";
 import { BOUNCE, SPRING } from "@/lib/horizon";
 import { useReducedMotion } from "@/lib/hooks";
@@ -89,8 +88,6 @@ export function BottomNav() {
   const prevIndex = useRef(-1);
   const lumi = useRef<LumiHandle>(null);
   const mood = useLumiMood();
-
-  useLayoutEffect(() => lens(navRef.current), []);
 
   /* Tahan tombol catat: tulis kalimat. Ketuk biasa tetap langsung ke keypad. */
   const hold = useRef(0);
