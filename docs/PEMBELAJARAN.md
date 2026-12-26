@@ -211,6 +211,7 @@ mengerjakan perubahan UI berikutnya.
 - Apa pun yang bergerak di atas atau di bawah bidang buram memaksa buramnya
   dihitung ulang. Lumi di tombol + karena itu 30 gambar sedetik, diam saat
   halaman digulir, dan berhenti setelah 8 detik tanpa sentuhan.
-- Buram selebar layar tidak dipakai di kepala yang menempel saat digulir.
+- Buram selebar layar tidak dipakai lagi: tidak di kepala yang menempel, tidak di
+  belakang layar Lumi (tanpa buram bebannya 20 kali lebih ringan).
 - Lapisan air dilukis hanya sampai permukaan lapisan berikutnya, dan ukuran
   kotaknya tidak dibaca di setiap frame.
